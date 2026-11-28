@@ -55,6 +55,7 @@ public final class MainActivity extends Activity {
     private TextView odinStatus;
     private Button odinHandshakeButton;
     private Button adbTab;
+    private Button themeButton;
     private Button fastbootTab;
     private TextView fastbootIcon;
     private ObjectAnimator fastbootIconAnimator;
