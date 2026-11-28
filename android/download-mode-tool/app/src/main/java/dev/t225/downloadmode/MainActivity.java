@@ -44,6 +44,8 @@ public final class MainActivity extends Activity {
     private TextView commandOutput;
     private TextView fastbootStatus;
     private UsbDevice adbDevice;
+    private UsbDevice fastbootDevice;
+    private Button fastbootInfoButton;
     private BroadcastReceiver permissionReceiver;
     private BroadcastReceiver usbStateReceiver;
     private boolean permissionReceiverRegistered;
@@ -158,6 +160,12 @@ public final class MainActivity extends Activity {
         addSectionTitle(fastbootCard, "Fastboot / Samsung Download Mode");
         TextView fastbootInfo = text("Fastboot — отдельный протокол. SM-T225 обычно не предоставляет Fastboot-интерфейс: надпись «Entering fastboot menu» сама по себе его не подтверждает. Samsung Download Mode High Speed использует протокол Odin/Loke, а не ADB и не Fastboot.", 13, 0xFF34425A, false);
         fastbootCard.addView(fastbootInfo);
+        fastbootInfoButton = makeButton("Получить Fastboot getvar", 0xFF245DA8, Color.WHITE, this::runFastbootInfo);
+        fastbootInfoButton.setEnabled(false);
+        fastbootInfoButton.setAlpha(0.48f);
+        LinearLayout.LayoutParams fbInfoParams = params();
+        fbInfoParams.topMargin = dp(10);
+        fastbootCard.addView(fastbootInfoButton, fbInfoParams);
         fastbootStatus = text("Режим будет определён после USB-сканирования.", 12, 0xFF64718A, false);
         LinearLayout.LayoutParams fbStatusParams = params();
         fbStatusParams.topMargin = dp(10);
@@ -316,6 +324,7 @@ public final class MainActivity extends Activity {
     private void inspectDevices() {
         HashMap<String, UsbDevice> devices = usbManager.getDeviceList();
         adbDevice = null;
+        fastbootDevice = null;
         if (devices.isEmpty()) {
             status.setText("USB-устройство не обнаружено");
             report.setText("Подключите планшет кабелем с передачей данных через OTG. Можно проверять обычный Android и Download Mode.");
@@ -331,6 +340,7 @@ public final class MainActivity extends Activity {
                 samsungCount++;
                 if (hasAdbInterface(device) && adbDevice == null) adbDevice = device;
             }
+            if (hasFastbootInterface(device) && fastbootDevice == null) fastbootDevice = device;
             out.append(describeDevice(device, usbManager.hasPermission(device)))
                     .append("\n--------------------------------\n");
         }
@@ -353,6 +363,11 @@ public final class MainActivity extends Activity {
             commandButton.setEnabled(ready);
             commandButton.setAlpha(ready ? 1f : 0.48f);
         }
+        if (fastbootInfoButton != null) {
+            boolean fbReady = fastbootDevice != null && usbManager.hasPermission(fastbootDevice) && !commandRunning;
+            fastbootInfoButton.setEnabled(fbReady);
+            fastbootInfoButton.setAlpha(fbReady ? 1f : 0.48f);
+        }
         if (bootloaderButton != null) {
             bootloaderButton.setEnabled(ready);
             bootloaderButton.setAlpha(ready ? 1f : 0.48f);
@@ -366,7 +381,7 @@ public final class MainActivity extends Activity {
     private void requestSamsungPermission() {
         HashMap<String, UsbDevice> devices = usbManager.getDeviceList();
         for (UsbDevice device : devices.values()) {
-            if (device.getVendorId() == SAMSUNG_VID) {
+            if (device.getVendorId() == SAMSUNG_VID || hasFastbootInterface(device)) {
                 if (usbManager.hasPermission(device)) {
                     status.setText("USB-доступ уже разрешён");
                     inspectDevices();
@@ -383,6 +398,15 @@ public final class MainActivity extends Activity {
             }
         }
         status.setText("Samsung USB-устройство не найдено");
+    }
+
+    private boolean hasFastbootInterface(UsbDevice device) {
+        for (int i = 0; i < device.getInterfaceCount(); i++) {
+            UsbInterface intf = device.getInterface(i);
+            if (intf.getInterfaceClass() == 0xFF && intf.getInterfaceSubclass() == 0x42
+                    && intf.getInterfaceProtocol() == 0x03 && hasBulkInAndOut(intf)) return true;
+        }
+        return false;
     }
 
     private boolean hasAdbInterface(UsbDevice device) {
@@ -427,6 +451,29 @@ public final class MainActivity extends Activity {
         return "Fastboot-интерфейс не найден. Для Samsung Download Mode нужен отдельный протокол Odin/Loke.";
     }
 
+    private void runFastbootInfo() {
+        if (fastbootDevice == null || !usbManager.hasPermission(fastbootDevice)) {
+            fastbootStatus.setText("Сначала разреши USB-доступ для Fastboot-устройства.");
+            return;
+        }
+        commandRunning = true;
+        updateActionButtons();
+        fastbootStatus.setText("Запрашиваю только getvar:version/product/unlocked…");
+        UsbDevice target = fastbootDevice;
+        new Thread(() -> {
+            try {
+                String result = FastbootUsbController.getInfo(usbManager, target);
+                runOnUiThread(() -> fastbootStatus.setText(result));
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                runOnUiThread(() -> fastbootStatus.setText("Fastboot: " + message));
+            } finally {
+                commandRunning = false;
+                runOnUiThread(this::updateActionButtons);
+            }
+        }, "T225-Fastboot-Info").start();
+    }
+
     private void connectAdbForAuthorization() {
         runAdbTask("Подключаю ADB. Подтверди RSA-запрос на планшете, если он появится…",
                 () -> {
@@ -448,7 +495,10 @@ public final class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 String result = task.run();
-                runOnUiThread(() -> status.setText(result));
+                runOnUiThread(() -> {
+                    status.setText(result);
+                    if (commandOutput != null && initial.startsWith("Выполняю:")) commandOutput.setText(result);
+                });
             } catch (Exception e) {
                 String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 runOnUiThread(() -> status.setText("ADB: " + message));
