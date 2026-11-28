@@ -30,7 +30,11 @@ The app also provides confirmation-protected reboot actions. Shell access is int
 
 A read-only Fastboot client detects the standard Fastboot USB interface and requests only `getvar:version`, `getvar:product`, and `getvar:unlocked`. It does not expose flashing, erase, unlock, or partition-write commands.
 
-Samsung Download Mode High Speed is not Fastboot. Samsung uses the Odin/Loke protocol, which is not interchangeable with ADB or Fastboot. The app reports Samsung non-ADB USB interfaces as candidates only; actual Odin/Loke support requires a separately validated protocol implementation. No flashing is implemented.
+Samsung Download Mode High Speed is not Fastboot. Samsung uses the Odin/Loke protocol, which is not interchangeable with ADB or Fastboot.
+
+The app first performs passive USB descriptor inspection. A separate, confirmation-protected **ODIN → LOKE handshake test** is restricted to the SM-T225 USB ID `04E8:685D`. It sends exactly four ASCII bytes (`ODIN`) and reads the four-byte reply (`LOKE`). It does not begin an Odin session, request the PIT, send partition commands, transfer firmware, or write device storage. A successful handshake confirms only the initial protocol response; it does not establish support for later Odin operations.
+
+No firmware flashing, PIT modification, erase, unlock, or partition-write feature is implemented.
 
 ## Build requirements
 
