@@ -348,7 +348,7 @@ public final class MainActivity extends Activity {
                 });
         LinearLayout.LayoutParams ts = params(); ts.topMargin = dp(14); settingsPanel.addView(themeSettings, ts);
         addSectionTitle(settingsPanel, "Информация и ограничения");
-        settingsPanel.addView(text("Версия 0.4.1\\nУстройство: Samsung Galaxy Tab A7 Lite SM-T225.\\nADB: обычный shell, без автоматического root.\\nSamsung Download Mode: просмотр USB и начальный ODIN → LOKE handshake.\\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
+        settingsPanel.addView(text("Версия 0.4.1\nУстройство: Samsung Galaxy Tab A7 Lite SM-T225.\nADB: обычный shell, без автоматического root.\nSamsung Download Mode: просмотр USB и начальный ODIN → LOKE handshake.\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
         Button backSettings = makeButton("← Вернуться к функциям", 0xFF245DA8, Color.WHITE,
                 () -> showPanel(true));
         LinearLayout.LayoutParams backParams = params(); backParams.topMargin = dp(18);
@@ -869,7 +869,7 @@ public final class MainActivity extends Activity {
 
     private void loadMonitor() {
         runReadOnlyFeature("Сбор показателей",
-                "echo '=== MEMORY ==='; cat /proc/meminfo | head -n 12; echo '\\n=== BATTERY ==='; dumpsys battery; echo '\\n=== CPU ==='; dumpsys cpuinfo | head -n 18; echo '\\n=== STORAGE ==='; df -h /data",
+                "echo '=== MEMORY ==='; cat /proc/meminfo | head -n 12; echo '\n=== BATTERY ==='; dumpsys battery; echo '\n=== CPU ==='; dumpsys cpuinfo | head -n 18; echo '\n=== STORAGE ==='; df -h /data",
                 monitorOutput);
     }
 
