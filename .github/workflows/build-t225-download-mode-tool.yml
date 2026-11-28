@@ -38,6 +38,25 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Restore stable app signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/t225-control-center.keystore
+          key: t225-control-center-signing-v1
+
+      - name: Create stable app signing key on first build
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/t225-control-center.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.android/t225-control-center.keystore \
+              -storepass t225-local-signing-2026 \
+              -alias t225-control-center \
+              -keypass t225-local-signing-2026 \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=T225 Control Center, OU=Personal, O=Personal, L=Local, ST=Local, C=NL"
+          fi
+
       - name: Build debug APK
         working-directory: android/download-mode-tool
         run: gradle --no-daemon assembleDebug
