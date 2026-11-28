@@ -214,13 +214,13 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams fbStatusParams = params();
         fbStatusParams.topMargin = dp(10);
         fastbootCard.addView(fastbootStatus, fbStatusParams);
-        odinButton = makeButton("Проверить Samsung Odin/Loke (без записи)", 0xFF245DA8, Color.WHITE, this::runOdinHandshake);
+        odinButton = makeButton("Показать интерфейсы Samsung Download", 0xFF245DA8, Color.WHITE, this::runOdinHandshake);
         odinButton.setEnabled(false);
         odinButton.setAlpha(0.48f);
         LinearLayout.LayoutParams odinButtonParams = params();
         odinButtonParams.topMargin = dp(10);
         fastbootCard.addView(odinButton, odinButtonParams);
-        odinStatus = text("Odin/Loke: ожидаю Samsung Download Mode (USB 04E8).", 12, 0xFF64718A, false);
+        odinStatus = text("Ожидаю Samsung USB. Покажу все интерфейсы и endpoints без отправки команд.", 12, 0xFF64718A, false);
         LinearLayout.LayoutParams odinStatusParams = params();
         odinStatusParams.topMargin = dp(8);
         fastbootCard.addView(odinStatus, odinStatusParams);
@@ -425,7 +425,7 @@ public final class MainActivity extends Activity {
                 if (hasAdbInterface(device) && adbDevice == null) adbDevice = device;
             }
             if (hasFastbootInterface(device) && fastbootDevice == null) fastbootDevice = device;
-            if (isSamsungDownloadDevice(device) && odinDevice == null) odinDevice = device;
+            if (isSamsungDownloadCandidate(device) && odinDevice == null) odinDevice = device;
             out.append(describeDevice(device, usbManager.hasPermission(device)))
                     .append("\n--------------------------------\n");
         }
@@ -490,13 +490,10 @@ public final class MainActivity extends Activity {
         status.setText("Samsung USB-устройство не найдено");
     }
 
-    private boolean isSamsungDownloadDevice(UsbDevice device) {
-        if (device.getVendorId() != SAMSUNG_VID || !isKnownDownloadPid(device.getProductId())) return false;
-        for (int i = 0; i < device.getInterfaceCount(); i++) {
-            UsbInterface intf = device.getInterface(i);
-            if (intf.getInterfaceClass() == 0x0A && hasBulkInAndOut(intf)) return true;
-        }
-        return false;
+    private boolean isSamsungDownloadCandidate(UsbDevice device) {
+        // Do not whitelist product IDs: Samsung Download Mode PID can vary by model/bootloader.
+        // Any Samsung device without the normal ADB interface remains visible for descriptor inspection.
+        return device.getVendorId() == SAMSUNG_VID && !hasAdbInterface(device);
     }
 
     private boolean isKnownDownloadPid(int pid) {
@@ -551,8 +548,8 @@ public final class MainActivity extends Activity {
         }
         if (fastboot) return "Fastboot USB-интерфейс обнаружен. Протокол найден, но команды записи/прошивки не предоставляются.";
         for (UsbDevice device : devices.values()) {
-            if (isSamsungDownloadDevice(device)) return String.format(Locale.US,
-                    "Samsung Download Mode обнаружен по VID:PID %04X:%04X и CDC-Data интерфейсу. Можно проверить безопасный Odin/Loke handshake.",
+            if (isSamsungDownloadCandidate(device)) return String.format(Locale.US,
+                    "Samsung USB-кандидат %04X:%04X без ADB. Download Mode ещё не подтверждён: смотри USB-отчёт и endpoints.",
                     device.getVendorId(), device.getProductId());
         }
         if (samsungAdb) return "Обычный Android с ADB. Это не Download Mode.";
@@ -561,26 +558,15 @@ public final class MainActivity extends Activity {
     }
 
     private void runOdinHandshake() {
-        if (odinDevice == null || !usbManager.hasPermission(odinDevice)) {
-            odinStatus.setText("Сначала разреши USB-доступ к Samsung Download Mode.");
+        if (odinDevice == null) {
+            odinStatus.setText("Samsung USB-устройство не найдено. Проверь OTG и кабель с передачей данных.");
+            inspectDevices();
             return;
         }
-        commandRunning = true;
-        updateActionButtons();
-        odinStatus.setText("Проверяю USB CDC-Data и безопасный handshake ODIN → LOKE…");
-        UsbDevice target = odinDevice;
-        new Thread(() -> {
-            try {
-                String result = OdinUsbController.handshake(usbManager, target);
-                runOnUiThread(() -> odinStatus.setText(result));
-            } catch (Exception e) {
-                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-                runOnUiThread(() -> odinStatus.setText("Odin/Loke: " + message));
-            } finally {
-                commandRunning = false;
-                runOnUiThread(this::updateActionButtons);
-            }
-        }, "T225-Odin-Handshake").start();
+        // Descriptor-only inspection. No speculative ODIN bytes are sent.
+        odinStatus.setText("Samsung USB обнаружен. Фактические интерфейсы и endpoints показаны в USB-отчёте.");
+        report.setText(describeDevice(odinDevice, usbManager.hasPermission(odinDevice)));
+        status.setText("Samsung USB найден • режим ещё нужно подтвердить");
     }
 
     private void runFastbootInfo() {
