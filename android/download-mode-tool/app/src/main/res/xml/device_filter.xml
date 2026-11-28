@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Samsung USB vendor ID. Product ID is intentionally not restricted:
+         SM-T225 Download Mode PID must be observed on the real device. -->
+    <usb-device vendor-id="1256" />
+</resources>
