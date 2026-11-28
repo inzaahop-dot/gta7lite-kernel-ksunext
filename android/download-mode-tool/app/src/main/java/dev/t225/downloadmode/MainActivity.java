@@ -19,6 +19,7 @@ import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
@@ -65,7 +66,7 @@ public final class MainActivity extends Activity {
     private LinearLayout monitorPanel, logcatPanel, appsPanel, settingsPanel;
     private LinearLayout connectionCard, mainTabs, extraTabs, detailsPanel;
     private Button monitorTab, logcatTab, usbTab, appsTab, settingsTab;
-    private TextView monitorOutput, logcatOutput, appsOutput;
+    private TextView monitorOutput, logcatOutput, appsOutput, displayModeOutput;
     private Button settingsCornerButton;
     private BroadcastReceiver permissionReceiver;
     private BroadcastReceiver usbStateReceiver;
@@ -314,6 +315,16 @@ public final class MainActivity extends Activity {
         monitorOutput.setTypeface(Typeface.MONOSPACE); monitorOutput.setTextIsSelectable(true);
         monitorOutput.setPadding(dp(12), dp(12), dp(12), dp(12)); monitorOutput.setBackground(round(0xFF172B4D, 12));
         LinearLayout.LayoutParams mo = params(); mo.topMargin = dp(10); monitorPanel.addView(monitorOutput, mo);
+        addSectionTitle(monitorPanel, "Экран и частота обновления");
+        monitorPanel.addView(text("Проверка физических режимов дисплея. Если экран поддерживает только 60 Гц, включить настоящие 90/120 Гц программно нельзя.", 12, 0xFF64718A, false));
+        Button checkDisplay = makeButton("Проверить режимы экрана", 0xFF245DA8, Color.WHITE, this::checkDisplayModes);
+        LinearLayout.LayoutParams cd = params(); cd.topMargin = dp(8); monitorPanel.addView(checkDisplay, cd);
+        displayModeOutput = text("Режим экрана ещё не проверен.", 12, 0xFFDBE5F5, false);
+        displayModeOutput.setTypeface(Typeface.MONOSPACE);
+        displayModeOutput.setPadding(dp(12), dp(12), dp(12), dp(12));
+        displayModeOutput.setBackground(round(0xFF172B4D, 12));
+        LinearLayout.LayoutParams dmo = params(); dmo.topMargin = dp(8); monitorPanel.addView(displayModeOutput, dmo);
+        checkDisplayModes();
 
         logcatPanel = card(root);
         logcatPanel.setVisibility(View.GONE);
@@ -347,8 +358,19 @@ public final class MainActivity extends Activity {
                     recreate();
                 });
         LinearLayout.LayoutParams ts = params(); ts.topMargin = dp(14); settingsPanel.addView(themeSettings, ts);
+        addSectionTitle(settingsPanel, "Разделы приложения");
+        settingsPanel.addView(text("Открывай нужный инструмент прямо отсюда.", 12, 0xFF64718A, false));
+        Button settingsMonitor = makeButton("◉  Мониторинг устройства", 0xFFE7ECF5, 0xFF1E3558,
+                () -> showExtraPanel(monitorPanel));
+        LinearLayout.LayoutParams sm = params(); sm.topMargin = dp(8); settingsPanel.addView(settingsMonitor, sm);
+        Button settingsApps = makeButton("▦  Приложения", 0xFFE7ECF5, 0xFF1E3558,
+                () -> showExtraPanel(appsPanel));
+        LinearLayout.LayoutParams sa = params(); sa.topMargin = dp(8); settingsPanel.addView(settingsApps, sa);
+        Button settingsLogs = makeButton("▤  Системный журнал Logcat", 0xFFE7ECF5, 0xFF1E3558,
+                () -> showExtraPanel(logcatPanel));
+        LinearLayout.LayoutParams sl = params(); sl.topMargin = dp(8); settingsPanel.addView(settingsLogs, sl);
         addSectionTitle(settingsPanel, "Информация и ограничения");
-        settingsPanel.addView(text("Версия 0.4.1\nУстройство: Samsung Galaxy Tab A7 Lite SM-T225.\nADB: обычный shell, без автоматического root.\nSamsung Download Mode: просмотр USB и начальный ODIN → LOKE handshake.\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
+        settingsPanel.addView(text("Версия 0.4.2\nУстройство: Samsung Galaxy Tab A7 Lite SM-T225.\nADB: обычный shell, без автоматического root.\nSamsung Download Mode: просмотр USB и начальный ODIN → LOKE handshake.\nЧастота дисплея определяется аппаратными режимами.\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
         Button backSettings = makeButton("← Вернуться к функциям", 0xFF245DA8, Color.WHITE,
                 () -> showPanel(true));
         LinearLayout.LayoutParams backParams = params(); backParams.topMargin = dp(18);
@@ -865,6 +887,40 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> target.setText("Ошибка ADB: " + msg));
             } finally { commandRunning = false; runOnUiThread(this::updateActionButtons); }
         }, "T225-" + label.replace(' ', '-')).start();
+    }
+
+    private void checkDisplayModes() {
+        if (displayModeOutput == null) return;
+        try {
+            Display display = getWindowManager().getDefaultDisplay();
+            Display.Mode current = display.getMode();
+            Display.Mode[] modes = display.getSupportedModes();
+            StringBuilder out = new StringBuilder();
+            out.append("Текущая частота: ").append(String.format(Locale.US, "%.1f Гц", display.getRefreshRate()));
+            if (current != null) {
+                out.append("\\nАктивный режим: ").append(current.getPhysicalWidth()).append("×")
+                        .append(current.getPhysicalHeight()).append(" / ")
+                        .append(String.format(Locale.US, "%.1f Гц", current.getRefreshRate()));
+            }
+            out.append("\\nДоступные режимы:");
+            float max = 0f;
+            for (Display.Mode mode : modes) {
+                float hz = mode.getRefreshRate();
+                max = Math.max(max, hz);
+                out.append("\\n• ").append(mode.getPhysicalWidth()).append("×")
+                        .append(mode.getPhysicalHeight()).append(" — ")
+                        .append(String.format(Locale.US, "%.1f Гц", hz));
+            }
+            out.append("\\nМаксимум дисплея: ").append(String.format(Locale.US, "%.1f Гц", max));
+            if (max < 90f) {
+                out.append("\\n90/120 Гц: не поддерживаются панелью.");
+            } else {
+                out.append("\\n90/120 Гц: доступны аппаратные режимы; выбор зависит от Android и приложения.");
+            }
+            displayModeOutput.setText(out.toString());
+        } catch (Exception e) {
+            displayModeOutput.setText("Не удалось прочитать режимы дисплея: " + e.getMessage());
+        }
     }
 
     private void loadMonitor() {
