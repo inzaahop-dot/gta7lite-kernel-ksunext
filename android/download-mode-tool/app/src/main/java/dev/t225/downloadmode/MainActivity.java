@@ -52,7 +52,6 @@ public final class MainActivity extends Activity {
     private UsbDevice adbDevice;
     private UsbDevice fastbootDevice;
     private UsbDevice odinDevice;
-    private Button odinButton;
     private TextView odinStatus;
     private Button adbTab;
     private Button fastbootTab;
@@ -226,8 +225,8 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams scanUsbParams = params();
         scanUsbParams.topMargin = dp(8);
         fastbootCard.addView(scanUsbTile, scanUsbParams);
-        Button inspectOdinTile = makeButton("▤  Показать интерфейсы Odin/Loke",
-                0xFFE7ECF5, 0xFF1E3558, this::runOdinHandshake);
+        Button inspectOdinTile = makeButton("▤  Проверить Odin/Loke USB-интерфейс",
+                0xFFE7ECF5, 0xFF1E3558, this::runOdinDiagnostics);
         LinearLayout.LayoutParams inspectOdinParams = params();
         inspectOdinParams.topMargin = dp(8);
         fastbootCard.addView(inspectOdinTile, inspectOdinParams);
@@ -242,12 +241,6 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams fbStatusParams = params();
         fbStatusParams.topMargin = dp(10);
         fastbootCard.addView(fastbootStatus, fbStatusParams);
-        odinButton = makeButton("Показать интерфейсы Samsung Download", 0xFF245DA8, Color.WHITE, this::runOdinHandshake);
-        odinButton.setEnabled(false);
-        odinButton.setAlpha(0.48f);
-        LinearLayout.LayoutParams odinButtonParams = params();
-        odinButtonParams.topMargin = dp(10);
-        fastbootCard.addView(odinButton, odinButtonParams);
         odinStatus = text("Ожидаю Samsung USB. Покажу все интерфейсы и endpoints без отправки команд.", 12, 0xFF64718A, false);
         LinearLayout.LayoutParams odinStatusParams = params();
         odinStatusParams.topMargin = dp(8);
@@ -481,11 +474,6 @@ public final class MainActivity extends Activity {
             fastbootInfoButton.setEnabled(fbReady);
             fastbootInfoButton.setAlpha(fbReady ? 1f : 0.48f);
         }
-        if (odinButton != null) {
-            boolean odinReady = odinDevice != null && usbManager.hasPermission(odinDevice) && !commandRunning;
-            odinButton.setEnabled(odinReady);
-            odinButton.setAlpha(odinReady ? 1f : 0.48f);
-        }
         if (bootloaderButton != null) {
             bootloaderButton.setEnabled(ready);
             bootloaderButton.setAlpha(ready ? 1f : 0.48f);
@@ -585,16 +573,38 @@ public final class MainActivity extends Activity {
         return "Fastboot-интерфейс не найден. Для Samsung Download Mode нужен отдельный протокол Odin/Loke.";
     }
 
-    private void runOdinHandshake() {
+    private void runOdinDiagnostics() {
         if (odinDevice == null) {
             odinStatus.setText("Samsung USB-устройство не найдено. Проверь OTG и кабель с передачей данных.");
             inspectDevices();
             return;
         }
-        // Descriptor-only inspection. No speculative ODIN bytes are sent.
-        odinStatus.setText("Samsung USB обнаружен. Фактические интерфейсы и endpoints показаны в USB-отчёте.");
-        report.setText(describeDevice(odinDevice, usbManager.hasPermission(odinDevice)));
-        status.setText("Samsung USB найден • режим ещё нужно подтвердить");
+        if (!usbManager.hasPermission(odinDevice)) {
+            odinStatus.setText("Нажми «Разрешить USB-доступ» и подтверди запрос Android.");
+            return;
+        }
+        if (commandRunning) return;
+        commandRunning = true;
+        updateActionButtons();
+        odinStatus.setText("Проверяю USB-интерфейс CDC и возможность открыть его. Команды и данные не отправляются…");
+        UsbDevice target = odinDevice;
+        new Thread(() -> {
+            try {
+                String result = OdinUsbController.inspect(usbManager, target);
+                runOnUiThread(() -> {
+                    odinStatus.setText(result);
+                    report.setText(describeDevice(target, usbManager.hasPermission(target))
+                            + "\n\nРезультат проверки:\n" + result);
+                    status.setText("USB-проверка Samsung завершена");
+                });
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                runOnUiThread(() -> odinStatus.setText("USB-проверка: " + message));
+            } finally {
+                commandRunning = false;
+                runOnUiThread(this::updateActionButtons);
+            }
+        }, "T225-Odin-USB-Inspect").start();
     }
 
     private void runFastbootInfo() {
