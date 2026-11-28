@@ -62,7 +62,10 @@ public final class MainActivity extends Activity {
     private TextView fastbootIcon;
     private ObjectAnimator fastbootIconAnimator;
     private boolean adbAuthorized;
-    private boolean darkTheme;
+    private int themeMode;
+    private Button tecnoDeviceTab, samsungDeviceTab;
+    private LinearLayout displayRatePanel;
+    private boolean samsungBranch = true;
     private Button fastbootInfoButton;
     private LinearLayout monitorPanel, logcatPanel, appsPanel, settingsPanel;
     private LinearLayout connectionCard, mainTabs, extraTabs, detailsPanel;
@@ -79,7 +82,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
-        darkTheme = getPreferences(MODE_PRIVATE).getBoolean("dark_theme", false);
+        themeMode = getPreferences(MODE_PRIVATE).getInt("theme_mode", 0);
         buildUi();
         registerPermissionReceiver();
         registerUsbStateReceiver();
@@ -112,6 +115,21 @@ public final class MainActivity extends Activity {
         hero.addView(subtitle, subtitleParams);
         root.addView(hero, params());
 
+        LinearLayout deviceBranch = new LinearLayout(this);
+        deviceBranch.setOrientation(LinearLayout.HORIZONTAL);
+        deviceBranch.setPadding(0, dp(12), 0, dp(2));
+        tecnoDeviceTab = makeButton("TECNO POVA 5", 0xFFE7ECF5, 0xFF1E3558,
+                () -> showDeviceBranch(false));
+        samsungDeviceTab = makeButton("Samsung Tab A7L", 0xFF245DA8, Color.WHITE,
+                () -> showDeviceBranch(true));
+        LinearLayout.LayoutParams deviceLeft = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        deviceLeft.rightMargin = dp(5);
+        deviceBranch.addView(tecnoDeviceTab, deviceLeft);
+        LinearLayout.LayoutParams deviceRight = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        deviceRight.leftMargin = dp(5);
+        deviceBranch.addView(samsungDeviceTab, deviceRight);
+        root.addView(deviceBranch, params());
+
         connectionCard = card(root);
         addSectionTitle(connectionCard, "Подключение");
         status = text("Поиск USB-устройств…", 15, 0xFF24324A, true);
@@ -142,16 +160,7 @@ public final class MainActivity extends Activity {
 
         extraTabs = new LinearLayout(this);
         extraTabs.setOrientation(LinearLayout.HORIZONTAL);
-        extraTabs.setPadding(0, dp(7), 0, 0);
-        monitorTab = makeButton("◉ Монитор", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(monitorPanel));
-        logcatTab = makeButton("▤ Logcat", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(logcatPanel));
-        usbTab = makeButton("⌁ USB", 0xFFE7ECF5, 0xFF1E3558, () -> showPanel(false));
-        appsTab = makeButton("▦ Приложения", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(appsPanel));
-        for (Button b : new Button[]{monitorTab, logcatTab, usbTab, appsTab}) {
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(44), 1f);
-            bp.leftMargin = dp(2); bp.rightMargin = dp(2); extraTabs.addView(b, bp);
-        }
-        root.addView(extraTabs, params());
+        extraTabs.setVisibility(View.GONE);
         settingsTab = makeButton("⚙  ОТДЕЛЬНОЕ МЕНЮ НАСТРОЕК", 0xFFE7ECF5, 0xFF1E3558,
                 () -> showExtraPanel(settingsPanel));
         LinearLayout.LayoutParams settingsNavParams = params();
@@ -317,21 +326,6 @@ public final class MainActivity extends Activity {
         monitorOutput.setTypeface(Typeface.MONOSPACE); monitorOutput.setTextIsSelectable(true);
         monitorOutput.setPadding(dp(12), dp(12), dp(12), dp(12)); monitorOutput.setBackground(round(0xFF172B4D, 12));
         LinearLayout.LayoutParams mo = params(); mo.topMargin = dp(10); monitorPanel.addView(monitorOutput, mo);
-        addSectionTitle(monitorPanel, "Экран и частота обновления");
-        monitorPanel.addView(text("Проверка физических режимов дисплея. Если экран поддерживает только 60 Гц, включить настоящие 90/120 Гц программно нельзя.", 12, 0xFF64718A, false));
-        Button checkDisplay = makeButton("Обновить режимы экрана", 0xFF245DA8, Color.WHITE, this::checkDisplayModes);
-        LinearLayout.LayoutParams cd = params(); cd.topMargin = dp(8); monitorPanel.addView(checkDisplay, cd);
-        displayRateButtons = new LinearLayout(this);
-        displayRateButtons.setOrientation(LinearLayout.HORIZONTAL);
-        displayRateButtons.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams drb = params(); drb.topMargin = dp(8); monitorPanel.addView(displayRateButtons, drb);
-        displayModeOutput = text("Режим экрана ещё не проверен.", 12, 0xFFDBE5F5, false);
-        displayModeOutput.setTypeface(Typeface.MONOSPACE);
-        displayModeOutput.setPadding(dp(12), dp(12), dp(12), dp(12));
-        displayModeOutput.setBackground(round(0xFF172B4D, 12));
-        LinearLayout.LayoutParams dmo = params(); dmo.topMargin = dp(8); monitorPanel.addView(displayModeOutput, dmo);
-        checkDisplayModes();
-
         logcatPanel = card(root);
         logcatPanel.setVisibility(View.GONE);
         addSectionTitle(logcatPanel, "Системный журнал Logcat");
@@ -356,16 +350,25 @@ public final class MainActivity extends Activity {
 
         settingsPanel = card(root);
         settingsPanel.setVisibility(View.GONE);
-        addSectionTitle(settingsPanel, "⚙ Настройки T225 Control Center");
-        settingsPanel.addView(text("Отдельная страница настроек планшетного приложения.", 13, 0xFF64718A, false));
-        Button themeSettings = makeButton(darkTheme ? "☀ Переключить на светлую тему" : "☾ Переключить на тёмную тему",
-                0xFFE7ECF5, 0xFF1E3558, () -> {
-                    getPreferences(MODE_PRIVATE).edit().putBoolean("dark_theme", !darkTheme).apply();
-                    recreate();
-                });
-        LinearLayout.LayoutParams ts = params(); ts.topMargin = dp(14); settingsPanel.addView(themeSettings, ts);
-        addSectionTitle(settingsPanel, "Разделы приложения");
+        addSectionTitle(settingsPanel, "⚙ Настройки приложения");
+        settingsPanel.addView(text("Внешний вид и дополнительные инструменты собраны здесь.", 13, 0xFF64718A, false));
+        addSectionTitle(settingsPanel, "Темы оформления");
+        String[] themeNames = new String[] {"Светлая", "Тёмная", "Midnight", "Ocean", "AMOLED"};
+        for (int i = 0; i < themeNames.length; i++) {
+            final int selectedTheme = i;
+            Button themeChoice = makeButton((themeMode == i ? "✓  " : "") + themeNames[i],
+                    0xFFE7ECF5, 0xFF1E3558, () -> {
+                        getPreferences(MODE_PRIVATE).edit().putInt("theme_mode", selectedTheme).apply();
+                        recreate();
+                    });
+            LinearLayout.LayoutParams tp = params(); tp.topMargin = dp(6);
+            settingsPanel.addView(themeChoice, tp);
+        }
+        addSectionTitle(settingsPanel, "Функции и инструменты");
         settingsPanel.addView(text("Открывай нужный инструмент прямо отсюда.", 12, 0xFF64718A, false));
+        Button settingsRefreshRate = makeButton("↻  Частота экрана TECNO (60 / 90 / 120 Гц)", 0xFFE7ECF5, 0xFF1E3558,
+                () -> showExtraPanel(displayRatePanel));
+        LinearLayout.LayoutParams sr = params(); sr.topMargin = dp(8); settingsPanel.addView(settingsRefreshRate, sr);
         Button settingsMonitor = makeButton("◉  Мониторинг устройства", 0xFFE7ECF5, 0xFF1E3558,
                 () -> showExtraPanel(monitorPanel));
         LinearLayout.LayoutParams sm = params(); sm.topMargin = dp(8); settingsPanel.addView(settingsMonitor, sm);
@@ -376,11 +379,28 @@ public final class MainActivity extends Activity {
                 () -> showExtraPanel(logcatPanel));
         LinearLayout.LayoutParams sl = params(); sl.topMargin = dp(8); settingsPanel.addView(settingsLogs, sl);
         addSectionTitle(settingsPanel, "Информация и ограничения");
-        settingsPanel.addView(text("Версия 0.4.2\nУстройство: Samsung Galaxy Tab A7 Lite SM-T225.\nADB: обычный shell, без автоматического root.\nSamsung Download Mode: просмотр USB и начальный ODIN → LOKE handshake.\nЧастота дисплея определяется аппаратными режимами.\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
+        settingsPanel.addView(text("Версия 0.4.3\nTECNO POVA 5 — устройство, на котором запущено приложение.\nSamsung Tab A7L — USB-устройство для ADB и Download Mode.\nADB: обычный shell, без автоматического root.\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
         Button backSettings = makeButton("← Вернуться к функциям", 0xFF245DA8, Color.WHITE,
                 () -> showPanel(true));
         LinearLayout.LayoutParams backParams = params(); backParams.topMargin = dp(18);
         settingsPanel.addView(backSettings, backParams);
+
+        displayRatePanel = card(root);
+        displayRatePanel.setVisibility(View.GONE);
+        addSectionTitle(displayRatePanel, "Частота экрана TECNO POVA 5");
+        displayRatePanel.addView(text("Отдельная функция для экрана телефона. Здесь отображаются режимы, которые Android реально сообщает как поддерживаемые. Запрос 120 Гц действует только для окна этого приложения и не заставляет игры работать в 120 FPS.", 12, 0xFF64718A, false));
+        Button checkDisplay = makeButton("Обновить режимы экрана", 0xFF245DA8, Color.WHITE, this::checkDisplayModes);
+        LinearLayout.LayoutParams cd = params(); cd.topMargin = dp(8); displayRatePanel.addView(checkDisplay, cd);
+        displayRateButtons = new LinearLayout(this);
+        displayRateButtons.setOrientation(LinearLayout.HORIZONTAL);
+        displayRateButtons.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams drb = params(); drb.topMargin = dp(8); displayRatePanel.addView(displayRateButtons, drb);
+        displayModeOutput = text("Режим экрана ещё не проверен.", 12, 0xFFDBE5F5, false);
+        displayModeOutput.setTypeface(Typeface.MONOSPACE);
+        displayModeOutput.setPadding(dp(12), dp(12), dp(12), dp(12));
+        displayModeOutput.setBackground(round(0xFF172B4D, 12));
+        LinearLayout.LayoutParams dmo = params(); dmo.topMargin = dp(8); displayRatePanel.addView(displayModeOutput, dmo);
+        checkDisplayModes();
 
         TextView footer = text("ADB over USB • Samsung VID 04E8", 11, 0xFF8993A5, false);
         footer.setGravity(Gravity.CENTER);
@@ -406,6 +426,14 @@ public final class MainActivity extends Activity {
         setNavState(settingsTab, false);
     }
 
+    private void showDeviceBranch(boolean samsung) {
+        samsungBranch = samsung;
+        if (samsung) showPanel(true);
+        else showExtraPanel(displayRatePanel);
+        setNavState(tecnoDeviceTab, !samsung);
+        setNavState(samsungDeviceTab, samsung);
+    }
+
     private void showExtraPanel(LinearLayout selected) {
         if (selected == settingsPanel) {
             if (connectionCard != null) connectionCard.setVisibility(View.GONE);
@@ -418,6 +446,7 @@ public final class MainActivity extends Activity {
             if (monitorPanel != null) monitorPanel.setVisibility(View.GONE);
             if (logcatPanel != null) logcatPanel.setVisibility(View.GONE);
             if (appsPanel != null) appsPanel.setVisibility(View.GONE);
+            if (displayRatePanel != null) displayRatePanel.setVisibility(View.GONE);
             settingsPanel.setVisibility(View.VISIBLE);
             clearNavState(); setNavState(settingsTab, true);
             if (fastbootIconAnimator != null) fastbootIconAnimator.cancel();
@@ -428,6 +457,7 @@ public final class MainActivity extends Activity {
         if (extraTabs != null) extraTabs.setVisibility(View.VISIBLE);
         if (settingsTab != null) settingsTab.setVisibility(View.VISIBLE);
         if (detailsPanel != null) detailsPanel.setVisibility(View.VISIBLE);
+        if (displayRatePanel != null) displayRatePanel.setVisibility(displayRatePanel == selected ? View.VISIBLE : View.GONE);
         if (adbPanel != null) adbPanel.setVisibility(View.GONE);
         if (fastbootPanel != null) fastbootPanel.setVisibility(View.GONE);
         if (monitorPanel != null) monitorPanel.setVisibility(monitorPanel == selected ? View.VISIBLE : View.GONE);
@@ -450,6 +480,7 @@ public final class MainActivity extends Activity {
         if (monitorPanel != null) monitorPanel.setVisibility(View.GONE);
         if (logcatPanel != null) logcatPanel.setVisibility(View.GONE);
         if (appsPanel != null) appsPanel.setVisibility(View.GONE);
+        if (displayRatePanel != null) displayRatePanel.setVisibility(View.GONE);
         if (settingsPanel != null) settingsPanel.setVisibility(View.GONE);
         clearNavState();
         setNavState(adbTab, showAdb);
@@ -517,21 +548,33 @@ public final class MainActivity extends Activity {
     }
 
     private int themedColor(int color) {
-        if (!darkTheme) return color;
+        if (themeMode == 0) return color;
         switch (color) {
-            case 0xFFF3F5FA: return 0xFF0E1622; // app background
-            case 0xFFE7ECF5: return 0xFF29384B; // secondary controls
-            case 0xFFDCE8FF: return 0xFF243B5A; // permission control
-            case 0xFFF1F4F9: return 0xFF111C2B; // text input
-            case 0xFFFFF1D9: return 0xFF382F22; // warning surface
-            case 0xFF172B4D: return 0xFF080F19; // terminal surface
+            case 0xFFF3F5FA:
+                return themeMode == 1 ? 0xFF0E1622 : themeMode == 2 ? 0xFF080B12 :
+                        themeMode == 3 ? 0xFF071B24 : 0xFF000000;
+            case 0xFFE7ECF5:
+                return themeMode == 1 ? 0xFF29384B : themeMode == 2 ? 0xFF1A2232 :
+                        themeMode == 3 ? 0xFF153541 : 0xFF111111;
+            case 0xFFDCE8FF:
+                return themeMode == 1 ? 0xFF243B5A : themeMode == 2 ? 0xFF1B2A46 :
+                        themeMode == 3 ? 0xFF174653 : 0xFF101A2A;
+            case 0xFFF1F4F9:
+                return themeMode == 1 ? 0xFF111C2B : themeMode == 2 ? 0xFF0E1420 :
+                        themeMode == 3 ? 0xFF0D2731 : 0xFF050505;
+            case 0xFFFFF1D9:
+                return themeMode == 1 ? 0xFF382F22 : themeMode == 2 ? 0xFF302719 :
+                        themeMode == 3 ? 0xFF26352A : 0xFF211A10;
+            case 0xFF172B4D:
+                return themeMode == 1 ? 0xFF080F19 : themeMode == 2 ? 0xFF05070C :
+                        themeMode == 3 ? 0xFF06151C : 0xFF000000;
             case 0xFF24324A: return 0xFFE7EDF7;
             case 0xFF1C2A40: return 0xFFE2EAF6;
             case 0xFF34425A: return 0xFFC3D0E2;
             case 0xFF64718A: return 0xFFA4B3C8;
             case 0xFF8993A5: return 0xFF8292A8;
             case 0xFF1E3558: return 0xFFDCE7F7;
-            case 0xFF245DA8: return 0xFF4B83CE; // primary accent
+            case 0xFF245DA8: return themeMode == 3 ? 0xFF36A7C8 : 0xFF4B83CE;
             case 0xFF7B5B2C: return 0xFFE5C98F;
             default: return color;
         }
@@ -540,7 +583,9 @@ public final class MainActivity extends Activity {
     private GradientDrawable round(int color, int radius) {
         GradientDrawable drawable = new GradientDrawable();
         // White is a surface here, never a text color.
-        int surface = darkTheme && color == Color.WHITE ? 0xFF192536 : themedColor(color);
+        int surface = color == Color.WHITE && themeMode != 0
+                ? (themeMode == 1 ? 0xFF192536 : themeMode == 2 ? 0xFF111722 :
+                themeMode == 3 ? 0xFF102B35 : 0xFF080808) : themedColor(color);
         drawable.setColor(surface);
         drawable.setCornerRadius(dp(radius));
         return drawable;
