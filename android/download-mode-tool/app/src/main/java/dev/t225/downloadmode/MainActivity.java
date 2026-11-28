@@ -379,7 +379,7 @@ public final class MainActivity extends Activity {
                 () -> showExtraPanel(logcatPanel));
         LinearLayout.LayoutParams sl = params(); sl.topMargin = dp(8); settingsPanel.addView(settingsLogs, sl);
         addSectionTitle(settingsPanel, "Информация и ограничения");
-        settingsPanel.addView(text("Версия 0.4.3\nTECNO POVA 5 — устройство, на котором запущено приложение.\nSamsung Tab A7L — USB-устройство для ADB и Download Mode.\nADB: обычный shell, без автоматического root.\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
+        settingsPanel.addView(text("Версия 0.4.2 • обновлённая навигация и темы\nTECNO POVA 5 — устройство, на котором запущено приложение.\nSamsung Tab A7L — USB-устройство для ADB и Download Mode.\nADB: обычный shell, без автоматического root.\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
         Button backSettings = makeButton("← Вернуться к функциям", 0xFF245DA8, Color.WHITE,
                 () -> showPanel(true));
         LinearLayout.LayoutParams backParams = params(); backParams.topMargin = dp(18);
@@ -470,6 +470,9 @@ public final class MainActivity extends Activity {
             if (fastbootIconAnimator != null) fastbootIconAnimator.cancel();
             return;
         }
+        samsungBranch = true;
+        setNavState(tecnoDeviceTab, false);
+        setNavState(samsungDeviceTab, true);
         if (connectionCard != null) connectionCard.setVisibility(View.VISIBLE);
         if (mainTabs != null) mainTabs.setVisibility(View.VISIBLE);
         if (extraTabs != null) extraTabs.setVisibility(View.VISIBLE);
