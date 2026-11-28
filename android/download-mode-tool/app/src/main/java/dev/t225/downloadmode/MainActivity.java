@@ -59,6 +59,7 @@ public final class MainActivity extends Activity {
     private TextView fastbootIcon;
     private ObjectAnimator fastbootIconAnimator;
     private boolean adbAuthorized;
+    private boolean darkTheme;
     private Button fastbootInfoButton;
     private BroadcastReceiver permissionReceiver;
     private BroadcastReceiver usbStateReceiver;
@@ -69,6 +70,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         usbManager = (UsbManager) getSystemService(Context.USB_SERVICE);
+        darkTheme = getPreferences(MODE_PRIVATE).getBoolean("dark_theme", false);
         buildUi();
         registerPermissionReceiver();
         registerUsbStateReceiver();
@@ -81,7 +83,7 @@ public final class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(18), dp(18), dp(28));
-        root.setBackgroundColor(0xFFF3F5FA);
+        root.setBackgroundColor(themedColor(0xFFF3F5FA));
 
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
@@ -100,6 +102,15 @@ public final class MainActivity extends Activity {
         subtitleParams.topMargin = dp(5);
         hero.addView(subtitle, subtitleParams);
         root.addView(hero, params());
+
+        themeButton = makeButton(darkTheme ? "☀ Светлая тема" : "☾ Тёмная тема",
+                0xFFE7ECF5, 0xFF1E3558, () -> {
+                    getPreferences(MODE_PRIVATE).edit().putBoolean("dark_theme", !darkTheme).apply();
+                    recreate();
+                });
+        LinearLayout.LayoutParams themeParams = params();
+        themeParams.topMargin = dp(10);
+        root.addView(themeButton, themeParams);
 
         LinearLayout connectionCard = card(root);
         addSectionTitle(connectionCard, "Подключение");
@@ -289,11 +300,11 @@ public final class MainActivity extends Activity {
     private void showPanel(boolean showAdb) {
         if (adbTab != null) {
             adbTab.setBackground(round(showAdb ? 0xFF245DA8 : 0xFFE7ECF5, 15));
-            adbTab.setTextColor(showAdb ? Color.WHITE : 0xFF1E3558);
+            adbTab.setTextColor(themedColor(showAdb ? Color.WHITE : 0xFF1E3558));
         }
         if (fastbootTab != null) {
             fastbootTab.setBackground(round(showAdb ? 0xFFE7ECF5 : 0xFF245DA8, 15));
-            fastbootTab.setTextColor(showAdb ? 0xFF1E3558 : Color.WHITE);
+            fastbootTab.setTextColor(themedColor(showAdb ? 0xFF1E3558 : Color.WHITE));
         }
         View incoming = showAdb ? adbPanel : fastbootPanel;
         View outgoing = showAdb ? fastbootPanel : adbPanel;
@@ -337,7 +348,7 @@ public final class MainActivity extends Activity {
         TextView view = new TextView(this);
         view.setText(value);
         view.setTextSize(size);
-        view.setTextColor(color);
+        view.setTextColor(themedColor(color));
         if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return view;
     }
@@ -348,7 +359,7 @@ public final class MainActivity extends Activity {
         button.setTextSize(14);
         button.setAllCaps(false);
         button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        button.setTextColor(foreground);
+        button.setTextColor(themedColor(foreground));
         button.setMinHeight(dp(48));
         button.setPadding(dp(14), dp(7), dp(14), dp(7));
         button.setBackground(round(background, 15));
@@ -356,9 +367,31 @@ public final class MainActivity extends Activity {
         return button;
     }
 
+    private int themedColor(int color) {
+        if (!darkTheme) return color;
+        switch (color) {
+            case 0xFFF3F5FA: return 0xFF101722;
+            case Color.WHITE: return 0xFF202B3A;
+            case 0xFFE7ECF5: return 0xFF2D3A4D;
+            case 0xFFDCE8FF: return 0xFF263D5D;
+            case 0xFFF1F4F9: return 0xFF172333;
+            case 0xFFFFF1D9: return 0xFF3C3324;
+            case 0xFF172B4D: return 0xFF0A111C;
+            case 0xFF24324A: return 0xFFEAF0FA;
+            case 0xFF1C2A40: return 0xFFDCE6F5;
+            case 0xFF34425A: return 0xFFC2CEE0;
+            case 0xFF64718A: return 0xFFAAB8CD;
+            case 0xFF8993A5: return 0xFF8493A8;
+            case 0xFF1E3558: return 0xFFE0E9F7;
+            case 0xFF245DA8: return 0xFF376FAF;
+            case 0xFF7B5B2C: return 0xFFE5C98F;
+            default: return color;
+        }
+    }
+
     private GradientDrawable round(int color, int radius) {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
+        drawable.setColor(themedColor(color));
         drawable.setCornerRadius(dp(radius));
         return drawable;
     }
