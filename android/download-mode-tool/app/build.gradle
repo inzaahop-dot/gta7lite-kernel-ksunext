@@ -14,6 +14,21 @@ android {
         versionName '0.3.0'
     }
 
+    signingConfigs {
+        stable {
+            storeFile file("${System.getProperty('user.home')}/.android/t225-control-center.keystore")
+            storePassword 't225-local-signing-2026'
+            keyAlias 't225-control-center'
+            keyPassword 't225-local-signing-2026'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.stable
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
