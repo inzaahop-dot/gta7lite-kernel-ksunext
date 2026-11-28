@@ -20,6 +20,7 @@ import android.hardware.usb.UsbManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Display;
+import android.view.WindowManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
@@ -67,6 +68,7 @@ public final class MainActivity extends Activity {
     private LinearLayout connectionCard, mainTabs, extraTabs, detailsPanel;
     private Button monitorTab, logcatTab, usbTab, appsTab, settingsTab;
     private TextView monitorOutput, logcatOutput, appsOutput, displayModeOutput;
+    private LinearLayout displayRateButtons;
     private Button settingsCornerButton;
     private BroadcastReceiver permissionReceiver;
     private BroadcastReceiver usbStateReceiver;
@@ -317,8 +319,12 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams mo = params(); mo.topMargin = dp(10); monitorPanel.addView(monitorOutput, mo);
         addSectionTitle(monitorPanel, "Экран и частота обновления");
         monitorPanel.addView(text("Проверка физических режимов дисплея. Если экран поддерживает только 60 Гц, включить настоящие 90/120 Гц программно нельзя.", 12, 0xFF64718A, false));
-        Button checkDisplay = makeButton("Проверить режимы экрана", 0xFF245DA8, Color.WHITE, this::checkDisplayModes);
+        Button checkDisplay = makeButton("Обновить режимы экрана", 0xFF245DA8, Color.WHITE, this::checkDisplayModes);
         LinearLayout.LayoutParams cd = params(); cd.topMargin = dp(8); monitorPanel.addView(checkDisplay, cd);
+        displayRateButtons = new LinearLayout(this);
+        displayRateButtons.setOrientation(LinearLayout.HORIZONTAL);
+        displayRateButtons.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams drb = params(); drb.topMargin = dp(8); monitorPanel.addView(displayRateButtons, drb);
         displayModeOutput = text("Режим экрана ещё не проверен.", 12, 0xFFDBE5F5, false);
         displayModeOutput.setTypeface(Typeface.MONOSPACE);
         displayModeOutput.setPadding(dp(12), dp(12), dp(12), dp(12));
@@ -898,28 +904,74 @@ public final class MainActivity extends Activity {
             StringBuilder out = new StringBuilder();
             out.append("Текущая частота: ").append(String.format(Locale.US, "%.1f Гц", display.getRefreshRate()));
             if (current != null) {
-                out.append("\\nАктивный режим: ").append(current.getPhysicalWidth()).append("×")
+                out.append("\nАктивный режим: ").append(current.getPhysicalWidth()).append("×")
                         .append(current.getPhysicalHeight()).append(" / ")
                         .append(String.format(Locale.US, "%.1f Гц", current.getRefreshRate()));
             }
-            out.append("\\nДоступные режимы:");
+            out.append("\nДоступные режимы:");
             float max = 0f;
             for (Display.Mode mode : modes) {
                 float hz = mode.getRefreshRate();
                 max = Math.max(max, hz);
-                out.append("\\n• ").append(mode.getPhysicalWidth()).append("×")
+                out.append("\n• ").append(mode.getPhysicalWidth()).append("×")
                         .append(mode.getPhysicalHeight()).append(" — ")
                         .append(String.format(Locale.US, "%.1f Гц", hz));
             }
-            out.append("\\nМаксимум дисплея: ").append(String.format(Locale.US, "%.1f Гц", max));
+            out.append("\nМаксимум дисплея: ").append(String.format(Locale.US, "%.1f Гц", max));
             if (max < 90f) {
-                out.append("\\n90/120 Гц: не поддерживаются панелью.");
+                out.append("\n90/120 Гц: не обнаружены среди режимов панели.");
             } else {
-                out.append("\\n90/120 Гц: доступны аппаратные режимы; выбор зависит от Android и приложения.");
+                out.append("\nМожно запросить режим 90/120 Гц для окна этого приложения.");
             }
             displayModeOutput.setText(out.toString());
+            rebuildDisplayRateButtons(modes);
         } catch (Exception e) {
             displayModeOutput.setText("Не удалось прочитать режимы дисплея: " + e.getMessage());
+        }
+    }
+
+    private void rebuildDisplayRateButtons(Display.Mode[] modes) {
+        if (displayRateButtons == null) return;
+        displayRateButtons.removeAllViews();
+        int[] targets = new int[] {60, 90, 120};
+        for (int target : targets) {
+            Display.Mode match = null;
+            for (Display.Mode mode : modes) {
+                if (Math.round(mode.getRefreshRate()) == target) {
+                    if (match == null || Math.abs(mode.getRefreshRate() - target) <
+                            Math.abs(match.getRefreshRate() - target)) match = mode;
+                }
+            }
+            if (match != null) {
+                final int modeId = match.getModeId();
+                Button choice = makeButton(target + " Гц", 0xFFE7ECF5, 0xFF1E3558,
+                        () -> requestDisplayMode(modeId, target));
+                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0,
+                        dp(44), 1f);
+                cp.rightMargin = dp(6);
+                displayRateButtons.addView(choice, cp);
+            }
+        }
+        Button automatic = makeButton("Авто", 0xFFE7ECF5, 0xFF1E3558,
+                () -> requestDisplayMode(0, 0));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        displayRateButtons.addView(automatic, ap);
+        if (displayRateButtons.getChildCount() == 1) {
+            automatic.setText("Сбросить");
+        }
+    }
+
+    private void requestDisplayMode(int modeId, int hz) {
+        try {
+            WindowManager.LayoutParams attrs = getWindow().getAttributes();
+            attrs.preferredDisplayModeId = modeId;
+            getWindow().setAttributes(attrs);
+            Toast.makeText(this, modeId == 0 ? "Запрошен автоматический режим" :
+                    "Для приложения запрошено " + hz + " Гц", Toast.LENGTH_SHORT).show();
+            displayModeOutput.postDelayed(this::checkDisplayModes, 350);
+        } catch (Exception e) {
+            Toast.makeText(this, "Не удалось запросить режим: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
         }
     }
 
