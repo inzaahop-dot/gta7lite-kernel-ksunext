@@ -55,9 +55,28 @@ final class UsbAdbSocket extends Socket {
                 int sent = 0;
                 while (sent < length) {
                     if (closed) throw new IOException("USB ADB connection closed");
-                    int chunk = Math.min(16384, length - sent);
-                    int count = connection.bulkTransfer(output, buffer, offset + sent, chunk, 3000);
-                    if (count <= 0) throw new IOException("USB bulk write failed");
+                    int chunk = Math.min(4096, length - sent);
+                    byte[] packet = new byte[chunk];
+                    System.arraycopy(buffer, offset + sent, packet, 0, chunk);
+                    int count = -1;
+                    for (int attempt = 0; attempt < 3 && count <= 0; attempt++) {
+                        count = connection.bulkTransfer(output, packet, packet.length, 5000);
+                        if (count <= 0 && attempt < 2) {
+                            try { Thread.sleep(100L); }
+                            catch (InterruptedException interrupted) {
+                                Thread.currentThread().interrupt();
+                                throw new IOException("USB ADB write interrupted", interrupted);
+                            }
+                        }
+                    }
+                    if (count <= 0) {
+                        throw new IOException("ADB USB bulk OUT failed: endpoint=0x"
+                                + Integer.toHexString(output.getAddress())
+                                + ", sent=" + sent + "/" + length
+                                + ", chunk=" + chunk
+                                + ", maxPacket=" + output.getMaxPacketSize()
+                                + ", usbError=" + connection.getLastError());
+                    }
                     sent += count;
                 }
             }
