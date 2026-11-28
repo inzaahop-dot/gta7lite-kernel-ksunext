@@ -28,6 +28,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.text.InputType;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -155,20 +156,25 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams terminalTitleParams = params();
         terminalTitleParams.topMargin = dp(18);
         actionsCard.addView(terminalTitle, terminalTitleParams);
-        TextView terminalHint = text("Обычные команды adb shell. Например: getprop ro.product.model или dumpsys battery. Выполнение идёт от пользователя shell, без автоматического root.", 12, 0xFF64718A, false);
+        TextView terminalHint = text("Несколько команд: вводи по одной на строку. Они выполняются последовательно от пользователя shell, без автоматического root. До 20 строк за запуск; команды записи разделов, разблокировки и root-команды блокируются.", 12, 0xFF64718A, false);
         LinearLayout.LayoutParams terminalHintParams = params();
         terminalHintParams.topMargin = dp(5);
         actionsCard.addView(terminalHint, terminalHintParams);
         commandInput = new EditText(this);
-        commandInput.setSingleLine(true);
+        commandInput.setSingleLine(false);
+        commandInput.setMinLines(3);
+        commandInput.setMaxLines(7);
+        commandInput.setGravity(Gravity.TOP | Gravity.START);
+        commandInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         commandInput.setTextSize(14);
-        commandInput.setHint("Введите команду shell…");
+        commandInput.setHint("Команды по одной на строку…");
         commandInput.setPadding(dp(12), dp(10), dp(12), dp(10));
         commandInput.setBackground(round(0xFFF1F4F9, 12));
         LinearLayout.LayoutParams inputParams = params();
         inputParams.topMargin = dp(10);
         actionsCard.addView(commandInput, inputParams);
-        commandButton = makeButton("Выполнить команду", 0xFF245DA8, Color.WHITE, this::runAdbShellCommand);
+        commandButton = makeButton("Выполнить команды", 0xFF245DA8, Color.WHITE, this::runAdbShellCommand);
         commandButton.setEnabled(false);
         commandButton.setAlpha(0.48f);
         LinearLayout.LayoutParams commandParams = params();
@@ -204,6 +210,28 @@ public final class MainActivity extends Activity {
         fastbootIconAnimator.setInterpolator(new LinearInterpolator());
         TextView fastbootInfo = text("Fastboot — отдельный протокол. SM-T225 обычно не предоставляет Fastboot-интерфейс: надпись «Entering fastboot menu» сама по себе его не подтверждает. Samsung Download Mode High Speed использует протокол Odin/Loke, а не ADB и не Fastboot.", 13, 0xFF34425A, false);
         fastbootCard.addView(fastbootInfo);
+
+        addSectionTitle(fastbootCard, "Быстрые действия");
+        TextView actionDescription = text(
+                "Кнопки выполняют только доступные операции. Переход в Download Mode запускается из обычного Android через ADB; после перезагрузки ADB отключится.",
+                12, 0xFF64718A, false);
+        fastbootCard.addView(actionDescription);
+        Button enterDownloadTile = makeButton("↧  Войти в Samsung Download Mode",
+                0xFF245DA8, Color.WHITE, () -> confirmReboot("download"));
+        LinearLayout.LayoutParams enterDownloadParams = params();
+        enterDownloadParams.topMargin = dp(10);
+        fastbootCard.addView(enterDownloadTile, enterDownloadParams);
+        Button scanUsbTile = makeButton("⌕  Обновить USB-состояние",
+                0xFFE7ECF5, 0xFF1E3558, this::inspectDevices);
+        LinearLayout.LayoutParams scanUsbParams = params();
+        scanUsbParams.topMargin = dp(8);
+        fastbootCard.addView(scanUsbTile, scanUsbParams);
+        Button inspectOdinTile = makeButton("▤  Показать интерфейсы Odin/Loke",
+                0xFFE7ECF5, 0xFF1E3558, this::runOdinHandshake);
+        LinearLayout.LayoutParams inspectOdinParams = params();
+        inspectOdinParams.topMargin = dp(8);
+        fastbootCard.addView(inspectOdinTile, inspectOdinParams);
+
         fastbootInfoButton = makeButton("Получить Fastboot getvar", 0xFF245DA8, Color.WHITE, this::runFastbootInfo);
         fastbootInfoButton.setEnabled(false);
         fastbootInfoButton.setAlpha(0.48f);
@@ -616,7 +644,7 @@ public final class MainActivity extends Activity {
                 String result = task.run();
                 runOnUiThread(() -> {
                     status.setText(result);
-                    if (commandOutput != null && initial.startsWith("Выполняю:")) commandOutput.setText(result);
+                    if (commandOutput != null && initial.startsWith("Выполняю")) commandOutput.setText(result);
                 });
             } catch (Exception e) {
                 String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
@@ -629,42 +657,86 @@ public final class MainActivity extends Activity {
     }
 
     private void runAdbShellCommand() {
-        String command = commandInput.getText().toString().trim();
-        if (command.isEmpty()) {
-            commandInput.setError("Введите команду");
+        String raw = commandInput.getText().toString().trim();
+        if (raw.isEmpty()) {
+            commandInput.setError("Введите хотя бы одну команду");
             return;
         }
-        if (command.length() > 1024) {
-            commandInput.setError("Максимум 1024 символа");
+        if (raw.length() > 4096) {
+            commandInput.setError("Максимум 4096 символов на пакет");
             return;
         }
-        if ("adb devices".equals(command) || "adb devices -l".equals(command) || "devices".equals(command)) {
-            commandOutput.setText(localAdbDevices());
-            status.setText("Список USB ADB-устройств обновлён.");
+        String[] lines = raw.split("\\r?\\n");
+        java.util.ArrayList<String> commands = new java.util.ArrayList<>();
+        for (String line : lines) {
+            String command = line.trim();
+            if (command.isEmpty() || command.startsWith("#")) continue;
+            if (command.startsWith("adb shell ")) command = command.substring("adb shell ".length()).trim();
+            else if (command.startsWith("shell ")) command = command.substring("shell ".length()).trim();
+            else if (command.startsWith("adb ")) {
+                commandOutput.setText("Строка не поддерживается: " + command
+                        + "\\nВ этом поле вводятся shell-команды, а не команды adb-клиента.");
+                return;
+            }
+            if (command.equals("adb devices") || command.equals("adb devices -l")
+                    || command.equals("devices") || command.equals("adb get-state")
+                    || command.equals("get-state")) {
+                commandOutput.setText("Служебные команды списка устройств выполняются отдельно, не внутри пакета.");
+                return;
+            }
+            if (command.isEmpty()) continue;
+            if (command.length() > 1024) {
+                commandInput.setError("Одна команда не должна превышать 1024 символа");
+                return;
+            }
+            if (isBlockedShellCommand(command)) {
+                commandOutput.setText("Пакет остановлен: обнаружена команда, способная изменить загрузку, "
+                        + "разделы, системные настройки или данные. Заблокированная строка: " + command);
+                return;
+            }
+            commands.add(command);
+        }
+        if (commands.isEmpty()) {
+            commandInput.setError("Нет команд для выполнения");
             return;
         }
-        if ("adb get-state".equals(command) || "get-state".equals(command)) {
-            commandOutput.setText(adbDevice == null ? "error: no devices/emulators found" : (adbAuthorized ? "device" : "unauthorized"));
+        if (commands.size() > 20) {
+            commandInput.setError("Максимум 20 команд за один запуск");
             return;
         }
-        if (command.startsWith("adb shell ")) command = command.substring("adb shell ".length()).trim();
-        else if (command.startsWith("shell ")) command = command.substring("shell ".length()).trim();
-        else if (command.startsWith("adb ")) {
-            commandOutput.setText("Эта команда ADB-клиента не реализована. Поддерживаются: adb devices, adb devices -l, adb get-state и adb shell <команда>.");
-            return;
-        }
-        if (command.isEmpty()) {
-            commandInput.setError("После adb shell укажи команду");
-            return;
-        }
-        final String shellCommand = command;
-        commandOutput.setText("Ожидание вывода…");
-        runAdbTask("Выполняю: " + shellCommand,
+        final java.util.ArrayList<String> batch = commands;
+        commandOutput.setText("Подготовлено команд: " + batch.size() + "\\nВыполнение…");
+        runAdbTask("Выполняю пакет из " + batch.size() + " команд…",
                 () -> {
-                    String result = UsbAdbController.shell(this, usbManager, adbDevice, shellCommand);
+                    StringBuilder all = new StringBuilder();
+                    for (int i = 0; i < batch.size(); i++) {
+                        String cmd = batch.get(i);
+                        String result = UsbAdbController.shell(this, usbManager, adbDevice, cmd);
+                        all.append("$ ").append(cmd).append("\\n")
+                                .append(result).append("\\n");
+                        if (i + 1 < batch.size()) all.append("\\n");
+                    }
                     adbAuthorized = true;
-                    return result;
+                    return all.toString().trim();
                 });
+    }
+
+    private boolean isBlockedShellCommand(String command) {
+        String c = command.toLowerCase(Locale.ROOT);
+        String[] blocked = {
+                " su", "su ", "dd ", "reboot", "flash", "fastboot", "odin",
+                "mke2fs", "mkfs", "wipe", "format", "unlock", "locksettings",
+                "setprop", "resetprop", "restorecon", "chcon", "mount ", "umount",
+                " blockdev", "parted", "sgdisk", "fdisk", "tune2fs", "fsck",
+                "rm -", "rm ", "mv ", "cp ", "pm clear", "pm uninstall",
+                "install ", "push ", "pull ", "chmod ", "chown ",
+                "/dev/block", "sysrq", "recovery --"
+        };
+        String padded = " " + c;
+        for (String token : blocked) {
+            if (padded.contains(token)) return true;
+        }
+        return c.startsWith("su") || c.startsWith("dd") || c.startsWith("reboot");
     }
 
     private String localAdbDevices() {
