@@ -53,6 +53,7 @@ public final class MainActivity extends Activity {
     private UsbDevice fastbootDevice;
     private UsbDevice odinDevice;
     private TextView odinStatus;
+    private Button odinHandshakeButton;
     private Button adbTab;
     private Button fastbootTab;
     private TextView fastbootIcon;
@@ -230,6 +231,14 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams inspectOdinParams = params();
         inspectOdinParams.topMargin = dp(8);
         fastbootCard.addView(inspectOdinTile, inspectOdinParams);
+
+        odinHandshakeButton = makeButton("⇄  Проверить ODIN → LOKE handshake",
+                0xFF245DA8, Color.WHITE, this::confirmOdinHandshake);
+        odinHandshakeButton.setEnabled(false);
+        odinHandshakeButton.setAlpha(0.48f);
+        LinearLayout.LayoutParams handshakeParams = params();
+        handshakeParams.topMargin = dp(8);
+        fastbootCard.addView(odinHandshakeButton, handshakeParams);
 
         fastbootInfoButton = makeButton("Получить Fastboot getvar", 0xFF245DA8, Color.WHITE, this::runFastbootInfo);
         fastbootInfoButton.setEnabled(false);
@@ -474,6 +483,12 @@ public final class MainActivity extends Activity {
             fastbootInfoButton.setEnabled(fbReady);
             fastbootInfoButton.setAlpha(fbReady ? 1f : 0.48f);
         }
+        if (odinHandshakeButton != null) {
+            boolean odinReady = odinDevice != null && odinDevice.getProductId() == 0x685D
+                    && usbManager.hasPermission(odinDevice) && !commandRunning;
+            odinHandshakeButton.setEnabled(odinReady);
+            odinHandshakeButton.setAlpha(odinReady ? 1f : 0.48f);
+        }
         if (bootloaderButton != null) {
             bootloaderButton.setEnabled(ready);
             bootloaderButton.setAlpha(ready ? 1f : 0.48f);
@@ -571,6 +586,54 @@ public final class MainActivity extends Activity {
         if (samsungAdb) return "Обычный Android с ADB. Это не Download Mode.";
         if (samsungOther) return "Samsung USB-интерфейс без ADB обнаружен. Возможен Download Mode, но Odin/Loke пока не подтверждён.";
         return "Fastboot-интерфейс не найден. Для Samsung Download Mode нужен отдельный протокол Odin/Loke.";
+    }
+
+    private void confirmOdinHandshake() {
+        if (odinDevice == null || odinDevice.getProductId() != 0x685D) {
+            odinStatus.setText("Нужен обнаруженный Samsung USB ID 04E8:685D.");
+            return;
+        }
+        if (!usbManager.hasPermission(odinDevice)) {
+            odinStatus.setText("Сначала разреши приложению USB-доступ.");
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Проверить Odin/Loke handshake?")
+                .setMessage("Приложение отправит только 4 байта «ODIN» и проверит ответ «LOKE». "
+                        + "Другие команды, запрос PIT, передача файлов и операции с разделами не выполняются.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Проверить", (dialog, which) -> runOdinHandshake())
+                .show();
+    }
+
+    private void runOdinHandshake() {
+        if (odinDevice == null || commandRunning) return;
+        if (!usbManager.hasPermission(odinDevice)) {
+            odinStatus.setText("USB-доступ отсутствует. Разреши его и повтори.");
+            return;
+        }
+        commandRunning = true;
+        updateActionButtons();
+        odinStatus.setText("Проверяю начальный обмен ODIN → LOKE. Другие команды не отправляются…");
+        UsbDevice target = odinDevice;
+        new Thread(() -> {
+            try {
+                String result = OdinUsbController.handshake(usbManager, target);
+                runOnUiThread(() -> {
+                    odinStatus.setText(result);
+                    report.setText(describeDevice(target, usbManager.hasPermission(target))
+                            + "\\n\\nРезультат handshake:\\n" + result);
+                    status.setText("Проверка Odin/Loke завершена");
+                });
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                runOnUiThread(() -> odinStatus.setText("Odin/Loke handshake: " + message
+                        + "\\nПроверь, что планшет остаётся в Download Mode и USB не отключился."));
+            } finally {
+                commandRunning = false;
+                runOnUiThread(this::updateActionButtons);
+            }
+        }, "T225-Odin-Loke-Probe").start();
     }
 
     private void runOdinDiagnostics() {
