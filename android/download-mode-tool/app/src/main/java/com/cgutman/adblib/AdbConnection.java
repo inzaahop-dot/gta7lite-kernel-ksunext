@@ -281,7 +281,7 @@ public class AdbConnection implements Closeable {
 		/* Wait for the connection to go live */
 		synchronized (this) {
 			if (!connected)
-				wait();
+				wait(60000);
 			
 			if (!connected) {
 				throw new IOException("Connection failed");
@@ -308,7 +308,7 @@ public class AdbConnection implements Closeable {
 		/* Wait for the connect response */
 		synchronized (this) {
 			if (!connected)
-				wait();
+				wait(60000);
 			
 			if (!connected) {
 				throw new IOException("Connection failed");
@@ -325,8 +325,10 @@ public class AdbConnection implements Closeable {
 		
 		/* Wait for the connection thread to receive the OKAY */
 		synchronized (stream) {
-			stream.wait();
+			stream.wait(15000);
 		}
+		if (!stream.isReadyForWrite())
+			throw new IOException("ADB stream open timed out");
 		
 		/* Check if the open was rejected */
 		if (stream.isClosed())
