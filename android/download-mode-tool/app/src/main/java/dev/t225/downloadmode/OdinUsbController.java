@@ -8,18 +8,22 @@ import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
- * Passive USB descriptor diagnostics for Samsung Download Mode candidates.
- * Opens and temporarily claims a CDC-Data interface. It sends no bytes and
- * does not perform an Odin/Loke handshake or any firmware operation.
+ * Samsung USB diagnostics and a single non-destructive Odin/Loke identification probe.
+ * The probe sends only the four ASCII bytes "ODIN" and reads the four-byte reply.
+ * It does not begin a session, request PIT data, or send any firmware-related command.
  */
 final class OdinUsbController {
+    private static final int SAMSUNG_VID = 0x04E8;
+    private static final int T225_DOWNLOAD_PID = 0x685D;
+
     private OdinUsbController() {}
 
     static String inspect(UsbManager manager, UsbDevice device) throws IOException {
-        if (device == null || device.getVendorId() != 0x04E8) {
+        if (device == null || device.getVendorId() != SAMSUNG_VID) {
             throw new IOException("Samsung USB device was not selected");
         }
         if (!manager.hasPermission(device)) throw new IOException("USB permission required");
@@ -87,6 +91,85 @@ final class OdinUsbController {
         } finally {
             connection.close();
         }
+    }
+
+    /**
+     * Performs only the documented initial identification exchange:
+     * host -> "ODIN" (4 bytes), device -> "LOKE" (4 bytes).
+     * No Odin session or subsequent command is sent.
+     */
+    static String handshake(UsbManager manager, UsbDevice device) throws IOException {
+        if (device == null || device.getVendorId() != SAMSUNG_VID
+                || device.getProductId() != T225_DOWNLOAD_PID) {
+            throw new IOException("Probe is restricted to the detected SM-T225 Download Mode USB ID 04E8:685D");
+        }
+        if (!manager.hasPermission(device)) throw new IOException("USB permission required");
+
+        UsbDeviceConnection connection = manager.openDevice(device);
+        if (connection == null) throw new IOException("Android could not open the Samsung USB device");
+
+        UsbInterface dataInterface = null;
+        UsbEndpoint bulkIn = null;
+        UsbEndpoint bulkOut = null;
+        boolean claimed = false;
+        try {
+            for (int i = 0; i < device.getInterfaceCount(); i++) {
+                UsbInterface intf = device.getInterface(i);
+                if (intf.getInterfaceClass() != 0x0A) continue;
+                UsbEndpoint foundIn = null;
+                UsbEndpoint foundOut = null;
+                for (int j = 0; j < intf.getEndpointCount(); j++) {
+                    UsbEndpoint ep = intf.getEndpoint(j);
+                    if (ep.getType() != UsbConstants.USB_ENDPOINT_XFER_BULK) continue;
+                    if (ep.getDirection() == UsbConstants.USB_DIR_IN) foundIn = ep;
+                    if (ep.getDirection() == UsbConstants.USB_DIR_OUT) foundOut = ep;
+                }
+                if (foundIn != null && foundOut != null) {
+                    dataInterface = intf;
+                    bulkIn = foundIn;
+                    bulkOut = foundOut;
+                    break;
+                }
+            }
+            if (dataInterface == null) throw new IOException("CDC-Data bulk IN/OUT endpoints not found");
+
+            claimed = connection.claimInterface(dataInterface, true);
+            if (!claimed) throw new IOException("Could not claim the CDC-Data interface");
+
+            byte[] request = "ODIN".getBytes(StandardCharsets.US_ASCII);
+            int sent = connection.bulkTransfer(bulkOut, request, request.length, 1500);
+            if (sent != request.length) {
+                throw new IOException("ODIN probe write incomplete (bytes sent: " + sent + ")");
+            }
+
+            byte[] response = new byte[4];
+            int received = connection.bulkTransfer(bulkIn, response, response.length, 2000);
+            if (received != response.length) {
+                throw new IOException("No complete four-byte LOKE response (bytes received: " + received + ")");
+            }
+
+            String reply = new String(response, StandardCharsets.US_ASCII);
+            if (!"LOKE".equals(reply)) {
+                throw new IOException("Unexpected four-byte reply: " + printable(response));
+            }
+
+            return "Odin/Loke handshake: SUCCESS\n"
+                    + "Host sent: ODIN (4 bytes)\n"
+                    + "Device replied: LOKE (4 bytes)\n"
+                    + "No session command was sent. No PIT was requested. No firmware data was sent.";
+        } finally {
+            if (claimed) connection.releaseInterface(dataInterface);
+            connection.close();
+        }
+    }
+
+    private static String printable(byte[] bytes) {
+        StringBuilder value = new StringBuilder();
+        for (byte b : bytes) {
+            int c = b & 0xFF;
+            value.append(c >= 0x20 && c <= 0x7E ? (char) c : String.format(Locale.US, "\\x%02X", c));
+        }
+        return value.toString();
     }
 
     private static void appendEndpoints(StringBuilder result, UsbInterface intf) {
