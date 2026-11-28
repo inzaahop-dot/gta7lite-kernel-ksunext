@@ -435,6 +435,24 @@ public final class MainActivity extends Activity {
     }
 
     private void showExtraPanel(LinearLayout selected) {
+        if (selected == displayRatePanel) {
+            if (connectionCard != null) connectionCard.setVisibility(View.GONE);
+            if (mainTabs != null) mainTabs.setVisibility(View.GONE);
+            if (extraTabs != null) extraTabs.setVisibility(View.GONE);
+            if (detailsPanel != null) detailsPanel.setVisibility(View.GONE);
+            if (settingsTab != null) settingsTab.setVisibility(View.VISIBLE);
+            if (adbPanel != null) adbPanel.setVisibility(View.GONE);
+            if (fastbootPanel != null) fastbootPanel.setVisibility(View.GONE);
+            if (monitorPanel != null) monitorPanel.setVisibility(View.GONE);
+            if (logcatPanel != null) logcatPanel.setVisibility(View.GONE);
+            if (appsPanel != null) appsPanel.setVisibility(View.GONE);
+            if (settingsPanel != null) settingsPanel.setVisibility(View.GONE);
+            displayRatePanel.setVisibility(View.VISIBLE);
+            clearNavState();
+            setNavState(tecnoDeviceTab, true);
+            if (fastbootIconAnimator != null) fastbootIconAnimator.cancel();
+            return;
+        }
         if (selected == settingsPanel) {
             if (connectionCard != null) connectionCard.setVisibility(View.GONE);
             if (mainTabs != null) mainTabs.setVisibility(View.GONE);
@@ -472,6 +490,9 @@ public final class MainActivity extends Activity {
     }
 
     private void showPanel(boolean showAdb) {
+        samsungBranch = true;
+        setNavState(tecnoDeviceTab, false);
+        setNavState(samsungDeviceTab, true);
         if (connectionCard != null) connectionCard.setVisibility(View.VISIBLE);
         if (mainTabs != null) mainTabs.setVisibility(View.VISIBLE);
         if (extraTabs != null) extraTabs.setVisibility(View.VISIBLE);
