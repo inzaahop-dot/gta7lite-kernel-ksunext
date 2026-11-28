@@ -43,6 +43,8 @@ public final class MainActivity extends Activity {
     private EditText commandInput;
     private TextView commandOutput;
     private TextView fastbootStatus;
+    private LinearLayout adbPanel;
+    private LinearLayout fastbootPanel;
     private UsbDevice adbDevice;
     private UsbDevice fastbootDevice;
     private Button fastbootInfoButton;
@@ -101,7 +103,21 @@ public final class MainActivity extends Activity {
         permissionParams.topMargin = dp(8);
         connectionCard.addView(permission, permissionParams);
 
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setPadding(0, dp(12), 0, 0);
+        Button adbTab = makeButton("ADB", 0xFF245DA8, Color.WHITE, () -> showPanel(true));
+        Button fastbootTab = makeButton("Fastboot / Download", 0xFFE7ECF5, 0xFF1E3558, () -> showPanel(false));
+        LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        tabParams.rightMargin = dp(6);
+        tabs.addView(adbTab, tabParams);
+        LinearLayout.LayoutParams tabParams2 = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        tabParams2.leftMargin = dp(6);
+        tabs.addView(fastbootTab, tabParams2);
+        root.addView(tabs, params());
+
         LinearLayout actionsCard = card(root);
+        adbPanel = actionsCard;
         addSectionTitle(actionsCard, "Команды ADB");
         TextView actionHint = text(
                 "Работает только в обычном Android, когда включена USB-отладка и планшет разрешил этот ключ.",
@@ -157,6 +173,8 @@ public final class MainActivity extends Activity {
         actionsCard.addView(commandOutput, outputParams);
 
         LinearLayout fastbootCard = card(root);
+        fastbootPanel = fastbootCard;
+        fastbootCard.setVisibility(View.GONE);
         addSectionTitle(fastbootCard, "Fastboot / Samsung Download Mode");
         TextView fastbootInfo = text("Fastboot — отдельный протокол. SM-T225 обычно не предоставляет Fastboot-интерфейс: надпись «Entering fastboot menu» сама по себе его не подтверждает. Samsung Download Mode High Speed использует протокол Odin/Loke, а не ADB и не Fastboot.", 13, 0xFF34425A, false);
         fastbootCard.addView(fastbootInfo);
@@ -200,6 +218,11 @@ public final class MainActivity extends Activity {
 
         scroll.addView(root);
         setContentView(scroll);
+    }
+
+    private void showPanel(boolean showAdb) {
+        if (adbPanel != null) adbPanel.setVisibility(showAdb ? View.VISIBLE : View.GONE);
+        if (fastbootPanel != null) fastbootPanel.setVisibility(showAdb ? View.GONE : View.VISIBLE);
     }
 
     private LinearLayout card(LinearLayout root) {
