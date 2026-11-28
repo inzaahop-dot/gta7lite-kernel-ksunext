@@ -622,13 +622,13 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     odinStatus.setText(result);
                     report.setText(describeDevice(target, usbManager.hasPermission(target))
-                            + "\\n\\nРезультат handshake:\\n" + result);
+                            + "\n\nРезультат handshake:\n" + result);
                     status.setText("Проверка Odin/Loke завершена");
                 });
             } catch (Exception e) {
                 String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
                 runOnUiThread(() -> odinStatus.setText("Odin/Loke handshake: " + message
-                        + "\\nПроверь, что планшет остаётся в Download Mode и USB не отключился."));
+                        + "\nПроверь, что планшет остаётся в Download Mode и USB не отключился."));
             } finally {
                 commandRunning = false;
                 runOnUiThread(this::updateActionButtons);
