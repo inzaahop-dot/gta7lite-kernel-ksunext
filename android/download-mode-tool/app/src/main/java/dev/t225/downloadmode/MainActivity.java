@@ -182,7 +182,7 @@ public final class MainActivity extends Activity {
         safety.setBackground(round(0xFFFFF1D9, 14));
         LinearLayout.LayoutParams safetyParams = params();
         safetyParams.topMargin = dp(14);
-        actionsCard.addView(safety, safetyParams);
+        fastbootCard.addView(safety, safetyParams);
 
         LinearLayout detailsCard = card(root);
         addSectionTitle(detailsCard, "USB-отчёт");
