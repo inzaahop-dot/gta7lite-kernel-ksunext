@@ -62,6 +62,9 @@ public final class MainActivity extends Activity {
     private boolean adbAuthorized;
     private boolean darkTheme;
     private Button fastbootInfoButton;
+    private LinearLayout monitorPanel, logcatPanel, appsPanel, settingsPanel;
+    private TextView monitorOutput, logcatOutput, appsOutput;
+    private Button settingsCornerButton;
     private BroadcastReceiver permissionReceiver;
     private BroadcastReceiver usbStateReceiver;
     private boolean permissionReceiverRegistered;
@@ -113,6 +116,16 @@ public final class MainActivity extends Activity {
         themeParams.topMargin = dp(10);
         root.addView(themeButton, themeParams);
 
+        LinearLayout cornerRow = new LinearLayout(this);
+        cornerRow.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        settingsCornerButton = makeButton("⚙ Настройки", 0xFFE7ECF5, 0xFF1E3558,
+                () -> showExtraPanel(settingsPanel));
+        cornerRow.addView(settingsCornerButton, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)));
+        LinearLayout.LayoutParams cornerParams = params();
+        cornerParams.topMargin = dp(6);
+        root.addView(cornerRow, cornerParams);
+
         LinearLayout connectionCard = card(root);
         addSectionTitle(connectionCard, "Подключение");
         status = text("Поиск USB-устройств…", 15, 0xFF24324A, true);
@@ -139,6 +152,19 @@ public final class MainActivity extends Activity {
         tabParams2.leftMargin = dp(6);
         tabs.addView(fastbootTab, tabParams2);
         root.addView(tabs, params());
+
+        LinearLayout extraTabs = new LinearLayout(this);
+        extraTabs.setOrientation(LinearLayout.HORIZONTAL);
+        extraTabs.setPadding(0, dp(7), 0, 0);
+        Button monitorTab = makeButton("Монитор", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(monitorPanel));
+        Button logcatTab = makeButton("Logcat", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(logcatPanel));
+        Button usbTab = makeButton("USB", 0xFFE7ECF5, 0xFF1E3558, () -> showPanel(false));
+        Button appsTab = makeButton("Приложения", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(appsPanel));
+        for (Button b : new Button[]{monitorTab, logcatTab, usbTab, appsTab}) {
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            bp.leftMargin = dp(2); bp.rightMargin = dp(2); extraTabs.addView(b, bp);
+        }
+        root.addView(extraTabs, params());
 
         LinearLayout actionsCard = card(root);
         adbPanel = actionsCard;
@@ -288,6 +314,50 @@ public final class MainActivity extends Activity {
         report.setTypeface(Typeface.MONOSPACE);
         detailsCard.addView(report);
 
+        monitorPanel = card(root);
+        monitorPanel.setVisibility(View.GONE);
+        addSectionTitle(monitorPanel, "Мониторинг планшета");
+        monitorPanel.addView(text("Показатели запрашиваются через ADB от пользователя shell. Это снимок состояния, не фоновый мониторинг.", 12, 0xFF64718A, false));
+        Button refreshMonitor = makeButton("Обновить показатели", 0xFF245DA8, Color.WHITE, this::loadMonitor);
+        LinearLayout.LayoutParams rm = params(); rm.topMargin = dp(10); monitorPanel.addView(refreshMonitor, rm);
+        monitorOutput = text("Нажми «Обновить показатели», когда ADB подключён.", 12, 0xFFDBE5F5, false);
+        monitorOutput.setTypeface(Typeface.MONOSPACE); monitorOutput.setTextIsSelectable(true);
+        monitorOutput.setPadding(dp(12), dp(12), dp(12), dp(12)); monitorOutput.setBackground(round(0xFF172B4D, 12));
+        LinearLayout.LayoutParams mo = params(); mo.topMargin = dp(10); monitorPanel.addView(monitorOutput, mo);
+
+        logcatPanel = card(root);
+        logcatPanel.setVisibility(View.GONE);
+        addSectionTitle(logcatPanel, "Системный журнал Logcat");
+        logcatPanel.addView(text("Последние 300 строк, доступных ADB shell. Логи могут содержать личные данные — не публикуй их целиком.", 12, 0xFF64718A, false));
+        Button refreshLogcat = makeButton("Получить последние 300 строк", 0xFF245DA8, Color.WHITE, this::loadLogcat);
+        LinearLayout.LayoutParams rl = params(); rl.topMargin = dp(10); logcatPanel.addView(refreshLogcat, rl);
+        logcatOutput = text("Ожидаю запрос Logcat…", 11, 0xFFDBE5F5, false);
+        logcatOutput.setTypeface(Typeface.MONOSPACE); logcatOutput.setTextIsSelectable(true);
+        logcatOutput.setPadding(dp(12), dp(12), dp(12), dp(12)); logcatOutput.setBackground(round(0xFF172B4D, 12));
+        LinearLayout.LayoutParams lo = params(); lo.topMargin = dp(10); logcatPanel.addView(logcatOutput, lo);
+
+        appsPanel = card(root);
+        appsPanel.setVisibility(View.GONE);
+        addSectionTitle(appsPanel, "Менеджер приложений");
+        appsPanel.addView(text("Список пользовательских приложений. Удаление и очистка данных не добавлены.", 12, 0xFF64718A, false));
+        Button refreshApps = makeButton("Сканировать приложения", 0xFF245DA8, Color.WHITE, this::loadApps);
+        LinearLayout.LayoutParams ra = params(); ra.topMargin = dp(10); appsPanel.addView(refreshApps, ra);
+        appsOutput = text("Нажми сканировать после подключения ADB.", 12, 0xFFDBE5F5, false);
+        appsOutput.setTypeface(Typeface.MONOSPACE); appsOutput.setTextIsSelectable(true);
+        appsOutput.setPadding(dp(12), dp(12), dp(12), dp(12)); appsOutput.setBackground(round(0xFF172B4D, 12));
+        LinearLayout.LayoutParams ao = params(); ao.topMargin = dp(10); appsPanel.addView(appsOutput, ao);
+
+        settingsPanel = card(root);
+        settingsPanel.setVisibility(View.GONE);
+        addSectionTitle(settingsPanel, "Настройки приложения");
+        settingsPanel.addView(text("T225 Control Center • планшетный интерфейс. Настройки оформления и сведения о возможностях.", 13, 0xFF64718A, false));
+        Button themeSettings = makeButton("Переключить светлую / тёмную тему", 0xFFE7ECF5, 0xFF1E3558, () -> {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("dark_theme", !darkTheme).apply();
+            recreate();
+        });
+        LinearLayout.LayoutParams ts = params(); ts.topMargin = dp(10); settingsPanel.addView(themeSettings, ts);
+        settingsPanel.addView(text("Версия 0.4.0\nADB: обычный shell, без автоматического root.\nSamsung Download Mode: просмотр USB и начальный ODIN → LOKE handshake.\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
+
         TextView footer = text("ADB over USB • Samsung VID 04E8", 11, 0xFF8993A5, false);
         footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams footerParams = params();
@@ -298,7 +368,21 @@ public final class MainActivity extends Activity {
         setContentView(scroll);
     }
 
+    private void showExtraPanel(LinearLayout selected) {
+        if (adbPanel != null) adbPanel.setVisibility(View.GONE);
+        if (fastbootPanel != null) fastbootPanel.setVisibility(View.GONE);
+        if (monitorPanel != null) monitorPanel.setVisibility(monitorPanel == selected ? View.VISIBLE : View.GONE);
+        if (logcatPanel != null) logcatPanel.setVisibility(logcatPanel == selected ? View.VISIBLE : View.GONE);
+        if (appsPanel != null) appsPanel.setVisibility(appsPanel == selected ? View.VISIBLE : View.GONE);
+        if (settingsPanel != null) settingsPanel.setVisibility(settingsPanel == selected ? View.VISIBLE : View.GONE);
+        if (fastbootIconAnimator != null) fastbootIconAnimator.cancel();
+    }
+
     private void showPanel(boolean showAdb) {
+        if (monitorPanel != null) monitorPanel.setVisibility(View.GONE);
+        if (logcatPanel != null) logcatPanel.setVisibility(View.GONE);
+        if (appsPanel != null) appsPanel.setVisibility(View.GONE);
+        if (settingsPanel != null) settingsPanel.setVisibility(View.GONE);
         if (adbTab != null) {
             adbTab.setBackground(round(showAdb ? 0xFF245DA8 : 0xFFE7ECF5, 15));
             adbTab.setTextColor(themedColor(showAdb ? Color.WHITE : 0xFF1E3558));
@@ -726,6 +810,39 @@ public final class MainActivity extends Activity {
                 runOnUiThread(this::updateActionButtons);
             }
         }, "T225-Fastboot-Info").start();
+    }
+
+    private void runReadOnlyFeature(String label, String command, TextView target) {
+        if (adbDevice == null || !usbManager.hasPermission(adbDevice)) {
+            target.setText("Нет ADB-подключения. Подключи планшет в обычном Android, разреши USB-доступ и подтверди RSA-запрос.");
+            return;
+        }
+        if (commandRunning) { target.setText("Другая операция уже выполняется. Подожди завершения."); return; }
+        commandRunning = true; updateActionButtons(); target.setText(label + "…");
+        UsbDevice device = adbDevice;
+        new Thread(() -> {
+            try {
+                String result = UsbAdbController.shell(this, usbManager, device, command);
+                runOnUiThread(() -> target.setText(result == null || result.trim().isEmpty() ? "(пустой ответ)" : result));
+            } catch (Exception e) {
+                String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                runOnUiThread(() -> target.setText("Ошибка ADB: " + msg));
+            } finally { commandRunning = false; runOnUiThread(this::updateActionButtons); }
+        }, "T225-" + label.replace(' ', '-')).start();
+    }
+
+    private void loadMonitor() {
+        runReadOnlyFeature("Сбор показателей",
+                "echo '=== MEMORY ==='; cat /proc/meminfo | head -n 12; echo '\\n=== BATTERY ==='; dumpsys battery; echo '\\n=== CPU ==='; dumpsys cpuinfo | head -n 18; echo '\\n=== STORAGE ==='; df -h /data",
+                monitorOutput);
+    }
+
+    private void loadLogcat() {
+        runReadOnlyFeature("Чтение Logcat", "logcat -d -t 300 -v time", logcatOutput);
+    }
+
+    private void loadApps() {
+        runReadOnlyFeature("Сканирование пакетов", "pm list packages -3", appsOutput);
     }
 
     private void connectAdbForAuthorization() {
