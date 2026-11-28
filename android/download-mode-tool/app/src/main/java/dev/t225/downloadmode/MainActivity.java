@@ -20,6 +20,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -37,6 +38,11 @@ public final class MainActivity extends Activity {
     private TextView report;
     private Button bootloaderButton;
     private Button rebootButton;
+    private Button connectButton;
+    private Button commandButton;
+    private EditText commandInput;
+    private TextView commandOutput;
+    private TextView fastbootStatus;
     private UsbDevice adbDevice;
     private BroadcastReceiver permissionReceiver;
     private BroadcastReceiver usbStateReceiver;
@@ -99,6 +105,9 @@ public final class MainActivity extends Activity {
                 "Работает только в обычном Android, когда включена USB-отладка и планшет разрешил этот ключ.",
                 13, 0xFF64718A, false);
         actionsCard.addView(actionHint);
+        connectButton = makeButton("Подключить ADB / запросить RSA", 0xFF245DA8,
+                Color.WHITE, this::connectAdbForAuthorization);
+        connectionCard.addView(connectButton, params());
         bootloaderButton = makeButton("Перезагрузить в Bootloader", 0xFF245DA8,
                 Color.WHITE, () -> confirmReboot("bootloader"));
         bootloaderButton.setEnabled(false);
@@ -113,8 +122,53 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams rebootParams = params();
         rebootParams.topMargin = dp(9);
         actionsCard.addView(rebootButton, rebootParams);
+        TextView terminalTitle = text("ADB Shell", 15, 0xFF24324A, true);
+        LinearLayout.LayoutParams terminalTitleParams = params();
+        terminalTitleParams.topMargin = dp(18);
+        actionsCard.addView(terminalTitle, terminalTitleParams);
+        TextView terminalHint = text("Обычные команды adb shell. Например: getprop ro.product.model или dumpsys battery. Выполнение идёт от пользователя shell, без автоматического root.", 12, 0xFF64718A, false);
+        LinearLayout.LayoutParams terminalHintParams = params();
+        terminalHintParams.topMargin = dp(5);
+        actionsCard.addView(terminalHint, terminalHintParams);
+        commandInput = new EditText(this);
+        commandInput.setSingleLine(true);
+        commandInput.setTextSize(14);
+        commandInput.setHint("Введите команду shell…");
+        commandInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        commandInput.setBackground(round(0xFFF1F4F9, 12));
+        LinearLayout.LayoutParams inputParams = params();
+        inputParams.topMargin = dp(10);
+        actionsCard.addView(commandInput, inputParams);
+        commandButton = makeButton("Выполнить команду", 0xFF245DA8, Color.WHITE, this::runAdbShellCommand);
+        commandButton.setEnabled(false);
+        commandButton.setAlpha(0.48f);
+        LinearLayout.LayoutParams commandParams = params();
+        commandParams.topMargin = dp(8);
+        actionsCard.addView(commandButton, commandParams);
+        commandOutput = text("Вывод команды появится здесь.", 12, 0xFFDBE5F5, false);
+        commandOutput.setTypeface(Typeface.MONOSPACE);
+        commandOutput.setTextIsSelectable(true);
+        commandOutput.setPadding(dp(12), dp(12), dp(12), dp(12));
+        commandOutput.setBackground(round(0xFF172B4D, 12));
+        LinearLayout.LayoutParams outputParams = params();
+        outputParams.topMargin = dp(10);
+        actionsCard.addView(commandOutput, outputParams);
+
+        LinearLayout fastbootCard = card(root);
+        addSectionTitle(fastbootCard, "Fastboot / Samsung Download Mode");
+        TextView fastbootInfo = text("Fastboot — отдельный протокол. SM-T225 обычно не предоставляет Fastboot-интерфейс: надпись «Entering fastboot menu» сама по себе его не подтверждает. Samsung Download Mode High Speed использует протокол Odin/Loke, а не ADB и не Fastboot.", 13, 0xFF34425A, false);
+        fastbootCard.addView(fastbootInfo);
+        fastbootStatus = text("Режим будет определён после USB-сканирования.", 12, 0xFF64718A, false);
+        LinearLayout.LayoutParams fbStatusParams = params();
+        fbStatusParams.topMargin = dp(10);
+        fastbootCard.addView(fastbootStatus, fbStatusParams);
+        Button fastbootScan = makeButton("Проверить Fastboot / Download Mode", 0xFFE7ECF5, 0xFF1E3558, this::inspectDevices);
+        LinearLayout.LayoutParams fbScanParams = params();
+        fbScanParams.topMargin = dp(10);
+        fastbootCard.addView(fastbootScan, fbScanParams);
+
         TextView safety = text(
-                "Команды ограничены перезагрузкой. Приложение не выполняет запись разделов и не прошивает устройство. Bootloader может потребовать ручного выхода обратно в Android.",
+                "Прошивка, разблокировка и запись разделов пока не добавлены. Это диагностический интерфейс: обнаружение USB-интерфейса ещё не означает, что протокол полностью поддержан.",
                 12, 0xFF7B5B2C, false);
         safety.setPadding(dp(12), dp(11), dp(12), dp(11));
         safety.setBackground(round(0xFFFFF1D9, 14));
@@ -285,11 +339,20 @@ public final class MainActivity extends Activity {
                 : "Samsung обнаружен • ADB-интерфейс не найден")
                 : "USB найден • Samsung не распознан");
         report.setText(out.toString());
+        if (fastbootStatus != null) fastbootStatus.setText(classifySpecialModes(devices));
         updateActionButtons();
     }
 
     private void updateActionButtons() {
         boolean ready = adbDevice != null && usbManager.hasPermission(adbDevice) && !commandRunning;
+        if (connectButton != null) {
+            connectButton.setEnabled(ready);
+            connectButton.setAlpha(ready ? 1f : 0.48f);
+        }
+        if (commandButton != null) {
+            commandButton.setEnabled(ready);
+            commandButton.setAlpha(ready ? 1f : 0.48f);
+        }
         if (bootloaderButton != null) {
             bootloaderButton.setEnabled(ready);
             bootloaderButton.setAlpha(ready ? 1f : 0.48f);
@@ -340,6 +403,75 @@ public final class MainActivity extends Activity {
             }
         }
         return false;
+    }
+
+    private String classifySpecialModes(HashMap<String, UsbDevice> devices) {
+        boolean fastboot = false;
+        boolean samsungOther = false;
+        boolean samsungAdb = false;
+        for (UsbDevice device : devices.values()) {
+            for (int i = 0; i < device.getInterfaceCount(); i++) {
+                UsbInterface intf = device.getInterface(i);
+                if (intf.getInterfaceClass() == 0xFF && intf.getInterfaceSubclass() == 0x42
+                        && intf.getInterfaceProtocol() == 0x03 && hasBulkInAndOut(intf)) fastboot = true;
+                if (device.getVendorId() == SAMSUNG_VID) {
+                    if (intf.getInterfaceClass() == 0xFF && intf.getInterfaceSubclass() == 0x42
+                            && intf.getInterfaceProtocol() == 0x01) samsungAdb = true;
+                    else if (hasBulkInAndOut(intf)) samsungOther = true;
+                }
+            }
+        }
+        if (fastboot) return "Fastboot USB-интерфейс обнаружен. Протокол найден, но команды записи/прошивки не предоставляются.";
+        if (samsungAdb) return "Обычный Android с ADB. Это не Download Mode.";
+        if (samsungOther) return "Samsung USB-интерфейс без ADB обнаружен. Возможен Download Mode, но Odin/Loke пока не подтверждён.";
+        return "Fastboot-интерфейс не найден. Для Samsung Download Mode нужен отдельный протокол Odin/Loke.";
+    }
+
+    private void connectAdbForAuthorization() {
+        runAdbTask("Подключаю ADB. Подтверди RSA-запрос на планшете, если он появится…",
+                () -> {
+                    UsbAdbController.authenticate(this, usbManager, adbDevice);
+                    return "ADB handshake завершён. RSA-ключ авторизован и сохранён для следующих подключений.";
+                });
+    }
+
+    private interface AdbTask { String run() throws Exception; }
+
+    private void runAdbTask(String initial, AdbTask task) {
+        if (adbDevice == null || !usbManager.hasPermission(adbDevice)) {
+            status.setText("Сначала разреши USB-доступ Android");
+            return;
+        }
+        commandRunning = true;
+        status.setText(initial);
+        updateActionButtons();
+        new Thread(() -> {
+            try {
+                String result = task.run();
+                runOnUiThread(() -> status.setText(result));
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                runOnUiThread(() -> status.setText("ADB: " + message));
+            } finally {
+                commandRunning = false;
+                runOnUiThread(this::updateActionButtons);
+            }
+        }, "T225-ADB-Task").start();
+    }
+
+    private void runAdbShellCommand() {
+        String command = commandInput.getText().toString().trim();
+        if (command.isEmpty()) {
+            commandInput.setError("Введите команду");
+            return;
+        }
+        if (command.length() > 1024) {
+            commandInput.setError("Максимум 1024 символа");
+            return;
+        }
+        commandOutput.setText("Ожидание вывода…");
+        runAdbTask("Выполняю: " + command,
+                () -> UsbAdbController.shell(this, usbManager, adbDevice, command));
     }
 
     private void confirmReboot(String destination) {
