@@ -101,7 +101,7 @@ jobs:
               raise SystemExit("Pinned KernelSU Kbuild hook gate changed; refusing blind patch")
           gate_end += len(gate_end_marker)
           new_gate = """ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)
-          HAVE_KSU_HOOK := $(shell grep -q "ksu_handle_execveat" $(srctree)/fs/exec.c && grep -q "ksu_handle_faccessat" $(srctree)/fs/open.c && grep -q "ksu_handle_sys_read" $(srctree)/fs/read_write.c && grep -q "ksu_handle_stat" $(srctree)/fs/stat.c && grep -q "ksu_handle_newfstat_ret" $(srctree)/fs/stat.c && grep -q "ksu_handle_input_handle_event" $(srctree)/drivers/input/input.c && echo 0 || echo 1)
+          HAVE_KSU_HOOK := $(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c && grep -q "ksu_handle_execveat" $(srctree)/fs/exec.c && grep -q "ksu_handle_faccessat" $(srctree)/fs/open.c && grep -q "ksu_handle_sys_read" $(srctree)/fs/read_write.c && grep -q "ksu_handle_stat" $(srctree)/fs/stat.c && grep -q "ksu_handle_newfstat_ret" $(srctree)/fs/stat.c && grep -q "ksu_handle_input_handle_event" $(srctree)/drivers/input/input.c && echo 0 || echo 1)
           ifeq ($(HAVE_KSU_HOOK),0)
           $(info -- KernelSU-Next: Hook mode: Manual (execveat, faccessat, read, stat, input))
           endif
@@ -159,6 +159,23 @@ jobs:
               insert_at = body_start + sm.end()
               insertion = "\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\t" + code + "\n#endif\n"
               p.write_text(text[:insert_at] + insertion + text[insert_at:])
+
+          # KernelSU Next manual mode requires the sys_reboot supercall hook.
+          # Keep this call in the real syscall path; the upstream Kbuild checks for it.
+          add_decl_before("kernel/reboot.c", r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*reboot\\b",
+              "extern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);")
+          reboot_path = root / "kernel/reboot.c"
+          reboot_text = reboot_path.read_text()
+          reboot_pattern = r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*reboot\\b[^)]*\\)\\s*\\{"
+          reboot_matches = list(re.finditer(reboot_pattern, reboot_text, re.S))
+          reboot_call = "ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);"
+          if len(reboot_matches) != 1:
+              raise SystemExit(f"Expected one SYSCALL_DEFINE4(reboot) definition, got {len(reboot_matches)}")
+          if reboot_call not in reboot_text:
+              m = reboot_matches[0]
+              insertion = "\\n#ifdef CONFIG_KSU\\n\\t" + reboot_call + "\\n#endif\\n"
+              reboot_text = reboot_text[:m.end()] + insertion + reboot_text[m.end():]
+              reboot_path.write_text(reboot_text)
 
           # Hook the common execution path exactly once. It covers native
           # execve, compat execve and execveat with real addressable arguments.
