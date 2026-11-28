@@ -25,7 +25,7 @@ final class OdinUsbController {
         if (!manager.hasPermission(device)) throw new IOException("USB permission required");
 
         StringBuilder result = new StringBuilder();
-        result.append(String.format(Locale.US, "USB device: %04X:%04X\\n",
+        result.append(String.format(Locale.US, "USB device: %04X:%04X\n",
                 device.getVendorId(), device.getProductId()));
 
         UsbDeviceConnection connection = manager.openDevice(device);
@@ -48,27 +48,27 @@ final class OdinUsbController {
                 }
 
                 result.append(String.format(Locale.US,
-                        "CDC-Data interface %d: bulk IN=%s, bulk OUT=%s\\n",
+                        "CDC-Data interface %d: bulk IN=%s, bulk OUT=%s\n",
                         i,
                         bulkIn == null ? "missing" : String.format(Locale.US, "0x%02X / %d B", bulkIn.getAddress(), bulkIn.getMaxPacketSize()),
                         bulkOut == null ? "missing" : String.format(Locale.US, "0x%02X / %d B", bulkOut.getAddress(), bulkOut.getMaxPacketSize())));
 
                 if (bulkIn != null && bulkOut != null) {
                     boolean claimed = connection.claimInterface(intf, true);
-                    result.append("CDC-Data interface claim: ").append(claimed ? "success" : "failed").append('\\n');
+                    result.append("CDC-Data interface claim: ").append(claimed ? "success" : "failed").append('\n');
                     if (!claimed) throw new IOException("Android could not claim the CDC-Data interface");
                     connection.releaseInterface(intf);
                     result.append("Bulk endpoints advertise 512-byte packets: ")
                             .append(bulkIn.getMaxPacketSize() == 512 && bulkOut.getMaxPacketSize() == 512 ? "yes" : "no")
-                            .append('\\n');
+                            .append('\n');
                 }
             }
 
             if (!cdcDataFound) throw new IOException("CDC-Data interface not found");
-            result.append("USB open: success\\n");
-            result.append("No payload sent; Odin/Loke handshake was NOT attempted.\\n");
+            result.append("USB open: success\n");
+            result.append("No payload sent; Odin/Loke handshake was NOT attempted.\n");
             result.append("512-byte bulk endpoints are consistent with USB 2.0 High-Speed descriptors, ")
-                    .append("but Android does not expose the negotiated link speed here.\\n");
+                    .append("but Android does not expose the negotiated link speed here.\n");
             result.append("Samsung Download Mode candidate only — protocol support is not confirmed.");
             return result.toString();
         } finally {
