@@ -666,7 +666,7 @@ public final class MainActivity extends Activity {
             commandInput.setError("Максимум 4096 символов на пакет");
             return;
         }
-        String[] lines = raw.split("\\r?\\n");
+        String[] lines = raw.split("\\r?\n");
         java.util.ArrayList<String> commands = new java.util.ArrayList<>();
         for (String line : lines) {
             String command = line.trim();
@@ -675,7 +675,7 @@ public final class MainActivity extends Activity {
             else if (command.startsWith("shell ")) command = command.substring("shell ".length()).trim();
             else if (command.startsWith("adb ")) {
                 commandOutput.setText("Строка не поддерживается: " + command
-                        + "\\nВ этом поле вводятся shell-команды, а не команды adb-клиента.");
+                        + "\nВ этом поле вводятся shell-команды, а не команды adb-клиента.");
                 return;
             }
             if (command.equals("adb devices") || command.equals("adb devices -l")
@@ -705,16 +705,16 @@ public final class MainActivity extends Activity {
             return;
         }
         final java.util.ArrayList<String> batch = commands;
-        commandOutput.setText("Подготовлено команд: " + batch.size() + "\\nВыполнение…");
+        commandOutput.setText("Подготовлено команд: " + batch.size() + "\nВыполнение…");
         runAdbTask("Выполняю пакет из " + batch.size() + " команд…",
                 () -> {
                     StringBuilder all = new StringBuilder();
                     for (int i = 0; i < batch.size(); i++) {
                         String cmd = batch.get(i);
                         String result = UsbAdbController.shell(this, usbManager, adbDevice, cmd);
-                        all.append("$ ").append(cmd).append("\\n")
-                                .append(result).append("\\n");
-                        if (i + 1 < batch.size()) all.append("\\n");
+                        all.append("$ ").append(cmd).append("\n")
+                                .append(result).append("\n");
+                        if (i + 1 < batch.size()) all.append("\n");
                     }
                     adbAuthorized = true;
                     return all.toString().trim();
