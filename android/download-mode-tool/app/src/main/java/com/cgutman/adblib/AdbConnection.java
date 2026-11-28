@@ -249,7 +249,7 @@ public class AdbConnection implements Closeable {
 		synchronized (this) {
 			/* Block if a connection is pending, but not yet complete */
 			if (!connected)
-				wait();
+				wait(60000);
 			
 			if (!connected) {
 				throw new IOException("Connection failed");
