@@ -110,8 +110,8 @@ public final class MainActivity extends Activity {
         connectButton = makeButton("Подключить ADB / запросить RSA", 0xFF245DA8,
                 Color.WHITE, this::connectAdbForAuthorization);
         connectionCard.addView(connectButton, params());
-        bootloaderButton = makeButton("Перезагрузить в Bootloader", 0xFF245DA8,
-                Color.WHITE, () -> confirmReboot("bootloader"));
+        bootloaderButton = makeButton("Перезагрузить в Samsung Download Mode", 0xFF245DA8,
+                Color.WHITE, () -> confirmReboot("download"));
         bootloaderButton.setEnabled(false);
         bootloaderButton.setAlpha(0.48f);
         LinearLayout.LayoutParams bootParams = params();
@@ -525,11 +525,11 @@ public final class MainActivity extends Activity {
     }
 
     private void confirmReboot(String destination) {
-        boolean bootloader = "bootloader".equals(destination);
+        boolean downloadMode = "download".equals(destination);
         new AlertDialog.Builder(this)
-                .setTitle(bootloader ? "Перезагрузить в Bootloader?" : "Перезагрузить планшет?")
-                .setMessage(bootloader
-                        ? "Планшет выйдет из Android и перейдёт в режим загрузчика/Download Mode. Данные не стираются. Продолжить?"
+                .setTitle(downloadMode ? "Перезагрузить в Samsung Download Mode?" : "Перезагрузить планшет?")
+                .setMessage(downloadMode
+                        ? "Будет отправлена стандартная ADB-команда reboot download для входа в Samsung Download Mode. Данные не стираются. Продолжить?"
                         : "Планшет будет перезапущен обычным способом. Продолжить?")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Перезагрузить", (dialog, which) -> runAdbReboot(destination))
