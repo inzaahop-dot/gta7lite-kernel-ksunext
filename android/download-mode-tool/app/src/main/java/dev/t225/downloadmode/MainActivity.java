@@ -63,6 +63,8 @@ public final class MainActivity extends Activity {
     private boolean darkTheme;
     private Button fastbootInfoButton;
     private LinearLayout monitorPanel, logcatPanel, appsPanel, settingsPanel;
+    private LinearLayout connectionCard, mainTabs, extraTabs, detailsPanel;
+    private Button monitorTab, logcatTab, usbTab, appsTab, settingsTab;
     private TextView monitorOutput, logcatOutput, appsOutput;
     private Button settingsCornerButton;
     private BroadcastReceiver permissionReceiver;
@@ -107,26 +109,7 @@ public final class MainActivity extends Activity {
         hero.addView(subtitle, subtitleParams);
         root.addView(hero, params());
 
-        themeButton = makeButton(darkTheme ? "☀ Светлая тема" : "☾ Тёмная тема",
-                0xFFE7ECF5, 0xFF1E3558, () -> {
-                    getPreferences(MODE_PRIVATE).edit().putBoolean("dark_theme", !darkTheme).apply();
-                    recreate();
-                });
-        LinearLayout.LayoutParams themeParams = params();
-        themeParams.topMargin = dp(10);
-        root.addView(themeButton, themeParams);
-
-        LinearLayout cornerRow = new LinearLayout(this);
-        cornerRow.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        settingsCornerButton = makeButton("⚙ Настройки", 0xFFE7ECF5, 0xFF1E3558,
-                () -> showExtraPanel(settingsPanel));
-        cornerRow.addView(settingsCornerButton, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)));
-        LinearLayout.LayoutParams cornerParams = params();
-        cornerParams.topMargin = dp(6);
-        root.addView(cornerRow, cornerParams);
-
-        LinearLayout connectionCard = card(root);
+        connectionCard = card(root);
         addSectionTitle(connectionCard, "Подключение");
         status = text("Поиск USB-устройств…", 15, 0xFF24324A, true);
         status.setPadding(0, dp(5), 0, dp(12));
@@ -140,7 +123,8 @@ public final class MainActivity extends Activity {
         permissionParams.topMargin = dp(8);
         connectionCard.addView(permission, permissionParams);
 
-        LinearLayout tabs = new LinearLayout(this);
+        mainTabs = new LinearLayout(this);
+        LinearLayout tabs = mainTabs;
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setPadding(0, dp(12), 0, 0);
         adbTab = makeButton("ADB", 0xFF245DA8, Color.WHITE, () -> showPanel(true));
@@ -153,18 +137,23 @@ public final class MainActivity extends Activity {
         tabs.addView(fastbootTab, tabParams2);
         root.addView(tabs, params());
 
-        LinearLayout extraTabs = new LinearLayout(this);
+        extraTabs = new LinearLayout(this);
         extraTabs.setOrientation(LinearLayout.HORIZONTAL);
         extraTabs.setPadding(0, dp(7), 0, 0);
-        Button monitorTab = makeButton("Монитор", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(monitorPanel));
-        Button logcatTab = makeButton("Logcat", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(logcatPanel));
-        Button usbTab = makeButton("USB", 0xFFE7ECF5, 0xFF1E3558, () -> showPanel(false));
-        Button appsTab = makeButton("Приложения", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(appsPanel));
+        monitorTab = makeButton("◉ Монитор", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(monitorPanel));
+        logcatTab = makeButton("▤ Logcat", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(logcatPanel));
+        usbTab = makeButton("⌁ USB", 0xFFE7ECF5, 0xFF1E3558, () -> showPanel(false));
+        appsTab = makeButton("▦ Приложения", 0xFFE7ECF5, 0xFF1E3558, () -> showExtraPanel(appsPanel));
         for (Button b : new Button[]{monitorTab, logcatTab, usbTab, appsTab}) {
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(44), 1f);
             bp.leftMargin = dp(2); bp.rightMargin = dp(2); extraTabs.addView(b, bp);
         }
         root.addView(extraTabs, params());
+        settingsTab = makeButton("⚙  ОТДЕЛЬНОЕ МЕНЮ НАСТРОЕК", 0xFFE7ECF5, 0xFF1E3558,
+                () -> showExtraPanel(settingsPanel));
+        LinearLayout.LayoutParams settingsNavParams = params();
+        settingsNavParams.topMargin = dp(7);
+        root.addView(settingsTab, settingsNavParams);
 
         LinearLayout actionsCard = card(root);
         adbPanel = actionsCard;
@@ -306,7 +295,8 @@ public final class MainActivity extends Activity {
         safetyParams.topMargin = dp(14);
         fastbootCard.addView(safety, safetyParams);
 
-        LinearLayout detailsCard = card(root);
+        detailsPanel = card(root);
+        LinearLayout detailsCard = detailsPanel;
         addSectionTitle(detailsCard, "USB-отчёт");
         report = text("Подключите планшет кабелем OTG и нажмите «Сканировать USB».", 12,
                 0xFF34425A, false);
@@ -349,14 +339,20 @@ public final class MainActivity extends Activity {
 
         settingsPanel = card(root);
         settingsPanel.setVisibility(View.GONE);
-        addSectionTitle(settingsPanel, "Настройки приложения");
-        settingsPanel.addView(text("T225 Control Center • планшетный интерфейс. Настройки оформления и сведения о возможностях.", 13, 0xFF64718A, false));
-        Button themeSettings = makeButton("Переключить светлую / тёмную тему", 0xFFE7ECF5, 0xFF1E3558, () -> {
-            getPreferences(MODE_PRIVATE).edit().putBoolean("dark_theme", !darkTheme).apply();
-            recreate();
-        });
-        LinearLayout.LayoutParams ts = params(); ts.topMargin = dp(10); settingsPanel.addView(themeSettings, ts);
-        settingsPanel.addView(text("Версия 0.4.0\nADB: обычный shell, без автоматического root.\nSamsung Download Mode: просмотр USB и начальный ODIN → LOKE handshake.\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
+        addSectionTitle(settingsPanel, "⚙ Настройки T225 Control Center");
+        settingsPanel.addView(text("Отдельная страница настроек планшетного приложения.", 13, 0xFF64718A, false));
+        Button themeSettings = makeButton(darkTheme ? "☀ Переключить на светлую тему" : "☾ Переключить на тёмную тему",
+                0xFFE7ECF5, 0xFF1E3558, () -> {
+                    getPreferences(MODE_PRIVATE).edit().putBoolean("dark_theme", !darkTheme).apply();
+                    recreate();
+                });
+        LinearLayout.LayoutParams ts = params(); ts.topMargin = dp(14); settingsPanel.addView(themeSettings, ts);
+        addSectionTitle(settingsPanel, "Информация и ограничения");
+        settingsPanel.addView(text("Версия 0.4.1\\nУстройство: Samsung Galaxy Tab A7 Lite SM-T225.\\nADB: обычный shell, без автоматического root.\\nSamsung Download Mode: просмотр USB и начальный ODIN → LOKE handshake.\\nПрошивка, PIT, разблокировка и запись разделов не поддерживаются.", 12, 0xFF64718A, false));
+        Button backSettings = makeButton("← Вернуться к функциям", 0xFF245DA8, Color.WHITE,
+                () -> showPanel(true));
+        LinearLayout.LayoutParams backParams = params(); backParams.topMargin = dp(18);
+        settingsPanel.addView(backSettings, backParams);
 
         TextView footer = text("ADB over USB • Samsung VID 04E8", 11, 0xFF8993A5, false);
         footer.setGravity(Gravity.CENTER);
@@ -368,29 +364,69 @@ public final class MainActivity extends Activity {
         setContentView(scroll);
     }
 
+    private void setNavState(Button button, boolean active) {
+        if (button == null) return;
+        button.setBackground(round(active ? 0xFF245DA8 : 0xFFE7ECF5, 15));
+        button.setTextColor(themedColor(active ? Color.WHITE : 0xFF1E3558));
+        button.setAlpha(active ? 1f : 0.82f);
+    }
+
+    private void clearNavState() {
+        setNavState(adbTab, false); setNavState(fastbootTab, false);
+        setNavState(monitorTab, false); setNavState(logcatTab, false);
+        setNavState(usbTab, false); setNavState(appsTab, false);
+        setNavState(settingsTab, false);
+    }
+
     private void showExtraPanel(LinearLayout selected) {
+        if (selected == settingsPanel) {
+            if (connectionCard != null) connectionCard.setVisibility(View.GONE);
+            if (mainTabs != null) mainTabs.setVisibility(View.GONE);
+            if (extraTabs != null) extraTabs.setVisibility(View.GONE);
+            if (settingsTab != null) settingsTab.setVisibility(View.GONE);
+            if (adbPanel != null) adbPanel.setVisibility(View.GONE);
+            if (fastbootPanel != null) fastbootPanel.setVisibility(View.GONE);
+            if (detailsPanel != null) detailsPanel.setVisibility(View.GONE);
+            if (monitorPanel != null) monitorPanel.setVisibility(View.GONE);
+            if (logcatPanel != null) logcatPanel.setVisibility(View.GONE);
+            if (appsPanel != null) appsPanel.setVisibility(View.GONE);
+            settingsPanel.setVisibility(View.VISIBLE);
+            clearNavState(); setNavState(settingsTab, true);
+            if (fastbootIconAnimator != null) fastbootIconAnimator.cancel();
+            return;
+        }
+        if (connectionCard != null) connectionCard.setVisibility(View.VISIBLE);
+        if (mainTabs != null) mainTabs.setVisibility(View.VISIBLE);
+        if (extraTabs != null) extraTabs.setVisibility(View.VISIBLE);
+        if (settingsTab != null) settingsTab.setVisibility(View.VISIBLE);
+        if (detailsPanel != null) detailsPanel.setVisibility(View.VISIBLE);
         if (adbPanel != null) adbPanel.setVisibility(View.GONE);
         if (fastbootPanel != null) fastbootPanel.setVisibility(View.GONE);
         if (monitorPanel != null) monitorPanel.setVisibility(monitorPanel == selected ? View.VISIBLE : View.GONE);
         if (logcatPanel != null) logcatPanel.setVisibility(logcatPanel == selected ? View.VISIBLE : View.GONE);
         if (appsPanel != null) appsPanel.setVisibility(appsPanel == selected ? View.VISIBLE : View.GONE);
-        if (settingsPanel != null) settingsPanel.setVisibility(settingsPanel == selected ? View.VISIBLE : View.GONE);
+        if (settingsPanel != null) settingsPanel.setVisibility(View.GONE);
+        clearNavState();
+        setNavState(monitorTab, selected == monitorPanel);
+        setNavState(logcatTab, selected == logcatPanel);
+        setNavState(appsTab, selected == appsPanel);
         if (fastbootIconAnimator != null) fastbootIconAnimator.cancel();
     }
 
     private void showPanel(boolean showAdb) {
+        if (connectionCard != null) connectionCard.setVisibility(View.VISIBLE);
+        if (mainTabs != null) mainTabs.setVisibility(View.VISIBLE);
+        if (extraTabs != null) extraTabs.setVisibility(View.VISIBLE);
+        if (settingsTab != null) settingsTab.setVisibility(View.VISIBLE);
+        if (detailsPanel != null) detailsPanel.setVisibility(View.VISIBLE);
         if (monitorPanel != null) monitorPanel.setVisibility(View.GONE);
         if (logcatPanel != null) logcatPanel.setVisibility(View.GONE);
         if (appsPanel != null) appsPanel.setVisibility(View.GONE);
         if (settingsPanel != null) settingsPanel.setVisibility(View.GONE);
-        if (adbTab != null) {
-            adbTab.setBackground(round(showAdb ? 0xFF245DA8 : 0xFFE7ECF5, 15));
-            adbTab.setTextColor(themedColor(showAdb ? Color.WHITE : 0xFF1E3558));
-        }
-        if (fastbootTab != null) {
-            fastbootTab.setBackground(round(showAdb ? 0xFFE7ECF5 : 0xFF245DA8, 15));
-            fastbootTab.setTextColor(themedColor(showAdb ? 0xFF1E3558 : Color.WHITE));
-        }
+        clearNavState();
+        setNavState(adbTab, showAdb);
+        setNavState(fastbootTab, !showAdb);
+        setNavState(usbTab, !showAdb);
         View incoming = showAdb ? adbPanel : fastbootPanel;
         View outgoing = showAdb ? fastbootPanel : adbPanel;
         if (incoming == null || outgoing == null) return;
