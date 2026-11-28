@@ -30,7 +30,7 @@ final class UsbAdbController {
 
     static String reboot(Context context, UsbManager manager, UsbDevice device,
                          String destination) throws Exception {
-        String command = "bootloader".equals(destination) ? "reboot bootloader" : "reboot";
+        String command = "download".equals(destination) ? "reboot download" : ("bootloader".equals(destination) ? "reboot bootloader" : "reboot");
         return shell(context, manager, device, command);
     }
 
