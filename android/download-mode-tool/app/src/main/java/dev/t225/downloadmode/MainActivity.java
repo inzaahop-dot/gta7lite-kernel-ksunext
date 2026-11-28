@@ -171,6 +171,7 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 Intent intent = new Intent(ACTION_USB_PERMISSION);
+                intent.setPackage(getPackageName());
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT;
                 if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
                 PendingIntent pending = PendingIntent.getBroadcast(
