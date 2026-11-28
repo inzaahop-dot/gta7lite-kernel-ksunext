@@ -1,5 +1,7 @@
 package dev.t225.downloadmode;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
@@ -19,6 +21,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -47,6 +50,14 @@ public final class MainActivity extends Activity {
     private LinearLayout fastbootPanel;
     private UsbDevice adbDevice;
     private UsbDevice fastbootDevice;
+    private UsbDevice odinDevice;
+    private Button odinButton;
+    private TextView odinStatus;
+    private Button adbTab;
+    private Button fastbootTab;
+    private TextView fastbootIcon;
+    private ObjectAnimator fastbootIconAnimator;
+    private boolean adbAuthorized;
     private Button fastbootInfoButton;
     private BroadcastReceiver permissionReceiver;
     private BroadcastReceiver usbStateReceiver;
@@ -106,8 +117,8 @@ public final class MainActivity extends Activity {
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setPadding(0, dp(12), 0, 0);
-        Button adbTab = makeButton("ADB", 0xFF245DA8, Color.WHITE, () -> showPanel(true));
-        Button fastbootTab = makeButton("Fastboot / Download", 0xFFE7ECF5, 0xFF1E3558, () -> showPanel(false));
+        adbTab = makeButton("ADB", 0xFF245DA8, Color.WHITE, () -> showPanel(true));
+        fastbootTab = makeButton("Fastboot / Download", 0xFFE7ECF5, 0xFF1E3558, () -> showPanel(false));
         LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
         tabParams.rightMargin = dp(6);
         tabs.addView(adbTab, tabParams);
@@ -175,7 +186,22 @@ public final class MainActivity extends Activity {
         LinearLayout fastbootCard = card(root);
         fastbootPanel = fastbootCard;
         fastbootCard.setVisibility(View.GONE);
-        addSectionTitle(fastbootCard, "Fastboot / Samsung Download Mode");
+        LinearLayout fastbootHeader = new LinearLayout(this);
+        fastbootHeader.setOrientation(LinearLayout.HORIZONTAL);
+        fastbootHeader.setGravity(Gravity.CENTER_VERTICAL);
+        fastbootIcon = text("↯", 30, 0xFF245DA8, true);
+        fastbootIcon.setGravity(Gravity.CENTER);
+        fastbootIcon.setMinWidth(dp(42));
+        fastbootHeader.addView(fastbootIcon, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        TextView fastbootHeading = text("Fastboot / Samsung Download Mode", 17, 0xFF1C2A40, true);
+        LinearLayout.LayoutParams fastbootHeadingParams = params();
+        fastbootHeadingParams.leftMargin = dp(8);
+        fastbootHeader.addView(fastbootHeading, fastbootHeadingParams);
+        fastbootCard.addView(fastbootHeader, params());
+        fastbootIconAnimator = ObjectAnimator.ofFloat(fastbootIcon, "rotation", 0f, 360f);
+        fastbootIconAnimator.setDuration(1800);
+        fastbootIconAnimator.setRepeatCount(ValueAnimator.INFINITE);
+        fastbootIconAnimator.setInterpolator(new LinearInterpolator());
         TextView fastbootInfo = text("Fastboot — отдельный протокол. SM-T225 обычно не предоставляет Fastboot-интерфейс: надпись «Entering fastboot menu» сама по себе его не подтверждает. Samsung Download Mode High Speed использует протокол Odin/Loke, а не ADB и не Fastboot.", 13, 0xFF34425A, false);
         fastbootCard.addView(fastbootInfo);
         fastbootInfoButton = makeButton("Получить Fastboot getvar", 0xFF245DA8, Color.WHITE, this::runFastbootInfo);
@@ -188,6 +214,16 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams fbStatusParams = params();
         fbStatusParams.topMargin = dp(10);
         fastbootCard.addView(fastbootStatus, fbStatusParams);
+        odinButton = makeButton("Проверить Samsung Odin/Loke (без записи)", 0xFF245DA8, Color.WHITE, this::runOdinHandshake);
+        odinButton.setEnabled(false);
+        odinButton.setAlpha(0.48f);
+        LinearLayout.LayoutParams odinButtonParams = params();
+        odinButtonParams.topMargin = dp(10);
+        fastbootCard.addView(odinButton, odinButtonParams);
+        odinStatus = text("Odin/Loke: ожидаю Samsung Download Mode (USB 04E8).", 12, 0xFF64718A, false);
+        LinearLayout.LayoutParams odinStatusParams = params();
+        odinStatusParams.topMargin = dp(8);
+        fastbootCard.addView(odinStatus, odinStatusParams);
         Button fastbootScan = makeButton("Проверить Fastboot / Download Mode", 0xFFE7ECF5, 0xFF1E3558, this::inspectDevices);
         LinearLayout.LayoutParams fbScanParams = params();
         fbScanParams.topMargin = dp(10);
@@ -221,8 +257,31 @@ public final class MainActivity extends Activity {
     }
 
     private void showPanel(boolean showAdb) {
-        if (adbPanel != null) adbPanel.setVisibility(showAdb ? View.VISIBLE : View.GONE);
-        if (fastbootPanel != null) fastbootPanel.setVisibility(showAdb ? View.GONE : View.VISIBLE);
+        if (adbTab != null) {
+            adbTab.setBackground(round(showAdb ? 0xFF245DA8 : 0xFFE7ECF5, 15));
+            adbTab.setTextColor(showAdb ? Color.WHITE : 0xFF1E3558);
+        }
+        if (fastbootTab != null) {
+            fastbootTab.setBackground(round(showAdb ? 0xFFE7ECF5 : 0xFF245DA8, 15));
+            fastbootTab.setTextColor(showAdb ? 0xFF1E3558 : Color.WHITE);
+        }
+        View incoming = showAdb ? adbPanel : fastbootPanel;
+        View outgoing = showAdb ? fastbootPanel : adbPanel;
+        if (incoming == null || outgoing == null) return;
+        if (fastbootIconAnimator != null) {
+            if (showAdb) fastbootIconAnimator.cancel();
+            else if (!fastbootIconAnimator.isStarted()) fastbootIconAnimator.start();
+        }
+        if (incoming.getVisibility() == View.VISIBLE) return;
+        outgoing.animate().cancel();
+        incoming.animate().cancel();
+        outgoing.animate().alpha(0f).translationY(-dp(6)).setDuration(110).withEndAction(() -> {
+            outgoing.setVisibility(View.GONE);
+            incoming.setAlpha(0f);
+            incoming.setTranslationY(dp(8));
+            incoming.setVisibility(View.VISIBLE);
+            incoming.animate().alpha(1f).translationY(0f).setDuration(190).start();
+        }).start();
     }
 
     private LinearLayout card(LinearLayout root) {
@@ -315,6 +374,7 @@ public final class MainActivity extends Activity {
                     status.setText("USB подключён — сканирую…");
                     inspectDevices();
                 } else if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(intent.getAction())) {
+                    adbAuthorized = false;
                     status.setText("USB отключён");
                     inspectDevices();
                 }
@@ -348,6 +408,7 @@ public final class MainActivity extends Activity {
         HashMap<String, UsbDevice> devices = usbManager.getDeviceList();
         adbDevice = null;
         fastbootDevice = null;
+        odinDevice = null;
         if (devices.isEmpty()) {
             status.setText("USB-устройство не обнаружено");
             report.setText("Подключите планшет кабелем с передачей данных через OTG. Можно проверять обычный Android и Download Mode.");
@@ -364,6 +425,7 @@ public final class MainActivity extends Activity {
                 if (hasAdbInterface(device) && adbDevice == null) adbDevice = device;
             }
             if (hasFastbootInterface(device) && fastbootDevice == null) fastbootDevice = device;
+            if (isSamsungDownloadDevice(device) && odinDevice == null) odinDevice = device;
             out.append(describeDevice(device, usbManager.hasPermission(device)))
                     .append("\n--------------------------------\n");
         }
@@ -390,6 +452,11 @@ public final class MainActivity extends Activity {
             boolean fbReady = fastbootDevice != null && usbManager.hasPermission(fastbootDevice) && !commandRunning;
             fastbootInfoButton.setEnabled(fbReady);
             fastbootInfoButton.setAlpha(fbReady ? 1f : 0.48f);
+        }
+        if (odinButton != null) {
+            boolean odinReady = odinDevice != null && usbManager.hasPermission(odinDevice) && !commandRunning;
+            odinButton.setEnabled(odinReady);
+            odinButton.setAlpha(odinReady ? 1f : 0.48f);
         }
         if (bootloaderButton != null) {
             bootloaderButton.setEnabled(ready);
@@ -421,6 +488,20 @@ public final class MainActivity extends Activity {
             }
         }
         status.setText("Samsung USB-устройство не найдено");
+    }
+
+    private boolean isSamsungDownloadDevice(UsbDevice device) {
+        if (device.getVendorId() != SAMSUNG_VID || !isKnownDownloadPid(device.getProductId())) return false;
+        for (int i = 0; i < device.getInterfaceCount(); i++) {
+            UsbInterface intf = device.getInterface(i);
+            if (intf.getInterfaceClass() == 0x0A && hasBulkInAndOut(intf)) return true;
+        }
+        return false;
+    }
+
+    private boolean isKnownDownloadPid(int pid) {
+        return pid == 0x685D || pid == 0x6601 || pid == 0x68C3 || pid == 0x68C0
+                || pid == 0x6877 || pid == 0xE004 || pid == 0x68EF || pid == 0x4EEE || pid == 0x4EEF;
     }
 
     private boolean hasFastbootInterface(UsbDevice device) {
@@ -469,9 +550,37 @@ public final class MainActivity extends Activity {
             }
         }
         if (fastboot) return "Fastboot USB-интерфейс обнаружен. Протокол найден, но команды записи/прошивки не предоставляются.";
+        for (UsbDevice device : devices.values()) {
+            if (isSamsungDownloadDevice(device)) return String.format(Locale.US,
+                    "Samsung Download Mode обнаружен по VID:PID %04X:%04X и CDC-Data интерфейсу. Можно проверить безопасный Odin/Loke handshake.",
+                    device.getVendorId(), device.getProductId());
+        }
         if (samsungAdb) return "Обычный Android с ADB. Это не Download Mode.";
         if (samsungOther) return "Samsung USB-интерфейс без ADB обнаружен. Возможен Download Mode, но Odin/Loke пока не подтверждён.";
         return "Fastboot-интерфейс не найден. Для Samsung Download Mode нужен отдельный протокол Odin/Loke.";
+    }
+
+    private void runOdinHandshake() {
+        if (odinDevice == null || !usbManager.hasPermission(odinDevice)) {
+            odinStatus.setText("Сначала разреши USB-доступ к Samsung Download Mode.");
+            return;
+        }
+        commandRunning = true;
+        updateActionButtons();
+        odinStatus.setText("Проверяю USB CDC-Data и безопасный handshake ODIN → LOKE…");
+        UsbDevice target = odinDevice;
+        new Thread(() -> {
+            try {
+                String result = OdinUsbController.handshake(usbManager, target);
+                runOnUiThread(() -> odinStatus.setText(result));
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                runOnUiThread(() -> odinStatus.setText("Odin/Loke: " + message));
+            } finally {
+                commandRunning = false;
+                runOnUiThread(this::updateActionButtons);
+            }
+        }, "T225-Odin-Handshake").start();
     }
 
     private void runFastbootInfo() {
@@ -501,7 +610,8 @@ public final class MainActivity extends Activity {
         runAdbTask("Подключаю ADB. Подтверди RSA-запрос на планшете, если он появится…",
                 () -> {
                     UsbAdbController.authenticate(this, usbManager, adbDevice);
-                    return "ADB handshake завершён. RSA-ключ авторизован и сохранён для следующих подключений.";
+                    adbAuthorized = true;
+                    return "ADB handshake завершён. Если RSA-запрос появился на планшете, ключ теперь авторизован.";
                 });
     }
 
@@ -542,9 +652,45 @@ public final class MainActivity extends Activity {
             commandInput.setError("Максимум 1024 символа");
             return;
         }
+        if ("adb devices".equals(command) || "adb devices -l".equals(command) || "devices".equals(command)) {
+            commandOutput.setText(localAdbDevices());
+            status.setText("Список USB ADB-устройств обновлён.");
+            return;
+        }
+        if ("adb get-state".equals(command) || "get-state".equals(command)) {
+            commandOutput.setText(adbDevice == null ? "error: no devices/emulators found" : (adbAuthorized ? "device" : "unauthorized"));
+            return;
+        }
+        if (command.startsWith("adb shell ")) command = command.substring("adb shell ".length()).trim();
+        else if (command.startsWith("shell ")) command = command.substring("shell ".length()).trim();
+        else if (command.startsWith("adb ")) {
+            commandOutput.setText("Эта команда ADB-клиента не реализована. Поддерживаются: adb devices, adb devices -l, adb get-state и adb shell <команда>.");
+            return;
+        }
+        if (command.isEmpty()) {
+            commandInput.setError("После adb shell укажи команду");
+            return;
+        }
+        final String shellCommand = command;
         commandOutput.setText("Ожидание вывода…");
-        runAdbTask("Выполняю: " + command,
-                () -> UsbAdbController.shell(this, usbManager, adbDevice, command));
+        runAdbTask("Выполняю: " + shellCommand,
+                () -> {
+                    String result = UsbAdbController.shell(this, usbManager, adbDevice, shellCommand);
+                    adbAuthorized = true;
+                    return result;
+                });
+    }
+
+    private String localAdbDevices() {
+        if (adbDevice == null) return "List of devices attached\n\n";
+        String serial;
+        try {
+            serial = adbDevice.getSerialNumber();
+        } catch (RuntimeException e) {
+            serial = null;
+        }
+        if (serial == null || serial.trim().isEmpty()) serial = adbDevice.getDeviceName();
+        return "List of devices attached\n" + serial + "\t" + (adbAuthorized ? "device" : "unauthorized") + "\n";
     }
 
     private void confirmReboot(String destination) {
@@ -628,6 +774,7 @@ public final class MainActivity extends Activity {
                 permission ? "granted" : "not granted"));
         if (device.getVendorId() == SAMSUNG_VID) {
             out.append("\nMode: ").append(classifySamsungInterfaces(device)).append("\n");
+            if (isKnownDownloadPid(device.getProductId())) out.append("Samsung Download PID match: yes (Odin/Loke candidate)\n");
         }
         for (int i = 0; i < device.getInterfaceCount(); i++) {
             UsbInterface intf = device.getInterface(i);
