@@ -6,6 +6,10 @@ Android USB-host app for inspecting a Samsung tablet connected to an Android pho
 
 The app uses a compact card-based layout inspired by Material Design, implemented with native Android views so it stays lightweight and Java-based.
 
+## Appearance
+
+- Persistent light/dark theme switch on the main screen. The selected theme is remembered between app launches.
+
 ## USB detection
 
 - Samsung USB vendor ID (VID 04E8) and connected product ID (PID).
