@@ -371,20 +371,19 @@ public final class MainActivity extends Activity {
     private int themedColor(int color) {
         if (!darkTheme) return color;
         switch (color) {
-            case 0xFFF3F5FA: return 0xFF101722;
-            case Color.WHITE: return 0xFF202B3A;
-            case 0xFFE7ECF5: return 0xFF2D3A4D;
-            case 0xFFDCE8FF: return 0xFF263D5D;
-            case 0xFFF1F4F9: return 0xFF172333;
-            case 0xFFFFF1D9: return 0xFF3C3324;
-            case 0xFF172B4D: return 0xFF0A111C;
-            case 0xFF24324A: return 0xFFEAF0FA;
-            case 0xFF1C2A40: return 0xFFDCE6F5;
-            case 0xFF34425A: return 0xFFC2CEE0;
-            case 0xFF64718A: return 0xFFAAB8CD;
-            case 0xFF8993A5: return 0xFF8493A8;
-            case 0xFF1E3558: return 0xFFE0E9F7;
-            case 0xFF245DA8: return 0xFF376FAF;
+            case 0xFFF3F5FA: return 0xFF0E1622; // app background
+            case 0xFFE7ECF5: return 0xFF29384B; // secondary controls
+            case 0xFFDCE8FF: return 0xFF243B5A; // permission control
+            case 0xFFF1F4F9: return 0xFF111C2B; // text input
+            case 0xFFFFF1D9: return 0xFF382F22; // warning surface
+            case 0xFF172B4D: return 0xFF080F19; // terminal surface
+            case 0xFF24324A: return 0xFFE7EDF7;
+            case 0xFF1C2A40: return 0xFFE2EAF6;
+            case 0xFF34425A: return 0xFFC3D0E2;
+            case 0xFF64718A: return 0xFFA4B3C8;
+            case 0xFF8993A5: return 0xFF8292A8;
+            case 0xFF1E3558: return 0xFFDCE7F7;
+            case 0xFF245DA8: return 0xFF4B83CE; // primary accent
             case 0xFF7B5B2C: return 0xFFE5C98F;
             default: return color;
         }
@@ -392,7 +391,9 @@ public final class MainActivity extends Activity {
 
     private GradientDrawable round(int color, int radius) {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(themedColor(color));
+        // White is a surface here, never a text color.
+        int surface = darkTheme && color == Color.WHITE ? 0xFF192536 : themedColor(color);
+        drawable.setColor(surface);
         drawable.setCornerRadius(dp(radius));
         return drawable;
     }
