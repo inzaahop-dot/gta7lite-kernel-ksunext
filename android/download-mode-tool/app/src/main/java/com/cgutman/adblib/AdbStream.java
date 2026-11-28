@@ -206,4 +206,9 @@ public class AdbStream implements Closeable {
 	public boolean isClosed() {
 		return isClosed;
 	}
+
+	/** Returns whether the remote side has accepted this stream. */
+	public boolean isReadyForWrite() {
+		return writeReady.get();
+	}
 }
