@@ -30,8 +30,12 @@ final class UsbAdbController {
 
     static String reboot(Context context, UsbManager manager, UsbDevice device,
                          String destination) throws Exception {
-        String command = "download".equals(destination) ? "reboot download" : ("bootloader".equals(destination) ? "reboot bootloader" : "reboot");
-        return shell(context, manager, device, command);
+        String service = "reboot:" + ("download".equals(destination) ? "download" : ("bootloader".equals(destination) ? "bootloader" : ""));
+        try (Session session = open(context, manager, device)) {
+            AdbStream stream = session.connection.open(service);
+            try { stream.close(); } catch (IOException ignored) {}
+        }
+        return "ADB service sent: " + service;
     }
 
     static String shell(Context context, UsbManager manager, UsbDevice device,
