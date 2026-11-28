@@ -16,17 +16,21 @@ The app uses a compact card-based layout inspired by Material Design, implemente
 
 MTP/PTP and ADB descriptors are indicators, not cryptographic proof of the tablet's boot state. Some Android builds expose different USB configurations depending on the selected USB mode.
 
-## ADB actions
+## ADB terminal and authorization
+
+The ADB screen provides a separate **Connect / RSA authorization** action and an ADB shell command field. The first connection triggers Android's normal RSA trust dialog; the generated key pair is retained in the app's private storage. USB permission and ADB RSA trust are separate steps.
+
+Shell commands are sent through the standard `shell:` ADB service and run as Android's `shell` user. The app does not automatically invoke `su`. Commands can still change device settings or data, so only enter commands you understand.
 
 The app vendors the Java ADB protocol library **AdbLib** by Cameron Gutman (BSD 3-Clause; see `third_party/AdbLib-LICENSE`) and adapts its socket transport to Android USB bulk endpoints.
 
-Available commands are deliberately limited to:
-- `shell:reboot bootloader` — restart the tablet into its bootloader/download path.
-- `shell:reboot` — restart Android normally.
+The app also provides confirmation-protected reboot actions. Shell access is intended for ordinary diagnostic and maintenance commands; it is not root and does not provide an automatic `su` bridge.
 
-Before an action, the app asks for confirmation. Android USB permission and ADB RSA authorization are separate: after the USB permission prompt, the tablet may show an ADB authorization dialog. Accept the key on the tablet to let this app connect. The generated ADB key pair is stored in the app's private internal storage.
+## Fastboot and Samsung Download Mode
 
-The app does not expose an arbitrary shell, run Odin commands, access partitions, write firmware, or flash images. The bootloader action changes the tablet's boot state and may require a manual restart to return to Android.
+A read-only Fastboot client detects the standard Fastboot USB interface and requests only `getvar:version`, `getvar:product`, and `getvar:unlocked`. It does not expose flashing, erase, unlock, or partition-write commands.
+
+Samsung Download Mode High Speed is not Fastboot. Samsung uses the Odin/Loke protocol, which is not interchangeable with ADB or Fastboot. The app reports Samsung non-ADB USB interfaces as candidates only; actual Odin/Loke support requires a separately validated protocol implementation. No flashing is implemented.
 
 ## Build requirements
 
