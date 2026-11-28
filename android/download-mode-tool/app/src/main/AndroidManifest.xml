@@ -4,7 +4,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="T225 Download Mode Tool"
+        android:label="T225 Control Center"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:supportsRtl="true">
         <activity
