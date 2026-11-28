@@ -75,7 +75,7 @@ final class UsbAdbSocket extends Socket {
                                 + ", sent=" + sent + "/" + length
                                 + ", chunk=" + chunk
                                 + ", maxPacket=" + output.getMaxPacketSize()
-                                + ", usbError=" + connection.getLastError());
+                                + ". Check the USB cable, OTG connection, and whether another app has claimed the interface.");
                     }
                     sent += count;
                 }
