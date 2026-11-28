@@ -37,7 +37,7 @@ final class UsbAdbSocket extends Socket {
                 if (length == 0) return 0;
                 while (!closed) {
                     int count = connection.bulkTransfer(input, buffer, offset, length, 1000);
-                    if (count >= 0) return count;
+                    if (count > 0) return count;
                 }
                 throw new IOException("USB ADB connection closed");
             }
