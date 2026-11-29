@@ -49,6 +49,63 @@ jobs:
           grep -q 'mt8768t_gta7lite_eur_open_00.dtb' source/arch/arm64/boot/dts/mediatek/Makefile
           test -f source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
 
+      - name: Audit and fix MediaTek clock table lifetime
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          names = {
+              "scp_clks": "__initdata",
+              "audio_clks": "__initconst",
+              "img_clks": "__initconst",
+              "cam_clks": "__initconst",
+              "mipi0a_clks": "__initconst",
+              "mm_clks": "__initconst",
+              "venc_clks": "__initconst",
+          }
+          changed = []
+          for name, annotation in names.items():
+              hits = []
+              for p in Path("source").rglob("*.[ch]"):
+                  try:
+                      src = p.read_text(errors="strict")
+                  except (UnicodeDecodeError, OSError):
+                      continue
+                  pat = re.compile(
+                      r"(?m)^([ \t]*(?:static\s+)?[^;\n]*\b" + re.escape(name) +
+                      r"\b[^;\n]*?)\s+" + annotation + r"(?=\s*(?:=|;))"
+                  )
+                  for m in pat.finditer(src):
+                      hits.append((p, src, m))
+              if len(hits) != 1:
+                  raise SystemExit(f"Expected exactly one {annotation} declaration for {name}; found {len(hits)}")
+              p, src, m = hits[0]
+              p.write_text(src[:m.start()] + m.group(1) + src[m.end():])
+              changed.append(f"{p}: {name} {annotation} -> resident data")
+          Path("evidence/clock-table-lifetime-fix.txt").write_text("\n".join(changed) + "\n")
+          print("\n".join(changed))
+          PY
+
+      - name: Record PMIC variant and linker layout inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo '--- Selected PMIC configuration'
+            grep -E '^(CONFIG_(MTK_SND_SOC_CODEC|BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET)=|# CONFIG_(BATTERY_MT6359|SND_SOC_MT6359_ACCDET) is not set)' source/arch/arm64/configs/gta7lite_defconfig || true
+            echo '--- Matching DTS references'
+            grep -R -n -E 'mt6357|mt6359|accdet' source/arch/arm64/boot/dts/mediatek 2>/dev/null | head -160 || true
+            echo '--- Duplicate symbol definitions and exports'
+            grep -R -n -E 'tpd_get_boot_mode|accdet_read_audio_res|accdet_late_init' source/drivers source/sound 2>/dev/null | head -200 || true
+            echo '--- ARM64 linker script PHDRS'
+            grep -n -A12 -B4 -E 'PHDRS|PT_LOAD|FLAGS\(' source/arch/arm64/kernel/vmlinux.lds.S || true
+            echo '--- Linker flags'
+            grep -R -n -- '-z norelro' source/arch/arm64 source/Makefile source/scripts 2>/dev/null | head -40 || true
+          } > evidence/linker-pmic-source-audit.txt
+
       - name: Download pinned AOSP Clang r383902
         shell: bash
         run: |
@@ -280,6 +337,10 @@ jobs:
               text += "\n# KernelSU Next\nCONFIG_KSU=y\nCONFIG_KSU_MANUAL_HOOK=y\n"
           elif "CONFIG_KSU_MANUAL_HOOK=y" not in text:
               text += "\nCONFIG_KSU_MANUAL_HOOK=y\n"
+          # The target configuration selects MT6357, not the parallel MT6359 variants.
+          text += "\n# Target tablet uses the MT6357 audio/power configuration.\n"
+          text += "# CONFIG_BATTERY_MT6359 is not set\n"
+          text += "# CONFIG_SND_SOC_MT6359_ACCDET is not set\n"
           p.write_text(text)
           print("Pinned KernelSU Next manual hooks integrated and statically validated.")
           PY
