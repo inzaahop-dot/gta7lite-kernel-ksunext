@@ -976,6 +976,94 @@ jobs:
           fi
           ccache --show-stats | tee evidence/ccache-stats.txt
           sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
+          # Replace earlier defconfig/preflight snapshots with audits of the exact
+          # .config used by the completed full build.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          def read_config(path):
+              values = {}
+              for raw in Path(path).read_text(errors="replace").splitlines():
+                  match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
+                  if match:
+                      values[match.group(1)] = match.group(2)
+                      continue
+                  match = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
+                  if match:
+                      values[match.group(1)] = "n"
+              return values
+
+          stock = read_config("T225-stock-config.txt")
+          final = read_config("source/out/.config")
+          diffs = [(key, stock.get(key, "<missing>"), final.get(key, "<missing>"))
+                   for key in sorted(set(stock) | set(final))
+                   if stock.get(key) != final.get(key)]
+          expected_ksu = {
+              "CONFIG_KSU",
+              "CONFIG_KSU_ALLOWLIST_WORKAROUND",
+              "CONFIG_KSU_DEBUG",
+              "CONFIG_KSU_DISABLE_MANAGER",
+              "CONFIG_KSU_DISABLE_POLICY",
+              "CONFIG_KSU_MANUAL_HOOK",
+          }
+          unexpected = [item for item in diffs if item[0] not in expected_ksu]
+          report = [
+              "Stock /proc/config.gz vs FINAL KernelSU-enabled full-build .config",
+              f"Stock unique options: {len(stock)}",
+              f"Final build unique options: {len(final)}",
+              f"Different/missing options: {len(diffs)}",
+              "",
+              "FULL CONFIG DIFFERENCES:",
+          ]
+          report.extend(f"{key}: stock={old} | final={new}" for key, old, new in diffs)
+          report.extend([
+              "",
+              "Expected KernelSU-only differences: " + ("PASS" if not unexpected else "FAIL"),
+              "Unexpected non-KSU differences: " + str(len(unexpected)),
+          ])
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+          if unexpected:
+              raise SystemExit("Final config differs from the live stock config outside the approved KernelSU options.")
+
+          required = {
+              "CONFIG_MODVERSIONS": "y",
+              "CONFIG_LD_IS_LLD": "y",
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE": "y",
+              "CONFIG_KSU": "y",
+              "CONFIG_KSU_MANUAL_HOOK": "y",
+          }
+          failures = [f"{key}: expected {value}, got {final.get(key, '<missing>')}"
+                      for key, value in required.items() if final.get(key) != value]
+          if final.get("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE") == "y":
+              failures.append("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE must not override stock size optimization.")
+          if failures:
+              raise SystemExit("\n".join(failures))
+
+          performance_keys = (
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE",
+              "CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE",
+              "CONFIG_PREEMPT",
+              "CONFIG_HZ",
+              "CONFIG_HZ_250",
+              "CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL",
+              "CONFIG_CPU_FREQ_GOV_PERFORMANCE",
+              "CONFIG_CPU_FREQ_GOV_POWERSAVE",
+              "CONFIG_ZRAM",
+              "CONFIG_ZSMALLOC",
+              "CONFIG_LZ4_COMPRESS",
+              "CONFIG_LZ4_DECOMPRESS",
+          )
+          performance = [
+              "Final full-build configuration (not the earlier defconfig/preflight snapshot):",
+              *[f"{key}={final.get(key, 'n/<missing>')}" for key in performance_keys],
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE is retained.",
+              "PASS: scheduler, HZ, cpufreq and compression settings are stock-derived.",
+          ]
+          Path("evidence/performance-config-audit.txt").write_text("\n".join(performance) + "\n")
+          print("\n".join(performance))
+          PY
           {
             echo 'Build type: compile-only; no boot image or flashable package created.'
             echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
