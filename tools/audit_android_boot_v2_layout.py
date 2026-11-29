@@ -56,6 +56,7 @@ def main() -> int:
     ramdisk_size = u32(stock, 16)
     second_size = u32(stock, 24)
     recovery_size = u32(stock, 1632)
+    recovery_offset_field = struct.unpack_from("<Q", stock, 1636)[0]
     stock_dtb_size = u32(stock, 1648)
     header_size = u32(stock, 1644)
 
@@ -70,6 +71,9 @@ def main() -> int:
     footer_off = stock.rfind(b"AVBf")
     if footer_off < 0:
         footer_off = None
+    embedded_vbmeta_off = stock.find(b"AVB0", stock_payload_end)
+    if embedded_vbmeta_off < 0 or (footer_off is not None and embedded_vbmeta_off >= footer_off):
+        embedded_vbmeta_off = None
 
     new_kernel_off = page
     new_ramdisk_off = align(new_kernel_off + len(kernel), page)
@@ -77,7 +81,8 @@ def main() -> int:
     new_recovery_off = align(new_second_off + second_size, page)
     new_dtb_off = align(new_recovery_off + recovery_size, page)
     new_payload_end = new_dtb_off + len(dtb)
-    payload_limit = footer_off if footer_off is not None else len(stock)
+    protected_metadata_offsets = [x for x in (embedded_vbmeta_off, footer_off) if x is not None]
+    payload_limit = min(protected_metadata_offsets) if protected_metadata_offsets else len(stock)
 
     # Hash the original ramdisk bytes without changing or extracting them.
     ramdisk = stock[stock_ramdisk_off:stock_ramdisk_off + ramdisk_size]
@@ -89,6 +94,7 @@ def main() -> int:
         "header_version_v2": version == 2,
         "header_size_plausible": 1648 <= header_size <= page,
         "stock_components_within_image": stock_payload_end <= len(stock),
+        "stock_recovery_offset_consistent": recovery_size == 0 or recovery_offset_field == recovery_off,
         "replacement_payload_fits_before_avb_footer": new_payload_end <= payload_limit,
         "ramdisk_available_unchanged_in_source": len(ramdisk) == ramdisk_size,
         "replacement_kernel_nonempty": len(kernel) > 0,
@@ -103,8 +109,10 @@ def main() -> int:
             "kernel": {"offset": stock_kernel_off, "size": stock_kernel_size},
             "ramdisk": {"offset": stock_ramdisk_off, "size": ramdisk_size, "sha256": sha256(ramdisk)},
             "second_size": second_size, "recovery_dtbo_size": recovery_size,
+            "recovery_dtbo_offset_field": recovery_offset_field,
             "dtb": {"offset": stock_dtb_off, "size": stock_dtb_size},
             "payload_end": stock_payload_end,
+            "embedded_vbmeta_offset": embedded_vbmeta_off,
             "avb_footer_offset": footer_off,
         },
         "replacement_layout": {
