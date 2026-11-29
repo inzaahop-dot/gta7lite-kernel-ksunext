@@ -102,6 +102,45 @@ jobs:
           grep -q 'mt8768t_gta7lite_eur_open_00.dtb' source/arch/arm64/boot/dts/mediatek/Makefile
           test -f source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
 
+      - name: Capture exact BEYE4 device-tree source inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/device-tree-source
+          files=(
+            source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
+            source/arch/arm64/boot/dts/mediatek/ot8.dts
+            source/arch/arm64/boot/dts/mediatek/ot8/cust.dtsi
+            source/arch/arm64/boot/dts/mediatek/mt6765.dts
+          )
+          for file in "${files[@]}"; do
+            test -s "$file"
+            cp --parents "$file" evidence/device-tree-source/
+          done
+          sha256sum "${files[@]}" > evidence/device-tree-source/SHA256SUMS
+          grep -RniE 'EUR OPEN|SKZ|gta7lite|compatible|model|touch|battery|thermal' \
+            evidence/device-tree-source > evidence/device-tree-source/board-identity-audit.txt || true
+
+      - name: Validate read-only boot layout audit tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/audit_android_boot_v2_layout.py
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+          tree = ast.parse(Path("tools/audit_android_boot_v2_layout.py").read_text())
+          byte_constants = {
+              node.value for node in ast.walk(tree)
+              if isinstance(node, ast.Constant) and isinstance(node.value, bytes)
+          }
+          required = {b"\\x1f\\x8b", b"\\xd0\\x0d\\xfe\\xed"}
+          missing = required - byte_constants
+          if missing:
+              raise SystemExit(f"boot-layout audit magic constants missing: {missing!r}")
+          print("Boot-layout audit syntax and gzip/FDT magic constants: OK")
+          PY
+
       - name: Record Samsung OSRC archive provenance
         if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build'
         shell: bash
