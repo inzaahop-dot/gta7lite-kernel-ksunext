@@ -24,6 +24,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Restore apt package archive cache
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: apt-archives-v1-ubuntu-24.04-kernel-build-deps
+          restore-keys: |
+            apt-archives-v1-ubuntu-24.04-
+
       - name: Install kernel build dependencies
         shell: bash
         run: |
