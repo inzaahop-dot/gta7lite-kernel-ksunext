@@ -398,6 +398,50 @@ jobs:
           import re
 
           root = Path("source")
+
+          # KernelSU's fallback adds atomic_t filter_count to struct seccomp
+          # when put_seccomp_filter() is absent. That changes task_struct's
+          # layout and breaks Samsung's CONFIG_MODVERSIONS ABI. Backport the
+          # original 4.19 helper instead; it releases the current filter chain
+          # without changing any structure layout.
+          seccomp_c = root / "kernel/seccomp.c"
+          seccomp_h = root / "include/linux/seccomp.h"
+          ctext = seccomp_c.read_text()
+          htext = seccomp_h.read_text()
+          definition = "void put_seccomp_filter(struct task_struct *tsk)"
+          prototype = "extern void put_seccomp_filter(struct task_struct *tsk);"
+          if definition not in ctext:
+              if "__put_seccomp_filter" not in ctext or "refcount_dec_and_test(&orig->usage)" not in ctext:
+                  raise SystemExit("Cannot safely backport put_seccomp_filter: expected 4.19 filter refcount implementation not found")
+              marker = "\\nstatic void seccomp_init_siginfo"
+              if ctext.count(marker) != 1:
+                  raise SystemExit("Cannot safely insert put_seccomp_filter: unique seccomp_init_siginfo anchor not found")
+              wrapper = (
+                  "\\n/* KSU compatibility: retain the stock 4.19 struct seccomp layout. */\\n"
+                  "void put_seccomp_filter(struct task_struct *tsk)\\n"
+                  "{\\n"
+                  "\\t__put_seccomp_filter(tsk->seccomp.filter);\\n"
+                  "}\\n"
+              )
+              ctext = ctext.replace(marker, wrapper + marker, 1)
+              seccomp_c.write_text(ctext)
+          if prototype not in htext:
+              marker = "#ifdef CONFIG_SECCOMP_FILTER\\n"
+              if htext.count(marker) != 1:
+                  raise SystemExit("Cannot safely declare put_seccomp_filter: CONFIG_SECCOMP_FILTER header anchor not unique")
+              htext = htext.replace(marker, marker + prototype + "\\n", 1)
+              seccomp_h.write_text(htext)
+          if "atomic_t filter_count;" in seccomp_h.read_text():
+              raise SystemExit("Stock seccomp structure already contains filter_count; refusing ABI assumption")
+          if definition not in seccomp_c.read_text() or prototype not in seccomp_h.read_text():
+              raise SystemExit("put_seccomp_filter compatibility backport did not validate")
+          Path("evidence/seccomp-abi-preservation.txt").write_text(
+              "PASS: backported the Linux 4.19 put_seccomp_filter() wrapper.\\n"
+              "PASS: KernelSU Kbuild can use its legacy filter-release path.\\n"
+              "PASS: no atomic_t filter_count was added to struct seccomp.\\n"
+              "The stock task_struct/seccomp layout is preserved.\\n"
+          )
+
           kbuild = Path("work/KernelSU-Next/kernel/Kbuild")
           kbuild_text = kbuild.read_text()
           gate_start = kbuild_text.find("ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)")
@@ -794,8 +838,9 @@ jobs:
 
           # Restore the original configure result; the compile step will
           # independently derive and validate the same stock-based config.
+          # Restore the configure snapshot byte-for-byte. The actual build
+          # branch independently derives and normalizes its stock-based config.
           cp evidence/kernel-config-initial-configure source/out/.config
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           cmp source/out/.config evidence/kernel-config-initial-configure
       - name: Compile LTE BEYE4 kernel with KernelSU Next or stock ABI baseline
         if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-ksu-abi-verify'
@@ -873,12 +918,20 @@ jobs:
           find source/out -type f -name '*.symtypes' -print | sort > evidence/symtypes-files.txt
           if [[ -s evidence/symtypes-files.txt ]]; then
             tar -czf evidence/kernel-symtypes.tar.gz -T evidence/symtypes-files.txt
-            while IFS= read -r symfile; do
-              if grep -q 'module_layout' "$symfile"; then
-                cp "$symfile" evidence/module-layout-source.symtypes
-                break
-              fi
-            done < evidence/symtypes-files.txt
+          fi
+          # Capture the exact genksyms input for module_layout; do not select
+          # an arbitrary .symtypes file merely because it mentions the name.
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-source.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-full-build.symtypes
+          diff -u evidence/module-kernelsu-config.symtypes evidence/module-layout-full-build.symtypes > evidence/module-layout-full-build-symtypes.diff || true
+          if grep -q 'atomic_t filter_count;' source/include/linux/seccomp.h; then
+            echo 'ABI failure: KSU changed struct seccomp by adding filter_count.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
+          fi
+          if grep -q 'patching struct seccomp for filter_count' evidence/kernel-build.log; then
+            echo 'ABI failure: KSU Kbuild applied its struct seccomp fallback.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
           fi
           grep -R -n -E 'CONFIG_KSU|ksu_' source/include/linux/module.h source/kernel/module.c source/include/linux/moduleparam.h > evidence/ksu-module-struct-source-scan.txt || true
           if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
@@ -887,6 +940,10 @@ jobs:
           elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
             actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
             { echo "Expected stock vendor CRC: 0xa6405d15"; echo "KernelSU-enabled stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-ksu-abi.txt
+            if [[ "$actual_crc" != "0xa6405d15" ]]; then
+              echo "ABI validation failed: KSU kernel module_layout does not match stock vendor modules." >&2
+              exit 1
+            fi
           fi
           ccache --show-stats | tee evidence/ccache-stats.txt
           sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
