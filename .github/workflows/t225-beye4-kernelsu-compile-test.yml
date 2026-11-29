@@ -740,7 +740,12 @@ jobs:
             # enable newly sourced KSU options. Explicitly preserve the stock-off state.
             printf '\n# CONFIG_KSU is not set\n# CONFIG_KSU_MANUAL_HOOK is not set\n' >> source/out/.config
             make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-            grep -q '^CONFIG_MODVERSIONS=y
+            grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+            grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+            grep -q '^# CONFIG_KSU is not set$' source/out/.config
+            grep -q '^# CONFIG_KSU_MANUAL_HOOK is not set$' source/out/.config
+            if grep -q '^CONFIG_KSU=\\|^CONFIG_KSU_MANUAL_HOOK=' source/out/.config; then echo 'KernelSU unexpectedly enabled in stock baseline' >&2; exit 1; fi
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
             cp source/out/.config evidence/kernel-config-stock-baseline
             diff -u T225-stock-config.txt source/out/.config > evidence/stock-config-after-olddefconfig.diff || true
           fi
