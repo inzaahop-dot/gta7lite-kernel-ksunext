@@ -116,6 +116,34 @@ jobs:
             grep -R -n -- '-z norelro' source/arch/arm64 source/Makefile source/scripts 2>/dev/null | head -40 || true
           } > evidence/linker-pmic-source-audit.txt
 
+      - name: Audit ARM64 runtime read-only mapping and linker flags
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/arm64-memory-audit
+          {
+            echo '--- ARM64 linker script'
+            sed -n '1,260p' source/arch/arm64/kernel/vmlinux.lds.S
+            echo '--- Generic linker script definitions'
+            grep -n -A24 -B12 -E 'PHDRS|rodata|text PT_LOAD|data PT_LOAD|FLAGS\(' source/include/asm-generic/vmlinux.lds.h || true
+            echo '--- ARM64 MMU read-only transition references'
+            grep -n -A18 -B18 -E 'mark_rodata_ro|rodata_enabled|set_memory_ro|rodata=|CONFIG_STRICT_KERNEL_RWX|rodata_full' source/arch/arm64/mm/mmu.c source/arch/arm64/mm/*.c source/arch/arm64/kernel/*.c 2>/dev/null || true
+            echo '--- ARM64 page-table protection definitions'
+            grep -n -A12 -B12 -E 'PAGE_KERNEL_RO|PAGE_KERNEL|PTE_RDONLY|PROT_SECT|PROT_RO' source/arch/arm64/include/asm/pgtable-prot.h source/arch/arm64/include/asm/pgtable.h || true
+            echo '--- Generic runtime permission changes'
+            grep -R -n -A10 -B10 -E 'mark_rodata_ro|mark_rodata_ro\(|set_memory_ro|set_memory_rw|rodata_enabled' source/kernel source/mm source/arch/arm64 --exclude-dir=out --exclude-dir=.git 2>/dev/null | head -600 || true
+            echo '--- Exact linker flag origins'
+            grep -R -n -- '-z norelro' source --exclude-dir=out --exclude-dir=.git 2>/dev/null | head -100 || true
+            echo '--- Strict kernel RWX configuration and implementation'
+            grep -R -n -A8 -B8 -E 'STRICT_KERNEL_RWX|DEBUG_RODATA|ARCH_HAS_STRICT_KERNEL_RWX' source/arch/arm64 source/mm source/kernel source/init --exclude-dir=out 2>/dev/null | head -500 || true
+          } > evidence/arm64-memory-audit/source-audit.txt
+          cp source/arch/arm64/kernel/vmlinux.lds.S evidence/arm64-memory-audit/
+          cp source/arch/arm64/mm/mmu.c evidence/arm64-memory-audit/
+          cp source/arch/arm64/include/asm/pgtable-prot.h evidence/arm64-memory-audit/
+          cp source/include/asm-generic/vmlinux.lds.h evidence/arm64-memory-audit/
+          sha256sum evidence/arm64-memory-audit/* > evidence/arm64-memory-audit/SHA256SUMS
+          test -s evidence/arm64-memory-audit/source-audit.txt
+
       - name: Download pinned AOSP Clang r383902
         shell: bash
         run: |
