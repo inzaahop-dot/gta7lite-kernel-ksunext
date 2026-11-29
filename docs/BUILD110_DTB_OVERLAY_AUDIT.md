@@ -43,6 +43,8 @@ The stock `boot.img` and `dtbo.img` supplied for this BEYE4 target were independ
 - Build #122 `mt8768t_gta7lite_eur_open_00.dtb` is byte-for-byte identical to that sole stock DTBO entry.
 - Stock boot base-DTB payload is separate: 407,377 bytes at offset 17,326,080, with SHA-256 `3088df2ca4cd90a15bf5ab7e51dc70f80567411e7b1ca75c9970a64a9c456504`; its FDT magic starts 64 bytes into the payload.
 
+Build #122 size check against the same stock boot image: `Image.gz` is 15,886,143 bytes. Preserving the stock 1,480,439-byte ramdisk and 407,377-byte base DTB places the replacement payload end at 17,776,465. The AVB footer points to embedded vbmeta at offset 17,735,680, so the payload still exceeds the protected payload boundary by **40,785 bytes**. The kernel is smaller than Build #110, but not small enough to fit.
+
 **Conclusion:** the `EUR OPEN 00` overlay is not an unrelated EU overlay accidentally introduced by this build. It is the exact sole overlay already present in the supplied SKZ/BEYE4 stock `dtbo.img`. The earlier concern about the filename indicating the wrong CSC is resolved. However, the overlay must remain in the DTBO role; it must not replace the stock base DTB in `boot.img`. This confirms source-artifact identity, not successful boot or AVB acceptance.
 
 ## Required correction
