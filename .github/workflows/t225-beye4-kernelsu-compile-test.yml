@@ -56,6 +56,36 @@ jobs:
           echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
           echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
           sha256sum work/*.zip > evidence/source-archive-sha256.txt
+
+      - name: Record Samsung OSRC archive provenance
+        if: github.ref == 'refs/heads/work/t225-module-abi-audit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if curl --fail --location --retry 2 'https://archive.org/metadata/samsung-opensource-13155' -o evidence/samsung-osrc-metadata.json; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("evidence/samsung-osrc-metadata.json").read_text())
+          meta = data.get("metadata", {})
+          lines = [
+              f"identifier: {meta.get('identifier', '')}",
+              f"title: {meta.get('title', '')}",
+              f"date: {meta.get('date', '')}",
+              f"mediatype: {meta.get('mediatype', '')}",
+              "",
+              "relevant files:"
+          ]
+          for item in data.get("files", []):
+              name = item.get("name", "")
+              if "SM-T220_14_Opensource.zip" in name or "SM-T225_T225N_T227_14_Opensource_dts.zip" in name:
+                  lines.append(f"{name} | size={item.get('size', '')} | sha1={item.get('sha1', '')}")
+          Path("evidence/samsung-osrc-provenance.txt").write_text("\\n".join(lines) + "\\n")
+          print("\\n".join(lines))
+          PY
+          else
+            echo "Archive.org metadata endpoint unavailable; archive SHA-256 pins remain recorded." | tee evidence/samsung-osrc-provenance.txt
+          fi
           mkdir -p work/t220-outer work/delta-outer
           unzip -q work/t220.zip -d work/t220-outer
           unzip -q work/t225-delta.zip -d work/delta-outer
