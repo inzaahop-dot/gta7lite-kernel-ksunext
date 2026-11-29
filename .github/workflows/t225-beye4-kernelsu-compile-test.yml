@@ -564,7 +564,10 @@ jobs:
           cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
           cp source/out/.config evidence/kernel-config
           cp source/out/System.map evidence/System.map
-          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb > evidence/build-output-sha256.txt
+          # Preserve the exact symbol CRC table for comparison with Samsung vendor modules.
+          test -s source/out/Module.symvers
+          cp source/out/Module.symvers evidence/Module.symvers
+          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
           {
             echo 'Build type: compile-only; no boot image or flashable package created.'
             echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
