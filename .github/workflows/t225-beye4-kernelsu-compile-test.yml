@@ -293,8 +293,10 @@ jobs:
               r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b[^)]*\)\s*\{",
               "int error;",
               "ksu_handle_stat(&dfd, &filename, &flag);")
+          # ARM64 4.19 trees may name this syscall fstat rather than
+          # newfstat. Select the one actual syscall definition present.
           inject_after_regex("fs/stat.c",
-              r"(?m)^SYSCALL_DEFINE2\s*\(\s*newfstat\b[^)]*\)\s*\{",
+              r"(?m)^SYSCALL_DEFINE2\s*\(\s*(?:newfstat|fstat)\b[^)]*\)\s*\{",
               r"if\s*\(!error\)\s*error\s*=\s*cp_new_stat\s*\(\s*&stat\s*,\s*statbuf\s*\)\s*;",
               "ksu_handle_newfstat_ret(&fd, &statbuf);")
 
