@@ -110,24 +110,28 @@ jobs:
               Path("source/drivers/input/touchscreen/mediatek/hxchipset/Kconfig"),
               Path("source/drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig"),
           ]
-          repair_counts = {}
-          # Both vendor Himax Kconfig trees may contain diff '+' prefixes.
-          # Strip only a plus immediately before a real config/choice statement.
+          findings = []
+          # The pinned Samsung archives may already contain clean Kconfig files.
+          # Do not require a fixed number of repairs: validate the actual source.
           for p in targets:
               if not p.exists():
+                  findings.append(f"{p}: not present in this source archive")
                   continue
               original = p.read_text()
-              fixed, count = re.subn(r"(?m)^\+(?=(?:config|choice)\b)", "", original)
-              if re.search(r"(?m)^\+(?:config|choice)\b", fixed):
-                  raise SystemExit(f"Malformed Himax Kconfig prefixes remain in {p}")
-              p.write_text(fixed)
-              repair_counts[str(p)] = count
-          total = sum(repair_counts.values())
-          if total < 10:
-              raise SystemExit(f"Expected at least 10 malformed Himax Kconfig prefixes across target files; repaired {total}")
-          report = ["Himax Kconfig prefix repair:"]
-          report.extend(f"{path}: removed {count} leading '+' prefixes" for path, count in repair_counts.items())
-          report.append("Only malformed Kconfig statement prefixes were changed; no driver source or selected configuration values were edited.")
+              malformed = re.findall(r"(?m)^\+(?:config|choice)\b", original)
+              if malformed:
+                  fixed, count = re.subn(r"(?m)^\+(?=(?:config|choice)\b)", "", original)
+                  if re.search(r"(?m)^\+(?:config|choice)\b", fixed):
+                      raise SystemExit(f"Malformed Himax Kconfig prefixes remain in {p}")
+                  p.write_text(fixed)
+                  findings.append(f"{p}: repaired {count} malformed statement prefixes")
+              else:
+                  findings.append(f"{p}: clean; no malformed statement prefixes found")
+          if not any(p.exists() for p in targets):
+              raise SystemExit("Neither expected Himax Kconfig file exists in the extracted Samsung source")
+          report = ["Himax Kconfig validation:"]
+          report.extend(findings)
+          report.append("No arbitrary minimum repair count is enforced; source is accepted when the Kconfig statements are clean.")
           Path("evidence").mkdir(exist_ok=True)
           Path("evidence/himax-kconfig-repair.txt").write_text("\n".join(report) + "\n")
           print("\n".join(report))
