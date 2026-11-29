@@ -726,7 +726,7 @@ jobs:
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           test -s source/out/.config
       - name: Compile LTE BEYE4 kernel with KernelSU Next or stock ABI baseline
-        if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-ksu-stock-abi-build'
+        if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-ksu-abi-verify'
         shell: bash
         run: |
           set -euo pipefail
