@@ -69,7 +69,7 @@ jobs:
           changed = []
           for name, annotation in names.items():
               hits = []
-              for p in Path("source").rglob("*.[ch]"):
+              for p in Path("source/drivers/clk/mediatek").glob("clk-mt6765-*.c"):
                   try:
                       src = p.read_text(errors="strict")
                   except (UnicodeDecodeError, OSError):
