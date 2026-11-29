@@ -75,8 +75,8 @@ jobs:
                   except (UnicodeDecodeError, OSError):
                       continue
                   # Match only the declaration line. Horizontal whitespace is
-              # intentional: \s would cross newlines and match unrelated members.
-              pat = re.compile(
+                  # intentional: \s would cross newlines and match unrelated members.
+                  pat = re.compile(
                       r"(?m)^([ \t]*(?:static[ \t]+)?[^;\n]*?\b" + re.escape(name) +
                       r"[ \t]*\[[^\]\n]*\][ \t]*)" + annotation + r"(?=[ \t]*(?:=|;))"
                   )
