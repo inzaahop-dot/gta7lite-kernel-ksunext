@@ -413,33 +413,33 @@ jobs:
           if definition not in ctext:
               if "__put_seccomp_filter" not in ctext or "refcount_dec_and_test(&orig->usage)" not in ctext:
                   raise SystemExit("Cannot safely backport put_seccomp_filter: expected 4.19 filter refcount implementation not found")
-              marker = "\\nstatic void seccomp_init_siginfo"
+              marker = "\nstatic void seccomp_init_siginfo"
               if ctext.count(marker) != 1:
                   raise SystemExit("Cannot safely insert put_seccomp_filter: unique seccomp_init_siginfo anchor not found")
               wrapper = (
-                  "\\n/* KSU compatibility: retain the stock 4.19 struct seccomp layout. */\\n"
-                  "void put_seccomp_filter(struct task_struct *tsk)\\n"
-                  "{\\n"
-                  "\\t__put_seccomp_filter(tsk->seccomp.filter);\\n"
-                  "}\\n"
+                  "\n/* KSU compatibility: retain the stock 4.19 struct seccomp layout. */\n"
+                  "void put_seccomp_filter(struct task_struct *tsk)\n"
+                  "{\n"
+                  "\t__put_seccomp_filter(tsk->seccomp.filter);\n"
+                  "}\n"
               )
               ctext = ctext.replace(marker, wrapper + marker, 1)
               seccomp_c.write_text(ctext)
           if prototype not in htext:
-              marker = "#ifdef CONFIG_SECCOMP_FILTER\\n"
+              marker = "#ifdef CONFIG_SECCOMP_FILTER\n"
               if htext.count(marker) != 1:
                   raise SystemExit("Cannot safely declare put_seccomp_filter: CONFIG_SECCOMP_FILTER header anchor not unique")
-              htext = htext.replace(marker, marker + prototype + "\\n", 1)
+              htext = htext.replace(marker, marker + prototype + "\n", 1)
               seccomp_h.write_text(htext)
           if "atomic_t filter_count;" in seccomp_h.read_text():
               raise SystemExit("Stock seccomp structure already contains filter_count; refusing ABI assumption")
           if definition not in seccomp_c.read_text() or prototype not in seccomp_h.read_text():
               raise SystemExit("put_seccomp_filter compatibility backport did not validate")
           Path("evidence/seccomp-abi-preservation.txt").write_text(
-              "PASS: backported the Linux 4.19 put_seccomp_filter() wrapper.\\n"
-              "PASS: KernelSU Kbuild can use its legacy filter-release path.\\n"
-              "PASS: no atomic_t filter_count was added to struct seccomp.\\n"
-              "The stock task_struct/seccomp layout is preserved.\\n"
+              "PASS: backported the Linux 4.19 put_seccomp_filter() wrapper.\n"
+              "PASS: KernelSU Kbuild can use its legacy filter-release path.\n"
+              "PASS: no atomic_t filter_count was added to struct seccomp.\n"
+              "The stock task_struct/seccomp layout is preserved.\n"
           )
 
           kbuild = Path("work/KernelSU-Next/kernel/Kbuild")
