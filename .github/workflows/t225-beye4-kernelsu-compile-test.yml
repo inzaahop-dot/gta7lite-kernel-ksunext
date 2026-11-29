@@ -68,8 +68,8 @@ jobs:
               if not p.exists():
                   continue
               original = p.read_text()
-              fixed, count = re.subn(r"(?m)^\\+(?=(?:config|choice)\\b)", "", original)
-              if re.search(r"(?m)^\\+(?:config|choice)\\b", fixed):
+              fixed, count = re.subn(r"(?m)^\+(?=(?:config|choice)\b)", "", original)
+              if re.search(r"(?m)^\+(?:config|choice)\b", fixed):
                   raise SystemExit(f"Malformed Himax Kconfig prefixes remain in {p}")
               p.write_text(fixed)
               repair_counts[str(p)] = count
@@ -80,8 +80,8 @@ jobs:
           report.extend(f"{path}: removed {count} leading '+' prefixes" for path, count in repair_counts.items())
           report.append("Only malformed Kconfig statement prefixes were changed; no driver source or selected configuration values were edited.")
           Path("evidence").mkdir(exist_ok=True)
-          Path("evidence/himax-kconfig-repair.txt").write_text("\\n".join(report) + "\\n")
-          print("\\n".join(report))
+          Path("evidence/himax-kconfig-repair.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
 
           main = Path("source/init/main.c").read_text()
           mmu = Path("source/arch/arm64/mm/mmu.c").read_text()
@@ -92,10 +92,10 @@ jobs:
           if "bool rodata_enabled __ro_after_init = true;" not in main:
               raise SystemExit("Strict RWX default rodata_enabled=true not found")
           Path("evidence/arm64-memory-audit/runtime-ro-check.txt").write_text(
-              "PASS: kernel_init() calls mark_readonly() after free_initmem().\\n"
-              "PASS: ARM64 mark_rodata_ro() remaps .rodata with PAGE_KERNEL_RO.\\n"
-              "PASS: rodata_enabled defaults to true under strict kernel RWX.\\n"
-              "The ELF RWX PT_LOAD warning remains a link-time warning; runtime permission transition is present in source.\\n"
+              "PASS: kernel_init() calls mark_readonly() after free_initmem().\n"
+              "PASS: ARM64 mark_rodata_ro() remaps .rodata with PAGE_KERNEL_RO.\n"
+              "PASS: rodata_enabled defaults to true under strict kernel RWX.\n"
+              "The ELF RWX PT_LOAD warning remains a link-time warning; runtime permission transition is present in source.\n"
           )
           print("Verified runtime read-only transition source path.")
           PY
@@ -356,12 +356,12 @@ jobs:
                       signature = text[fm.start():fm.end()].replace("\n", " ").strip()
                       candidates.append((fm, sm, body_start, line_no, signature))
               if len(candidates) != 1:
-                  details = "\\n".join(
+                  details = "\n".join(
                       f"{line_no}: {signature}" for _, _, _, line_no, signature in candidates
                   )
                   raise SystemExit(
                       f"Expected exactly one {path} function containing the target success statement; "
-                      f"found {len(candidates)} of {len(funcs)} regex matches. Candidates:\\n{details}"
+                      f"found {len(candidates)} of {len(funcs)} regex matches. Candidates:\n{details}"
                   )
               fm, sm, body_start, line_no, signature = candidates[0]
               insert_at = body_start + sm.end()
