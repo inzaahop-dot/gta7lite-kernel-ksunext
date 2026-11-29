@@ -738,7 +738,7 @@ jobs:
           PY
           test -s evidence/stock-vs-build-config-diff.txt
 
-      - name: Compare stock and KernelSU module_layout symbol types
+      - name: Compare stock and exact final KernelSU module_layout symbol types
         if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build'
         shell: bash
         run: |
@@ -748,32 +748,55 @@ jobs:
           CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
-          cp source/out/.config evidence/kernel-config-ksu
+
+          # Preserve the configured build config. The paired test must use the
+          # exact stock-derived KSU config used by the final build, not the
+          # earlier defconfig-derived config.
+          cp source/out/.config evidence/kernel-config-initial-configure
+          cp T225-stock-config.txt source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+          grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+          grep -q '^CONFIG_KSU=y$' source/out/.config
+          grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+          cp source/out/.config evidence/kernel-config-ksu-stock-derived
+
+          # Build the stock module.o and capture its genksyms input.
           rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
           cp T225-stock-config.txt source/out/.config
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          grep -q CONFIG_MODVERSIONS=y source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
           test -s source/out/kernel/module.symtypes
           cp source/out/kernel/module.symtypes evidence/module-stock-config.symtypes
-          cp evidence/kernel-config-ksu source/out/.config
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+
+          # Rebuild with the exact stock-derived KSU config used by the
+          # subsequent clean full build.
+          cp evidence/kernel-config-ksu-stock-derived source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-ksu-stock-derived
           rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
           test -s source/out/kernel/module.symtypes
           cp source/out/kernel/module.symtypes evidence/module-kernelsu-config.symtypes
           diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff || true
           {
             echo 'module_layout symbol-type comparison'
-            echo 'Both configurations compiled kernel/module.o with KBUILD_SYMTYPES=1.'
+            echo 'Stock config and exact final stock-derived KSU config compiled kernel/module.o with KBUILD_SYMTYPES=1.'
             sha256sum evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes
             wc -c evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes evidence/module-symtypes.diff
+            echo 'The full build below starts from a newly recreated O= directory.'
           } > evidence/module-layout-symtypes-audit.txt
           cat evidence/module-layout-symtypes-audit.txt
-          cp evidence/kernel-config-ksu source/out/.config
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          test -s source/out/.config
+
+          # Restore the original configure result; the compile step will
+          # independently derive and validate the same stock-based config.
+          cp evidence/kernel-config-initial-configure source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-initial-configure
       - name: Compile LTE BEYE4 kernel with KernelSU Next or stock ABI baseline
         if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-ksu-abi-verify'
         shell: bash
