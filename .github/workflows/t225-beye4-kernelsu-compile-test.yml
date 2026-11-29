@@ -73,7 +73,7 @@ jobs:
           test -f source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
 
       - name: Record Samsung OSRC archive provenance
-        if: github.ref == 'refs/heads/work/t225-module-abi-audit'
+        if: github.ref == 'refs/heads/work/t225-ksu-abi-verify'
         shell: bash
         run: |
           set -euo pipefail
