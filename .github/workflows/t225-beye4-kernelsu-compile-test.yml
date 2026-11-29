@@ -71,7 +71,7 @@ jobs:
           lines = [
               f"identifier: {meta.get('identifier', '')}",
               f"title: {meta.get('title', '')}",
-              f"date: {meta.get('date', '')}",
+              f"publicdate: {meta.get('publicdate', meta.get('date', ''))}",
               f"mediatype: {meta.get('mediatype', '')}",
               "",
               "relevant files:"
@@ -80,8 +80,8 @@ jobs:
               name = item.get("name", "")
               if "SM-T220_14_Opensource.zip" in name or "SM-T225_T225N_T227_14_Opensource_dts.zip" in name:
                   lines.append(f"{name} | size={item.get('size', '')} | sha1={item.get('sha1', '')}")
-          Path("evidence/samsung-osrc-provenance.txt").write_text("\\n".join(lines) + "\\n")
-          print("\\n".join(lines))
+          Path("evidence/samsung-osrc-provenance.txt").write_text("\n".join(lines) + "\n")
+          print("\n".join(lines))
           PY
           else
             echo "Archive.org metadata endpoint unavailable; archive SHA-256 pins remain recorded." | tee evidence/samsung-osrc-provenance.txt
