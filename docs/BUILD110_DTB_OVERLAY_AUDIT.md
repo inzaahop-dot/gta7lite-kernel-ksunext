@@ -18,13 +18,15 @@ Status: **HOLD — the Build #110 structural candidate places an overlay where t
 5. The prior Build #65 structural audit records this same overlay SHA-256 as the build DTBO overlay and states that it matches a stock DTBO entry. That report records stock `dtbo.img` SHA-256 `e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db`. This is useful prior evidence, but the stock DTBO bytes/table were not independently re-parsed in the current Build #110 audit.
 6. The Build #110 structural candidate's boot header reports a 37,357-byte DTB at offset 17,371,136, and those bytes hash exactly to the overlay above. Therefore this candidate places the overlay in the boot image's base-DTB slot instead of preserving the 407,377-byte stock base DTB.
 7. The ramdisk in the candidate does match the stock ramdisk byte-for-byte (1,480,439 bytes; SHA-256 `13cc409d423b1f3033437d5a4d3e2776ed684f895c199a1efb9d0bfbbf029529`). That positive check does not remedy the incorrect DTB placement.
-8. A layout-only calculation showed that the kernel plus overlay-sized payload fits before embedded AVB metadata. Geometric fit does **not** make an overlay a valid replacement for the base DTB.
+8. Correcting the DTB placement does not make the current kernel fit in the original protected payload area: with the Build #110 kernel, unchanged stock ramdisk, and original 407,377-byte base DTB, the calculated payload end is 17,778,513, while embedded AVB metadata begins at 17,735,680. This exceeds that boundary by 42,833 bytes. This is a layout constraint, not an AVB workaround recommendation.
+9. The earlier 327,187-byte free-space figure applied only when the 37,357-byte overlay was incorrectly treated as the base DTB. It must not be used as evidence that a correctly composed boot image fits.
 
 ## Required correction
 
 - Do not use the Build #110 structural candidate for device testing.
 - Preserve the original BEYE4 base DTB in any future boot-image analysis.
 - Treat the Build #110 DTB-named output as a DT overlay candidate associated with the stock DTBO path, not as the boot image's base DTB.
+- The current Build #110 kernel payload needs a separately validated size/layout solution before even a non-flashable boot-image assembly can be considered.
 - Before any future DTBO packaging decision, independently compare the exact overlay against the stock BEYE4 DTBO table and verify its entry metadata/compatibility.
 - Keep the boot-image/AVB release gate closed. This audit does not validate AVB, Samsung bootloader acceptance, or runtime boot.
 
