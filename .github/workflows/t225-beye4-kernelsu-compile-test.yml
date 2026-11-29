@@ -322,15 +322,41 @@ jobs:
           sha256sum evidence/arm64-memory-audit/* > evidence/arm64-memory-audit/SHA256SUMS
           test -s evidence/arm64-memory-audit/source-audit.txt
 
-      - name: Download pinned AOSP Clang r383902
+      - name: Restore pinned AOSP Clang r383902 archive cache
+        uses: actions/cache@v4
+        with:
+          path: work/clang-r383902.tar.gz
+          key: aosp-clang-r383902-0e9e7035bf8ad42437c6156e5950eab13655b26c-v1
+
+      - name: Download or validate pinned AOSP Clang r383902
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 --retry-all-errors \
-            'https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz' \
-            -o work/clang-r383902.tar.gz
-          sha256sum work/clang-r383902.tar.gz > evidence/clang-archive-sha256.txt
-          tar -xzf work/clang-r383902.tar.gz -C toolchain --no-same-owner --no-same-permissions
+          url='https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz'
+          archive='work/clang-r383902.tar.gz'
+          if [ ! -s "$archive" ] || ! gzip -t "$archive" 2>/dev/null; then
+            rm -f "$archive"
+            downloaded=0
+            for attempt in 1 2 3 4 5; do
+              tmp="$archive.part"
+              rm -f "$tmp"
+              echo "Clang archive download attempt $attempt/5"
+              if curl --fail --location --retry 3 --retry-all-errors --retry-delay 2 \
+                --connect-timeout 30 --max-time 900 "$url" -o "$tmp" && gzip -t "$tmp"; then
+                mv "$tmp" "$archive"
+                downloaded=1
+                break
+              fi
+              rm -f "$tmp"
+              sleep 3
+            done
+            test "$downloaded" -eq 1 || { echo "Pinned Clang archive remained incomplete after five attempts"; exit 1; }
+          else
+            echo "Using complete pinned Clang archive from GitHub Actions cache"
+          fi
+          gzip -t "$archive"
+          sha256sum "$archive" > evidence/clang-archive-sha256.txt
+          tar -xzf "$archive" -C toolchain --no-same-owner --no-same-permissions
           test -x toolchain/bin/clang
           test -x toolchain/bin/clang++
           test -x toolchain/bin/ld.lld
