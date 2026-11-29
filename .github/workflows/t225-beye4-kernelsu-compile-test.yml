@@ -74,19 +74,21 @@ jobs:
                       src = p.read_text(errors="strict")
                   except (UnicodeDecodeError, OSError):
                       continue
-                  pat = re.compile(
-                      r"(?m)^([ \t]*(?:static\s+)?[^;\n]*?\b" + re.escape(name) +
-                      r"\s*\[[^\]\n]*\]\s*)" + annotation + r"(?=\s*(?:=|;))"
+                  # Match only the declaration line. Horizontal whitespace is
+              # intentional: \s would cross newlines and match unrelated members.
+              pat = re.compile(
+                      r"(?m)^([ \t]*(?:static[ \t]+)?[^;\n]*?\b" + re.escape(name) +
+                      r"[ \t]*\[[^\]\n]*\][ \t]*)" + annotation + r"(?=[ \t]*(?:=|;))"
                   )
                   for m in pat.finditer(src):
                       hits.append((p, src, m))
               if len(hits) != 1:
                   detail = []
                   for p, src, m in hits:
-                      line_no = src.count("\\n", 0, m.start()) + 1
+                      line_no = src.count("\n", 0, m.start()) + 1
                       line = src.splitlines()[line_no - 1].strip()
                       detail.append(f"{p}:{line_no}: {line}")
-                  report = f"Expected exactly one {annotation} declaration for {name}; found {len(hits)}\\n" + "\\n".join(detail) + "\\n"
+                  report = f"Expected exactly one {annotation} declaration for {name}; found {len(hits)}\n" + "\n".join(detail) + "\n"
                   Path("evidence/clock-table-lifetime-candidates.txt").write_text(report)
                   print(report)
                   raise SystemExit(1)
@@ -264,8 +266,10 @@ jobs:
           add_decl_before("fs/open.c", r"(?m)^(?:static\s+)?(?:long|int)\s+do_faccessat\s*\(",
               "extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,\n"
               "        int *mode, int *flags);")
+          # Linux 4.19 exposes faccessat as a SYSCALL_DEFINE3 body;
+          # there is no standalone do_faccessat() helper in this source tree.
           inject_after_decl("fs/open.c",
-              r"(?:static\s+)?(?:long|int)\s+do_faccessat\s*\([^)]*\)\s*\{",
+              r"(?m)^SYSCALL_DEFINE3\s*\(\s*faccessat\b[^)]*\)\s*\{",
               "unsigned int lookup_flags = LOOKUP_FOLLOW;",
               "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);")
 
