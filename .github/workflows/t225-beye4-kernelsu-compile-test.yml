@@ -49,19 +49,35 @@ jobs:
             dpkg-query -W -f='${Status}' "$package" | grep -q 'install ok installed'
           done
 
+      - name: Restore pinned Samsung OSRC archives
+        uses: actions/cache@v4
+        with:
+          path: work/osrc
+          key: samsung-osrc-v1-t220-5bed82eb-t225-beye4-a4597bf6
+
       - name: Download and verify Samsung OSRC source archives
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p work source evidence toolchain
-          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
-          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
-          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
-          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
-          sha256sum work/*.zip > evidence/source-archive-sha256.txt
-          # Extract the pinned Samsung base and T225 BEYE4 delta for every run.
-          # Previously these commands were inside a provenance-only conditional step,
-          # leaving the normal compile branch with an empty source/ directory.
+          mkdir -p work/osrc work source evidence toolchain
+          if [ ! -s work/osrc/t220.zip ]; then
+            echo "Samsung T220 base archive cache miss; downloading pinned archive."
+            curl --fail --location --retry 3 --retry-all-errors 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/osrc/t220.zip
+          else
+            echo "Samsung T220 base archive restored from Actions cache."
+          fi
+          if [ ! -s work/osrc/t225-delta.zip ]; then
+            echo "Samsung T225 BEYE4 delta cache miss; downloading pinned archive."
+            curl --fail --location --retry 3 --retry-all-errors 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/osrc/t225-delta.zip
+          else
+            echo "Samsung T225 BEYE4 delta restored from Actions cache."
+          fi
+          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/osrc/t220.zip' | sha256sum --check
+          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/osrc/t225-delta.zip' | sha256sum --check
+          cp work/osrc/t220.zip work/t220.zip
+          cp work/osrc/t225-delta.zip work/t225-delta.zip
+          sha256sum work/t220.zip work/t225-delta.zip > evidence/source-archive-sha256.txt
+          # Extract pinned archives into a fresh source tree on each run.
           mkdir -p work/t220-outer work/delta-outer
           unzip -q work/t220.zip -d work/t220-outer
           unzip -q work/t225-delta.zip -d work/delta-outer
