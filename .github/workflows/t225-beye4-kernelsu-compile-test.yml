@@ -976,15 +976,35 @@ jobs:
           fi
           ccache --show-stats | tee evidence/ccache-stats.txt
           sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
-          # Replace earlier defconfig/preflight snapshots with audits of the exact
-          # .config used by the completed full build.
+          # Replace earlier defconfig/preflight snapshots with checks of the exact
+          # stock-derived KSU config and the final full-build configuration.
           python3 - <<'PY'
           from pathlib import Path
+          import hashlib
           import re
 
-          def read_config(path):
+          reference_path = Path("evidence/kernel-config-ksu-stock-derived")
+          final_path = Path("source/out/.config")
+          if not reference_path.is_file() or not final_path.is_file():
+              raise SystemExit("Missing stock-derived config snapshot or final full-build .config.")
+          reference = reference_path.read_bytes()
+          final_bytes = final_path.read_bytes()
+          if reference != final_bytes:
+              import difflib
+              ref_lines = reference.decode(errors="replace").splitlines()
+              final_lines = final_bytes.decode(errors="replace").splitlines()
+              diff = "\n".join(difflib.unified_diff(
+                  ref_lines, final_lines,
+                  fromfile="stock-derived-KSU-config",
+                  tofile="final-full-build-config",
+                  lineterm=""
+              ))
+              Path("evidence/final-config-mismatch.diff").write_text(diff + "\n")
+              raise SystemExit("Final full-build .config differs from the exact stock-derived KSU config snapshot.")
+
+          def read_config(data):
               values = {}
-              for raw in Path(path).read_text(errors="replace").splitlines():
+              for raw in data.decode(errors="replace").splitlines():
                   match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
                   if match:
                       values[match.group(1)] = match.group(2)
@@ -994,39 +1014,7 @@ jobs:
                       values[match.group(1)] = "n"
               return values
 
-          stock = read_config("T225-stock-config.txt")
-          final = read_config("source/out/.config")
-          diffs = [(key, stock.get(key, "<missing>"), final.get(key, "<missing>"))
-                   for key in sorted(set(stock) | set(final))
-                   if stock.get(key) != final.get(key)]
-          expected_ksu = {
-              "CONFIG_KSU",
-              "CONFIG_KSU_ALLOWLIST_WORKAROUND",
-              "CONFIG_KSU_DEBUG",
-              "CONFIG_KSU_DISABLE_MANAGER",
-              "CONFIG_KSU_DISABLE_POLICY",
-              "CONFIG_KSU_MANUAL_HOOK",
-          }
-          unexpected = [item for item in diffs if item[0] not in expected_ksu]
-          report = [
-              "Stock /proc/config.gz vs FINAL KernelSU-enabled full-build .config",
-              f"Stock unique options: {len(stock)}",
-              f"Final build unique options: {len(final)}",
-              f"Different/missing options: {len(diffs)}",
-              "",
-              "FULL CONFIG DIFFERENCES:",
-          ]
-          report.extend(f"{key}: stock={old} | final={new}" for key, old, new in diffs)
-          report.extend([
-              "",
-              "Expected KernelSU-only differences: " + ("PASS" if not unexpected else "FAIL"),
-              "Unexpected non-KSU differences: " + str(len(unexpected)),
-          ])
-          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
-          print("\n".join(report))
-          if unexpected:
-              raise SystemExit("Final config differs from the live stock config outside the approved KernelSU options.")
-
+          final = read_config(final_bytes)
           required = {
               "CONFIG_MODVERSIONS": "y",
               "CONFIG_LD_IS_LLD": "y",
@@ -1040,6 +1028,18 @@ jobs:
               failures.append("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE must not override stock size optimization.")
           if failures:
               raise SystemExit("\n".join(failures))
+
+          report = [
+              "Final full-build .config vs exact stock-derived KernelSU config snapshot",
+              "PASS: byte-for-byte identical.",
+              f"Reference SHA-256: {hashlib.sha256(reference).hexdigest()}",
+              f"Final SHA-256: {hashlib.sha256(final_bytes).hexdigest()}",
+              "PASS: CONFIG_MODVERSIONS=y; CONFIG_LD_IS_LLD=y.",
+              "PASS: CONFIG_KSU=y; CONFIG_KSU_MANUAL_HOOK=y.",
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE=y retained.",
+          ]
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
 
           performance_keys = (
               "CONFIG_CC_OPTIMIZE_FOR_SIZE",
