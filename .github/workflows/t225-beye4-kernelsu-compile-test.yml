@@ -213,17 +213,27 @@ jobs:
               if code in text:
                   return
               funcs = list(re.finditer(function_pattern, text, re.S))
-              if len(funcs) != 1:
-                  raise SystemExit(f"Expected one target function in {path}, got {len(funcs)}")
-              fm = funcs[0]
-              body_start = fm.end()
-              body_end = text.find("\n}", body_start)
-              if body_end < 0:
-                  raise SystemExit(f"Could not find function end in {path}")
-              body = text[body_start:body_end]
-              sm = re.search(statement_pattern, body, re.S)
-              if not sm:
-                  raise SystemExit(f"Expected statement not found in {path}: {statement_pattern}")
+              candidates = []
+              for fm in funcs:
+                  body_start = fm.end()
+                  body_end = text.find("\n}", body_start)
+                  if body_end < 0:
+                      continue
+                  body = text[body_start:body_end]
+                  sm = re.search(statement_pattern, body, re.S)
+                  if sm:
+                      line_no = text.count("\n", 0, fm.start()) + 1
+                      signature = text[fm.start():fm.end()].replace("\n", " ").strip()
+                      candidates.append((fm, sm, body_start, line_no, signature))
+              if len(candidates) != 1:
+                  details = "\\n".join(
+                      f"{line_no}: {signature}" for _, _, _, line_no, signature in candidates
+                  )
+                  raise SystemExit(
+                      f"Expected exactly one {path} function containing the target success statement; "
+                      f"found {len(candidates)} of {len(funcs)} regex matches. Candidates:\\n{details}"
+                  )
+              fm, sm, body_start, line_no, signature = candidates[0]
               insert_at = body_start + sm.end()
               insertion = "\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\t" + code + "\n#endif\n"
               p.write_text(text[:insert_at] + insertion + text[insert_at:])
