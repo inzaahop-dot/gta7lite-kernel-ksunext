@@ -300,6 +300,7 @@ jobs:
           grep -E '^(CONFIG_KSU=y|CONFIG_KSU_MANUAL_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
           grep -q '^CONFIG_KSU=y$' source/out/.config
           grep -q '^CONFIG_KSU_MANUAL_HOOK=y
+          # Install target UAPI headers before compiling KernelSU Next's preinit runner.
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
             CLANG_TRIPLE=aarch64-linux-gnu- headers_install
@@ -344,13 +345,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
  source/out/.config
-          # Diagnostic-only build: print the exact source/target pairs behind modpost section-mismatch warnings.
+          # Diagnostic-only: ask modpost to print the exact section mismatch pairs.
           source/scripts/config --file source/out/.config -e DEBUG_SECTION_MISMATCH
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
-            olddefconfig 2>&1 | tee evidence/debug-section-config.log
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 olddefconfig 2>&1 | tee evidence/debug-section-config.log
           grep -q '^CONFIG_DEBUG_SECTION_MISMATCH=y
+          # Install target UAPI headers before compiling KernelSU Next's preinit runner.
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
             CLANG_TRIPLE=aarch64-linux-gnu- headers_install
