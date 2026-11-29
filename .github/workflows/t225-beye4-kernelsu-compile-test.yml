@@ -268,10 +268,19 @@ jobs:
               "        int *mode, int *flags);")
           # Linux 4.19 exposes faccessat as a SYSCALL_DEFINE3 body;
           # there is no standalone do_faccessat() helper in this source tree.
-          inject_after_decl("fs/open.c",
-              r"(?m)^SYSCALL_DEFINE3\s*\(\s*faccessat\b[^)]*\)\s*\{",
-              "unsigned int lookup_flags = LOOKUP_FOLLOW;",
-              "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);")
+          # The syscall wrapper owns dfd/filename/mode; inject at its opening brace.
+          p = root / "fs/open.c"
+          text = p.read_text()
+          faccessat_pattern = r"(?m)^SYSCALL_DEFINE3\s*\(\s*faccessat\b[^)]*\)\s*\{"
+          faccessat_matches = list(re.finditer(faccessat_pattern, text, re.S))
+          faccessat_call = "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);"
+          if len(faccessat_matches) != 1:
+              raise SystemExit(f"Expected one faccessat syscall definition, got {len(faccessat_matches)}")
+          if faccessat_call not in text:
+              fm = faccessat_matches[0]
+              insertion = "\n#ifdef CONFIG_KSU\n\t" + faccessat_call + "\n#endif\n"
+              text = text[:fm.end()] + insertion + text[fm.end():]
+              p.write_text(text)
 
           add_decl_before("fs/read_write.c", r"SYSCALL_DEFINE3\s*\(\s*read\b",
               "extern void ksu_handle_sys_read(unsigned int fd);")
