@@ -56,6 +56,19 @@ jobs:
           echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
           echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
           sha256sum work/*.zip > evidence/source-archive-sha256.txt
+          # Extract the pinned Samsung base and T225 BEYE4 delta for every run.
+          # Previously these commands were inside a provenance-only conditional step,
+          # leaving the normal compile branch with an empty source/ directory.
+          mkdir -p work/t220-outer work/delta-outer
+          unzip -q work/t220.zip -d work/t220-outer
+          unzip -q work/t225-delta.zip -d work/delta-outer
+          tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
+          tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
+          chmod -R u+rwX source
+          test -f source/arch/arm64/configs/gta7lite_defconfig
+          test -f source/arch/arm64/boot/dts/mediatek/Makefile
+          grep -q 'mt8768t_gta7lite_eur_open_00.dtb' source/arch/arm64/boot/dts/mediatek/Makefile
+          test -f source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
 
       - name: Record Samsung OSRC archive provenance
         if: github.ref == 'refs/heads/work/t225-module-abi-audit'
@@ -86,17 +99,7 @@ jobs:
           else
             echo "Archive.org metadata endpoint unavailable; archive SHA-256 pins remain recorded." | tee evidence/samsung-osrc-provenance.txt
           fi
-          mkdir -p work/t220-outer work/delta-outer
-          unzip -q work/t220.zip -d work/t220-outer
-          unzip -q work/t225-delta.zip -d work/delta-outer
-          tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
-          tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
-          chmod -R u+rwX source
-          test -f source/arch/arm64/configs/gta7lite_defconfig
-          test -f source/arch/arm64/boot/dts/mediatek/Makefile
           grep -nE 'gta7lite|mt8768t' source/arch/arm64/boot/dts/mediatek/Makefile | tee evidence/dtb-targets.txt
-          grep -q 'mt8768t_gta7lite_eur_open_00.dtb' source/arch/arm64/boot/dts/mediatek/Makefile
-          test -f source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
 
       - name: Repair malformed Himax touchscreen Kconfig and verify runtime RO protections
         shell: bash
