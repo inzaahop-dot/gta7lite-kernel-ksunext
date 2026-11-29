@@ -52,6 +52,19 @@ def main() -> int:
     if page < 512 or page & (page - 1):
         raise ValueError(f"invalid boot page size: {page}")
 
+    # A Linux Image.gz input must be gzip-compressed, and the boot DTB must
+    # be a complete base FDT rather than a DTBO overlay copied into its slot.
+    kernel_is_gzip = kernel.startswith(b"\\x1f\\x8b")
+    fdt_magic = b"\\xd0\\x0d\\xfe\\xed"
+    fdt_offset = 0 if dtb.startswith(fdt_magic) else (64 if dtb[64:68] == fdt_magic else None)
+    fdt_header_valid = False
+    fdt_total_size = None
+    if fdt_offset is not None and fdt_offset + 8 <= len(dtb):
+        fdt_total_size = struct.unpack_from(">I", dtb, fdt_offset + 4)[0]
+        fdt_header_valid = 40 <= fdt_total_size <= len(dtb) - fdt_offset
+    overlay_markers = (b"__overlay__", b"fragment@")
+    dtb_looks_like_overlay = any(marker in dtb for marker in overlay_markers)
+
     stock_kernel_size = u32(stock, 8)
     ramdisk_size = u32(stock, 16)
     second_size = u32(stock, 24)
@@ -98,7 +111,10 @@ def main() -> int:
         "replacement_payload_fits_before_avb_footer": new_payload_end <= payload_limit,
         "ramdisk_available_unchanged_in_source": len(ramdisk) == ramdisk_size,
         "replacement_kernel_nonempty": len(kernel) > 0,
+        "replacement_kernel_is_gzip": kernel_is_gzip,
         "replacement_dtb_nonempty": len(dtb) > 0,
+        "replacement_dtb_has_valid_fdt_header": fdt_header_valid,
+        "replacement_dtb_is_not_obvious_dtbo_overlay": not dtb_looks_like_overlay,
     }
     result = {
         "status": "STRUCTURE_ONLY_NOT_FLASHABLE" if all(checks.values()) else "REJECT_LAYOUT",
@@ -120,7 +136,9 @@ def main() -> int:
             "ramdisk": {"offset": new_ramdisk_off, "size": ramdisk_size, "sha256": sha256(ramdisk)},
             "second": {"offset": new_second_off, "size": second_size},
             "recovery_dtbo": {"offset": new_recovery_off, "size": recovery_size},
-            "dtb": {"offset": new_dtb_off, "size": len(dtb), "sha256": sha256(dtb)},
+            "dtb": {"offset": new_dtb_off, "size": len(dtb), "sha256": sha256(dtb),
+                    "fdt_offset": fdt_offset, "fdt_total_size": fdt_total_size,
+                    "looks_like_dtbo_overlay": dtb_looks_like_overlay},
             "payload_end": new_payload_end,
             "payload_limit": payload_limit,
             "remaining_bytes": payload_limit - new_payload_end,
