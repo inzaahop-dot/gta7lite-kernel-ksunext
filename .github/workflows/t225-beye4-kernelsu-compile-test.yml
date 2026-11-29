@@ -489,7 +489,8 @@ jobs:
           if call not in text:
               if text.count(target) != 1:
                   raise SystemExit(f"Expected one ksys_read return in fs/read_write.c, got {text.count(target)}")
-              text = text.replace(target, call + "\n\t" + target, 1)
+              guarded_call = "#ifdef CONFIG_KSU\n\t" + call + "\n#endif\n\t" + target
+              text = text.replace(target, guarded_call, 1)
               p.write_text(text)
 
           add_decl_before("fs/stat.c", r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b",
