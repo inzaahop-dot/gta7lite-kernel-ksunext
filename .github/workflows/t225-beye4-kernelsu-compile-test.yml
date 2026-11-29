@@ -490,7 +490,9 @@ jobs:
             CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           grep -Fx 'CONFIG_LOCALVERSION="-28847731-abT225XXSBEYE4"' source/out/.config
           grep -Fx '# CONFIG_LOCALVERSION_AUTO is not set' source/out/.config
-          grep -q '^CONFIG_MODULES=y
+          grep -q '^CONFIG_MODULES=y$' source/out/.config
+          grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y$' source/out/.config
           # Install target UAPI headers before compiling KernelSU Next's preinit runner.
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
