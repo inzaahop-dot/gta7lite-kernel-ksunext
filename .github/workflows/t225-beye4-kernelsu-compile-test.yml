@@ -57,23 +57,31 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          p = Path("source/drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig")
-          text = p.read_text()
-          # The vendor file accidentally contains diff '+' prefixes on Kconfig
-          # statements (e.g. '+config' and '+choice'), which Kconfig treats as
-          # invalid tokens. Remove only a leading plus before actual statements.
-          fixed, count = re.subn(r"(?m)^\+(?=(?:config|choice)\b)", "", text)
-          if count < 10:
-              raise SystemExit(f"Expected many malformed Kconfig prefixes; repaired only {count}")
-          p.write_text(fixed)
-          if re.search(r"(?m)^\+(?:config|choice)\b", fixed):
-              raise SystemExit("Malformed Himax Kconfig prefixes remain")
+          targets = [
+              Path("source/drivers/input/touchscreen/mediatek/hxchipset/Kconfig"),
+              Path("source/drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig"),
+          ]
+          repair_counts = {}
+          # Both vendor Himax Kconfig trees may contain diff '+' prefixes.
+          # Strip only a plus immediately before a real config/choice statement.
+          for p in targets:
+              if not p.exists():
+                  continue
+              original = p.read_text()
+              fixed, count = re.subn(r"(?m)^\\+(?=(?:config|choice)\\b)", "", original)
+              if re.search(r"(?m)^\\+(?:config|choice)\\b", fixed):
+                  raise SystemExit(f"Malformed Himax Kconfig prefixes remain in {p}")
+              p.write_text(fixed)
+              repair_counts[str(p)] = count
+          total = sum(repair_counts.values())
+          if total < 10:
+              raise SystemExit(f"Expected at least 10 malformed Himax Kconfig prefixes across target files; repaired {total}")
+          report = ["Himax Kconfig prefix repair:"]
+          report.extend(f"{path}: removed {count} leading '+' prefixes" for path, count in repair_counts.items())
+          report.append("Only malformed Kconfig statement prefixes were changed; no driver source or selected configuration values were edited.")
           Path("evidence").mkdir(exist_ok=True)
-          Path("evidence/himax-kconfig-repair.txt").write_text(
-              f"Removed {count} stray leading '+' prefixes from Himax Kconfig statements.\\n"
-              "No driver source or selected configuration values were changed by this patch.\\n"
-          )
-          print(f"Repaired {count} malformed Himax Kconfig statement prefixes.")
+          Path("evidence/himax-kconfig-repair.txt").write_text("\\n".join(report) + "\\n")
+          print("\\n".join(report))
 
           main = Path("source/init/main.c").read_text()
           mmu = Path("source/arch/arm64/mm/mmu.c").read_text()
