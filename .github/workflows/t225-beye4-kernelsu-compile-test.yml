@@ -172,8 +172,10 @@ jobs:
 
           # UAPI 5 includes EVENT_SERVICES and its one-shot start/skip result.
           dispatch = (root / "kernel/supercall/dispatch.c").read_text()
-          event = re.search(r"case EVENT_SERVICES\s*:\s*\{(.*?)\n\s*\}", dispatch, re.S)
-          if not event or "return 1;" not in event.group(1) or "services_started" not in event.group(1):
+          event_start = dispatch.find("case EVENT_SERVICES")
+          event_end = dispatch.find("default:", event_start)
+          event = dispatch[event_start:event_end] if event_start >= 0 and event_end > event_start else ""
+          if not event or "return 1;" not in event or "return 0;" not in event or "services_started" not in event:
               raise SystemExit("Pinned driver does not implement UAPI-5 EVENT_SERVICES semantics")
 
           # PREINIT and batched symbol lookup were introduced in UAPI 6.
