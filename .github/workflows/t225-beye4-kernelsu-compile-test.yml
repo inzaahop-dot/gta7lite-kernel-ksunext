@@ -707,16 +707,1472 @@ jobs:
           grep -E '^(CONFIG_KSU=y|CONFIG_KSU_MANUAL_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
           grep -q '^CONFIG_KSU=y$' source/out/.config
           grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
-          # Select the kernel-supported performance optimization level.
-          # Keep scheduler, HZ, preemption, cpufreq and thermal policy at Samsung defaults.
-          grep -q '^config CC_OPTIMIZE_FOR_PERFORMANCE$' source/init/Kconfig
-          source/scripts/config --file source/out/.config --enable CC_OPTIMIZE_FOR_PERFORMANCE
-          source/scripts/config --file source/out/.config --disable CC_OPTIMIZE_FOR_SIZE
+          # Preserve Samsung's stock size-optimization choice.
+          # The performance-optimization override made the KSU kernel exceed
+          # the stock boot payload boundary when the original base DTB is kept.
+          # Keep scheduler, HZ, preemption, cpufreq and thermal policy at stock defaults.
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y          # Install target UAPI headers before compiling KernelSU Next's preinit runner.
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
+            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
+            CLANG_TRIPLE=aarch64-linux-gnu- headers_install
+          test -s source/out/usr/include/linux/unistd.h
+
+      - name: Compare stock module ABI configuration and struct module conditionals
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, hashlib, traceback
+
+          report = []
+          def read_config(path):
+              values, conflicts, duplicates = {}, [], 0
+              for lineno, raw in enumerate(Path(path).read_text(errors="replace").splitlines(), 1):
+                  m = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
+                  if m:
+                      key, value = m.groups()
+                  else:
+                      m = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
+                      if not m:
+                          continue
+                      key, value = m.group(1), "n"
+                  if key in values:
+                      duplicates += 1
+                      if values[key] != value:
+                          conflicts.append(f"{path}:{lineno}: {key}: earlier={values[key]} later={value}")
+                          continue
+                  values[key] = value
+              return values, duplicates, conflicts
+
+          try:
+              stock, stock_dupes, stock_conflicts = read_config("T225-stock-config.txt")
+              built, build_dupes, build_conflicts = read_config("source/out/.config")
+              diffs = [(k, stock.get(k, "<missing>"), built.get(k, "<missing>"))
+                       for k in sorted(set(stock) | set(built)) if stock.get(k) != built.get(k)]
+              report += [
+                  "Stock /proc/config.gz vs Build #67-derived configured kernel .config",
+                  f"Stock unique options: {len(stock)}; duplicate entries: {stock_dupes}; conflicts: {len(stock_conflicts)}",
+                  f"Build unique options: {len(built)}; duplicate entries: {build_dupes}; conflicts: {len(build_conflicts)}",
+                  f"Different/missing options: {len(diffs)}",
+                  "", "FULL CONFIG DIFFERENCES:",
+              ]
+              report += [f"{k}: stock={a} | build={b}" for k,a,b in diffs]
+              report += ["", "STOCK DUPLICATE CONFLICTS:"] + stock_conflicts
+              report += ["", "BUILD DUPLICATE CONFLICTS:"] + build_conflicts
+
+              header_path = Path("source/include/linux/module.h")
+              header = header_path.read_text(errors="replace")
+              start = header.find("struct module {")
+              if start < 0:
+                  report += ["", "STRUCT MODULE: literal definition not found in include/linux/module.h"]
+              else:
+                  depth, end = 0, None
+                  for i in range(start, len(header)):
+                      if header[i] == "{": depth += 1
+                      elif header[i] == "}":
+                          depth -= 1
+                          if depth == 0:
+                              end = i + 1
+                              break
+                  if end is None:
+                      report += ["", "STRUCT MODULE: closing brace not found"]
+                  else:
+                      region = header[max(0,start-6000):end]
+                      refs = sorted(set(re.findall(r"CONFIG_[A-Za-z0-9_]+", region)))
+                      report += ["", "STRUCT MODULE CONDITIONAL CONFIG REFERENCES:"]
+                      report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}" for k in refs]
+
+              report += ["", "MODULE ABI / BUILD CONFIG DIFFERENCES:"]
+              report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}"
+                         for k in sorted(set(stock)|set(built))
+                         if any(t in k for t in ("MODULE","KALLSYMS","LIVEPATCH","ARCH","DEBUG_INFO","LTO","STACKPROTECTOR"))
+                         and stock.get(k) != built.get(k)]
+          except BaseException:
+              report += ["", "AUDIT SCRIPT ERROR:", traceback.format_exc()]
+
+          for name in ("source/include/linux/module.h", "source/arch/arm64/include/asm/module.h"):
+              p = Path(name)
+              if p.is_file():
+                  report.append(f"SHA256 {name}: {hashlib.sha256(p.read_bytes()).hexdigest()}")
+              else:
+                  report.append(f"MISSING HEADER: {name}")
+
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report[:100]))
+          print(f"Full report written; lines={len(report)}")
+          PY
+          test -s evidence/stock-vs-build-config-diff.txt
+
+      - name: Compare stock and exact final KernelSU module_layout symbol types
+        if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+
+          # Preserve the configured build config. The paired test must use the
+          # exact stock-derived KSU config used by the final build, not the
+          # earlier defconfig-derived config.
+          cp source/out/.config evidence/kernel-config-initial-configure
+          cp T225-stock-config.txt source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+          grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+          grep -q '^CONFIG_KSU=y$' source/out/.config
+          grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+          cp source/out/.config evidence/kernel-config-ksu-stock-derived
+
+          # Build the stock module.o and capture its genksyms input.
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          cp T225-stock-config.txt source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-stock-config.symtypes
+
+          # Rebuild with the exact stock-derived KSU config used by the
+          # subsequent clean full build.
+          cp evidence/kernel-config-ksu-stock-derived source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-ksu-stock-derived
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-kernelsu-config.symtypes
+          diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff || true
+          {
+            echo 'module_layout symbol-type comparison'
+            echo 'Stock config and exact final stock-derived KSU config compiled kernel/module.o with KBUILD_SYMTYPES=1.'
+            sha256sum evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes
+            wc -c evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes evidence/module-symtypes.diff
+            echo 'The full build below starts from a newly recreated O= directory.'
+          } > evidence/module-layout-symtypes-audit.txt
+          cat evidence/module-layout-symtypes-audit.txt
+
+          # Restore the original configure result; the compile step will
+          # independently derive and validate the same stock-based config.
+          # Restore the configure snapshot byte-for-byte. The actual build
+          # branch independently derives and normalizes its stock-based config.
+          cp evidence/kernel-config-initial-configure source/out/.config
+          cmp source/out/.config evidence/kernel-config-initial-configure
+      - name: Compile LTE BEYE4 kernel with KernelSU Next or stock ABI baseline
+        if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-ksu-abi-verify'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          export ANDROID_MAJOR_VERSION=r
+          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_COMPILERCHECK=content
+          export CCACHE_MAXSIZE=5G
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          mkdir -p "$CCACHE_DIR"
+          CC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="ccache $GITHUB_WORKSPACE/toolchain/bin/clang++"
+          LD_ARGS=()
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
+            cp T225-stock-config.txt source/out/.config
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            # Explicitly disable the newly-added KSU symbols after Kconfig resolves stock options.
+            source/scripts/config --file source/out/.config --disable KSU --disable KSU_MANUAL_HOOK
+            grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+            grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+            grep -q '^# CONFIG_KSU is not set$' source/out/.config
+            grep -q '^# CONFIG_KSU_MANUAL_HOOK is not set$' source/out/.config
+            if grep -q '^CONFIG_KSU=' source/out/.config || grep -q '^CONFIG_KSU_MANUAL_HOOK=' source/out/.config; then echo 'KernelSU unexpectedly enabled in stock baseline' >&2; exit 1; fi
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
+            cp source/out/.config evidence/kernel-config-stock-baseline
+            diff -u T225-stock-config.txt source/out/.config > evidence/stock-config-after-olddefconfig.diff || true
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+            # Reuse the exact stock /proc/config.gz baseline, then enable only
+            # KernelSU and manual hooks. Preserve LLD and stock size optimization.
+            cp T225-stock-config.txt source/out/.config
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+            grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+            grep -q '^CONFIG_KSU=y$' source/out/.config
+            grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+            grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
+            cp source/out/.config evidence/kernel-config-ksu-stock-derived
+            diff -u T225-stock-config.txt source/out/.config > evidence/ksu-stock-config-diff.txt || true
+          fi
+          # The preceding paired module_layout diagnostic deliberately switches .config twice
+          # in the shared O= directory. Discard every object/tool generated by that diagnostic
+          # before the real build so genksyms, modpost and all objects are rebuilt from one config.
+          cp source/out/.config evidence/kernel-config-final-preclean
+          # Avoid Kbuild clean: KernelSU evaluates its manual-hook gate during clean too.
+          # Recreate the external O= directory directly, then restore and validate config.
+          rm -rf source/out
+          mkdir -p source/out
+          cp evidence/kernel-config-final-preclean source/out/.config
+          cmp source/out/.config evidence/kernel-config-final-preclean
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-final-preclean
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- headers_install
+          test -s source/out/usr/include/linux/unistd.h
+          { sha256sum source/out/.config; echo 'Clean build state: external O= directory recreated without Kbuild clean'; } > evidence/final-clean-build-state.txt
+          KBUILD_SYMTYPES=1 make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${LD_ARGS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j2 2>&1 | tee evidence/kernel-build.log
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
+          test -s source/out/arch/arm64/boot/Image.gz
+          test -s source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb
+          cp source/out/arch/arm64/boot/Image.gz evidence/
+          cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
+          cp source/out/.config evidence/kernel-config
+          cp source/out/System.map evidence/System.map
+          test -s source/out/Module.symvers
+          cp source/out/Module.symvers evidence/Module.symvers
+          find source/out -type f -name '*.symtypes' -print | sort > evidence/symtypes-files.txt
+          if [[ -s evidence/symtypes-files.txt ]]; then
+            tar -czf evidence/kernel-symtypes.tar.gz -T evidence/symtypes-files.txt
+          fi
+          # Capture the exact genksyms input for module_layout; do not select
+          # an arbitrary .symtypes file merely because it mentions the name.
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-source.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-full-build.symtypes
+          diff -u evidence/module-kernelsu-config.symtypes evidence/module-layout-full-build.symtypes > evidence/module-layout-full-build-symtypes.diff || true
+          if grep -q 'atomic_t filter_count;' source/include/linux/seccomp.h; then
+            echo 'ABI failure: KSU changed struct seccomp by adding filter_count.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
+          fi
+          if grep -q 'patching struct seccomp for filter_count' evidence/kernel-build.log; then
+            echo 'ABI failure: KSU Kbuild applied its struct seccomp fallback.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
+          fi
+          grep -R -n -E 'CONFIG_KSU|ksu_' source/include/linux/module.h source/kernel/module.c source/include/linux/moduleparam.h > evidence/ksu-module-struct-source-scan.txt || true
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
+            actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
+            { echo "Expected stock vendor CRC: 0xa6405d15"; echo "Stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-stock-baseline.txt
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+            actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
+            { echo "Expected stock vendor CRC: 0xa6405d15"; echo "KernelSU-enabled stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-ksu-abi.txt
+            if [[ "$actual_crc" != "0xa6405d15" ]]; then
+              echo "ABI validation failed: KSU kernel module_layout does not match stock vendor modules." >&2
+              exit 1
+            fi
+          fi
+          ccache --show-stats | tee evidence/ccache-stats.txt
+          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
+          # Replace earlier defconfig/preflight snapshots with checks of the exact
+          # stock-derived KSU config and the final full-build configuration.
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import re
+
+          reference_path = Path("evidence/kernel-config-ksu-stock-derived")
+          final_path = Path("source/out/.config")
+          if not reference_path.is_file() or not final_path.is_file():
+              raise SystemExit("Missing stock-derived config snapshot or final full-build .config.")
+          reference = reference_path.read_bytes()
+          final_bytes = final_path.read_bytes()
+          if reference != final_bytes:
+              import difflib
+              ref_lines = reference.decode(errors="replace").splitlines()
+              final_lines = final_bytes.decode(errors="replace").splitlines()
+              diff = "\n".join(difflib.unified_diff(
+                  ref_lines, final_lines,
+                  fromfile="stock-derived-KSU-config",
+                  tofile="final-full-build-config",
+                  lineterm=""
+              ))
+              Path("evidence/final-config-mismatch.diff").write_text(diff + "\n")
+              raise SystemExit("Final full-build .config differs from the exact stock-derived KSU config snapshot.")
+
+          def read_config(data):
+              values = {}
+              for raw in data.decode(errors="replace").splitlines():
+                  match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
+                  if match:
+                      values[match.group(1)] = match.group(2)
+                      continue
+                  match = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
+                  if match:
+                      values[match.group(1)] = "n"
+              return values
+
+          final = read_config(final_bytes)
+          required = {
+              "CONFIG_MODVERSIONS": "y",
+              "CONFIG_LD_IS_LLD": "y",
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE": "y",
+              "CONFIG_KSU": "y",
+              "CONFIG_KSU_MANUAL_HOOK": "y",
+          }
+          failures = [f"{key}: expected {value}, got {final.get(key, '<missing>')}"
+                      for key, value in required.items() if final.get(key) != value]
+          if final.get("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE") == "y":
+              failures.append("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE must not override stock size optimization.")
+          if failures:
+              raise SystemExit("\n".join(failures))
+
+          report = [
+              "Final full-build .config vs exact stock-derived KernelSU config snapshot",
+              "PASS: byte-for-byte identical.",
+              f"Reference SHA-256: {hashlib.sha256(reference).hexdigest()}",
+              f"Final SHA-256: {hashlib.sha256(final_bytes).hexdigest()}",
+              "PASS: CONFIG_MODVERSIONS=y; CONFIG_LD_IS_LLD=y.",
+              "PASS: CONFIG_KSU=y; CONFIG_KSU_MANUAL_HOOK=y.",
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE=y retained.",
+          ]
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+
+          performance_keys = (
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE",
+              "CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE",
+              "CONFIG_PREEMPT",
+              "CONFIG_HZ",
+              "CONFIG_HZ_250",
+              "CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL",
+              "CONFIG_CPU_FREQ_GOV_PERFORMANCE",
+              "CONFIG_CPU_FREQ_GOV_POWERSAVE",
+              "CONFIG_ZRAM",
+              "CONFIG_ZSMALLOC",
+              "CONFIG_LZ4_COMPRESS",
+              "CONFIG_LZ4_DECOMPRESS",
+          )
+          performance = [
+              "Final full-build configuration (not the earlier defconfig/preflight snapshot):",
+              *[f"{key}={final.get(key, 'n/<missing>')}" for key in performance_keys],
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE is retained.",
+              "PASS: scheduler, HZ, cpufreq and compression settings are stock-derived.",
+          ]
+          Path("evidence/performance-config-audit.txt").write_text("\n".join(performance) + "\n")
+          print("\n".join(performance))
+          PY
+          {
+            echo 'Build type: compile-only; no boot image or flashable package created.'
+            echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
+            if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then echo 'Stock ABI baseline: KernelSU disabled; stock config; LLD.'; elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then echo 'KernelSU ABI verification: enabled; stock /proc/config.gz baseline plus KSU/manual hooks; LLD; stock size optimization.'; echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; else echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; fi
+            echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156c5950eab13655b26c.'
+            echo 'No device operation was performed.'
+          } > evidence/manifest.txt
+
+      - name: Upload compile-only evidence and kernel outputs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: t225-beye4-kernelsu-compile-only
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+ source/arch/arm64/configs/gta7lite_defconfig
+          grep -q '^# CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE is not set          # Install target UAPI headers before compiling KernelSU Next's preinit runner.
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
+            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
+            CLANG_TRIPLE=aarch64-linux-gnu- headers_install
+          test -s source/out/usr/include/linux/unistd.h
+
+      - name: Compare stock module ABI configuration and struct module conditionals
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, hashlib, traceback
+
+          report = []
+          def read_config(path):
+              values, conflicts, duplicates = {}, [], 0
+              for lineno, raw in enumerate(Path(path).read_text(errors="replace").splitlines(), 1):
+                  m = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
+                  if m:
+                      key, value = m.groups()
+                  else:
+                      m = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
+                      if not m:
+                          continue
+                      key, value = m.group(1), "n"
+                  if key in values:
+                      duplicates += 1
+                      if values[key] != value:
+                          conflicts.append(f"{path}:{lineno}: {key}: earlier={values[key]} later={value}")
+                          continue
+                  values[key] = value
+              return values, duplicates, conflicts
+
+          try:
+              stock, stock_dupes, stock_conflicts = read_config("T225-stock-config.txt")
+              built, build_dupes, build_conflicts = read_config("source/out/.config")
+              diffs = [(k, stock.get(k, "<missing>"), built.get(k, "<missing>"))
+                       for k in sorted(set(stock) | set(built)) if stock.get(k) != built.get(k)]
+              report += [
+                  "Stock /proc/config.gz vs Build #67-derived configured kernel .config",
+                  f"Stock unique options: {len(stock)}; duplicate entries: {stock_dupes}; conflicts: {len(stock_conflicts)}",
+                  f"Build unique options: {len(built)}; duplicate entries: {build_dupes}; conflicts: {len(build_conflicts)}",
+                  f"Different/missing options: {len(diffs)}",
+                  "", "FULL CONFIG DIFFERENCES:",
+              ]
+              report += [f"{k}: stock={a} | build={b}" for k,a,b in diffs]
+              report += ["", "STOCK DUPLICATE CONFLICTS:"] + stock_conflicts
+              report += ["", "BUILD DUPLICATE CONFLICTS:"] + build_conflicts
+
+              header_path = Path("source/include/linux/module.h")
+              header = header_path.read_text(errors="replace")
+              start = header.find("struct module {")
+              if start < 0:
+                  report += ["", "STRUCT MODULE: literal definition not found in include/linux/module.h"]
+              else:
+                  depth, end = 0, None
+                  for i in range(start, len(header)):
+                      if header[i] == "{": depth += 1
+                      elif header[i] == "}":
+                          depth -= 1
+                          if depth == 0:
+                              end = i + 1
+                              break
+                  if end is None:
+                      report += ["", "STRUCT MODULE: closing brace not found"]
+                  else:
+                      region = header[max(0,start-6000):end]
+                      refs = sorted(set(re.findall(r"CONFIG_[A-Za-z0-9_]+", region)))
+                      report += ["", "STRUCT MODULE CONDITIONAL CONFIG REFERENCES:"]
+                      report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}" for k in refs]
+
+              report += ["", "MODULE ABI / BUILD CONFIG DIFFERENCES:"]
+              report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}"
+                         for k in sorted(set(stock)|set(built))
+                         if any(t in k for t in ("MODULE","KALLSYMS","LIVEPATCH","ARCH","DEBUG_INFO","LTO","STACKPROTECTOR"))
+                         and stock.get(k) != built.get(k)]
+          except BaseException:
+              report += ["", "AUDIT SCRIPT ERROR:", traceback.format_exc()]
+
+          for name in ("source/include/linux/module.h", "source/arch/arm64/include/asm/module.h"):
+              p = Path(name)
+              if p.is_file():
+                  report.append(f"SHA256 {name}: {hashlib.sha256(p.read_bytes()).hexdigest()}")
+              else:
+                  report.append(f"MISSING HEADER: {name}")
+
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report[:100]))
+          print(f"Full report written; lines={len(report)}")
+          PY
+          test -s evidence/stock-vs-build-config-diff.txt
+
+      - name: Compare stock and exact final KernelSU module_layout symbol types
+        if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+
+          # Preserve the configured build config. The paired test must use the
+          # exact stock-derived KSU config used by the final build, not the
+          # earlier defconfig-derived config.
+          cp source/out/.config evidence/kernel-config-initial-configure
+          cp T225-stock-config.txt source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+          grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+          grep -q '^CONFIG_KSU=y$' source/out/.config
+          grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+          cp source/out/.config evidence/kernel-config-ksu-stock-derived
+
+          # Build the stock module.o and capture its genksyms input.
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          cp T225-stock-config.txt source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-stock-config.symtypes
+
+          # Rebuild with the exact stock-derived KSU config used by the
+          # subsequent clean full build.
+          cp evidence/kernel-config-ksu-stock-derived source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-ksu-stock-derived
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-kernelsu-config.symtypes
+          diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff || true
+          {
+            echo 'module_layout symbol-type comparison'
+            echo 'Stock config and exact final stock-derived KSU config compiled kernel/module.o with KBUILD_SYMTYPES=1.'
+            sha256sum evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes
+            wc -c evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes evidence/module-symtypes.diff
+            echo 'The full build below starts from a newly recreated O= directory.'
+          } > evidence/module-layout-symtypes-audit.txt
+          cat evidence/module-layout-symtypes-audit.txt
+
+          # Restore the original configure result; the compile step will
+          # independently derive and validate the same stock-based config.
+          # Restore the configure snapshot byte-for-byte. The actual build
+          # branch independently derives and normalizes its stock-based config.
+          cp evidence/kernel-config-initial-configure source/out/.config
+          cmp source/out/.config evidence/kernel-config-initial-configure
+      - name: Compile LTE BEYE4 kernel with KernelSU Next or stock ABI baseline
+        if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-ksu-abi-verify'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          export ANDROID_MAJOR_VERSION=r
+          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_COMPILERCHECK=content
+          export CCACHE_MAXSIZE=5G
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          mkdir -p "$CCACHE_DIR"
+          CC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="ccache $GITHUB_WORKSPACE/toolchain/bin/clang++"
+          LD_ARGS=()
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
+            cp T225-stock-config.txt source/out/.config
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            # Explicitly disable the newly-added KSU symbols after Kconfig resolves stock options.
+            source/scripts/config --file source/out/.config --disable KSU --disable KSU_MANUAL_HOOK
+            grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+            grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+            grep -q '^# CONFIG_KSU is not set$' source/out/.config
+            grep -q '^# CONFIG_KSU_MANUAL_HOOK is not set$' source/out/.config
+            if grep -q '^CONFIG_KSU=' source/out/.config || grep -q '^CONFIG_KSU_MANUAL_HOOK=' source/out/.config; then echo 'KernelSU unexpectedly enabled in stock baseline' >&2; exit 1; fi
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
+            cp source/out/.config evidence/kernel-config-stock-baseline
+            diff -u T225-stock-config.txt source/out/.config > evidence/stock-config-after-olddefconfig.diff || true
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+            # Reuse the exact stock /proc/config.gz baseline, then enable only
+            # KernelSU and manual hooks. Preserve LLD and stock size optimization.
+            cp T225-stock-config.txt source/out/.config
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+            grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+            grep -q '^CONFIG_KSU=y$' source/out/.config
+            grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+            grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
+            cp source/out/.config evidence/kernel-config-ksu-stock-derived
+            diff -u T225-stock-config.txt source/out/.config > evidence/ksu-stock-config-diff.txt || true
+          fi
+          # The preceding paired module_layout diagnostic deliberately switches .config twice
+          # in the shared O= directory. Discard every object/tool generated by that diagnostic
+          # before the real build so genksyms, modpost and all objects are rebuilt from one config.
+          cp source/out/.config evidence/kernel-config-final-preclean
+          # Avoid Kbuild clean: KernelSU evaluates its manual-hook gate during clean too.
+          # Recreate the external O= directory directly, then restore and validate config.
+          rm -rf source/out
+          mkdir -p source/out
+          cp evidence/kernel-config-final-preclean source/out/.config
+          cmp source/out/.config evidence/kernel-config-final-preclean
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-final-preclean
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- headers_install
+          test -s source/out/usr/include/linux/unistd.h
+          { sha256sum source/out/.config; echo 'Clean build state: external O= directory recreated without Kbuild clean'; } > evidence/final-clean-build-state.txt
+          KBUILD_SYMTYPES=1 make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${LD_ARGS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j2 2>&1 | tee evidence/kernel-build.log
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
+          test -s source/out/arch/arm64/boot/Image.gz
+          test -s source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb
+          cp source/out/arch/arm64/boot/Image.gz evidence/
+          cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
+          cp source/out/.config evidence/kernel-config
+          cp source/out/System.map evidence/System.map
+          test -s source/out/Module.symvers
+          cp source/out/Module.symvers evidence/Module.symvers
+          find source/out -type f -name '*.symtypes' -print | sort > evidence/symtypes-files.txt
+          if [[ -s evidence/symtypes-files.txt ]]; then
+            tar -czf evidence/kernel-symtypes.tar.gz -T evidence/symtypes-files.txt
+          fi
+          # Capture the exact genksyms input for module_layout; do not select
+          # an arbitrary .symtypes file merely because it mentions the name.
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-source.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-full-build.symtypes
+          diff -u evidence/module-kernelsu-config.symtypes evidence/module-layout-full-build.symtypes > evidence/module-layout-full-build-symtypes.diff || true
+          if grep -q 'atomic_t filter_count;' source/include/linux/seccomp.h; then
+            echo 'ABI failure: KSU changed struct seccomp by adding filter_count.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
+          fi
+          if grep -q 'patching struct seccomp for filter_count' evidence/kernel-build.log; then
+            echo 'ABI failure: KSU Kbuild applied its struct seccomp fallback.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
+          fi
+          grep -R -n -E 'CONFIG_KSU|ksu_' source/include/linux/module.h source/kernel/module.c source/include/linux/moduleparam.h > evidence/ksu-module-struct-source-scan.txt || true
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
+            actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
+            { echo "Expected stock vendor CRC: 0xa6405d15"; echo "Stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-stock-baseline.txt
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+            actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
+            { echo "Expected stock vendor CRC: 0xa6405d15"; echo "KernelSU-enabled stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-ksu-abi.txt
+            if [[ "$actual_crc" != "0xa6405d15" ]]; then
+              echo "ABI validation failed: KSU kernel module_layout does not match stock vendor modules." >&2
+              exit 1
+            fi
+          fi
+          ccache --show-stats | tee evidence/ccache-stats.txt
+          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
+          # Replace earlier defconfig/preflight snapshots with checks of the exact
+          # stock-derived KSU config and the final full-build configuration.
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import re
+
+          reference_path = Path("evidence/kernel-config-ksu-stock-derived")
+          final_path = Path("source/out/.config")
+          if not reference_path.is_file() or not final_path.is_file():
+              raise SystemExit("Missing stock-derived config snapshot or final full-build .config.")
+          reference = reference_path.read_bytes()
+          final_bytes = final_path.read_bytes()
+          if reference != final_bytes:
+              import difflib
+              ref_lines = reference.decode(errors="replace").splitlines()
+              final_lines = final_bytes.decode(errors="replace").splitlines()
+              diff = "\n".join(difflib.unified_diff(
+                  ref_lines, final_lines,
+                  fromfile="stock-derived-KSU-config",
+                  tofile="final-full-build-config",
+                  lineterm=""
+              ))
+              Path("evidence/final-config-mismatch.diff").write_text(diff + "\n")
+              raise SystemExit("Final full-build .config differs from the exact stock-derived KSU config snapshot.")
+
+          def read_config(data):
+              values = {}
+              for raw in data.decode(errors="replace").splitlines():
+                  match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
+                  if match:
+                      values[match.group(1)] = match.group(2)
+                      continue
+                  match = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
+                  if match:
+                      values[match.group(1)] = "n"
+              return values
+
+          final = read_config(final_bytes)
+          required = {
+              "CONFIG_MODVERSIONS": "y",
+              "CONFIG_LD_IS_LLD": "y",
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE": "y",
+              "CONFIG_KSU": "y",
+              "CONFIG_KSU_MANUAL_HOOK": "y",
+          }
+          failures = [f"{key}: expected {value}, got {final.get(key, '<missing>')}"
+                      for key, value in required.items() if final.get(key) != value]
+          if final.get("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE") == "y":
+              failures.append("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE must not override stock size optimization.")
+          if failures:
+              raise SystemExit("\n".join(failures))
+
+          report = [
+              "Final full-build .config vs exact stock-derived KernelSU config snapshot",
+              "PASS: byte-for-byte identical.",
+              f"Reference SHA-256: {hashlib.sha256(reference).hexdigest()}",
+              f"Final SHA-256: {hashlib.sha256(final_bytes).hexdigest()}",
+              "PASS: CONFIG_MODVERSIONS=y; CONFIG_LD_IS_LLD=y.",
+              "PASS: CONFIG_KSU=y; CONFIG_KSU_MANUAL_HOOK=y.",
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE=y retained.",
+          ]
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+
+          performance_keys = (
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE",
+              "CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE",
+              "CONFIG_PREEMPT",
+              "CONFIG_HZ",
+              "CONFIG_HZ_250",
+              "CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL",
+              "CONFIG_CPU_FREQ_GOV_PERFORMANCE",
+              "CONFIG_CPU_FREQ_GOV_POWERSAVE",
+              "CONFIG_ZRAM",
+              "CONFIG_ZSMALLOC",
+              "CONFIG_LZ4_COMPRESS",
+              "CONFIG_LZ4_DECOMPRESS",
+          )
+          performance = [
+              "Final full-build configuration (not the earlier defconfig/preflight snapshot):",
+              *[f"{key}={final.get(key, 'n/<missing>')}" for key in performance_keys],
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE is retained.",
+              "PASS: scheduler, HZ, cpufreq and compression settings are stock-derived.",
+          ]
+          Path("evidence/performance-config-audit.txt").write_text("\n".join(performance) + "\n")
+          print("\n".join(performance))
+          PY
+          {
+            echo 'Build type: compile-only; no boot image or flashable package created.'
+            echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
+            if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then echo 'Stock ABI baseline: KernelSU disabled; stock config; LLD.'; elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then echo 'KernelSU ABI verification: enabled; stock /proc/config.gz baseline plus KSU/manual hooks; LLD; stock size optimization.'; echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; else echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; fi
+            echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156c5950eab13655b26c.'
+            echo 'No device operation was performed.'
+          } > evidence/manifest.txt
+
+      - name: Upload compile-only evidence and kernel outputs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: t225-beye4-kernelsu-compile-only
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+ source/arch/arm64/configs/gta7lite_defconfig
+          source/scripts/config --file source/out/.config --enable CC_OPTIMIZE_FOR_SIZE
+          source/scripts/config --file source/out/.config --disable CC_OPTIMIZE_FOR_PERFORMANCE
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
             CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          grep -E '^(CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y|CONFIG_HZ=|CONFIG_HZ_[0-9]+=|CONFIG_PREEMPT|CONFIG_NO_HZ|CONFIG_CPU_FREQ|CONFIG_CPU_FREQ_GOV|CONFIG_ZRAM|CONFIG_ZSMALLOC|CONFIG_LZ4)' source/out/.config | tee evidence/performance-config-audit.txt
-          grep -q '^CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y$' source/out/.config
+          grep -E '^(CONFIG_CC_OPTIMIZE_FOR_SIZE=y|CONFIG_HZ=|CONFIG_HZ_[0-9]+=|CONFIG_PREEMPT|CONFIG_NO_HZ|CONFIG_CPU_FREQ|CONFIG_CPU_FREQ_GOV|CONFIG_ZRAM|CONFIG_ZSMALLOC|CONFIG_LZ4)' source/out/.config | tee evidence/performance-config-audit.txt
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y          # Install target UAPI headers before compiling KernelSU Next's preinit runner.
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
+            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
+            CLANG_TRIPLE=aarch64-linux-gnu- headers_install
+          test -s source/out/usr/include/linux/unistd.h
+
+      - name: Compare stock module ABI configuration and struct module conditionals
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, hashlib, traceback
+
+          report = []
+          def read_config(path):
+              values, conflicts, duplicates = {}, [], 0
+              for lineno, raw in enumerate(Path(path).read_text(errors="replace").splitlines(), 1):
+                  m = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
+                  if m:
+                      key, value = m.groups()
+                  else:
+                      m = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
+                      if not m:
+                          continue
+                      key, value = m.group(1), "n"
+                  if key in values:
+                      duplicates += 1
+                      if values[key] != value:
+                          conflicts.append(f"{path}:{lineno}: {key}: earlier={values[key]} later={value}")
+                          continue
+                  values[key] = value
+              return values, duplicates, conflicts
+
+          try:
+              stock, stock_dupes, stock_conflicts = read_config("T225-stock-config.txt")
+              built, build_dupes, build_conflicts = read_config("source/out/.config")
+              diffs = [(k, stock.get(k, "<missing>"), built.get(k, "<missing>"))
+                       for k in sorted(set(stock) | set(built)) if stock.get(k) != built.get(k)]
+              report += [
+                  "Stock /proc/config.gz vs Build #67-derived configured kernel .config",
+                  f"Stock unique options: {len(stock)}; duplicate entries: {stock_dupes}; conflicts: {len(stock_conflicts)}",
+                  f"Build unique options: {len(built)}; duplicate entries: {build_dupes}; conflicts: {len(build_conflicts)}",
+                  f"Different/missing options: {len(diffs)}",
+                  "", "FULL CONFIG DIFFERENCES:",
+              ]
+              report += [f"{k}: stock={a} | build={b}" for k,a,b in diffs]
+              report += ["", "STOCK DUPLICATE CONFLICTS:"] + stock_conflicts
+              report += ["", "BUILD DUPLICATE CONFLICTS:"] + build_conflicts
+
+              header_path = Path("source/include/linux/module.h")
+              header = header_path.read_text(errors="replace")
+              start = header.find("struct module {")
+              if start < 0:
+                  report += ["", "STRUCT MODULE: literal definition not found in include/linux/module.h"]
+              else:
+                  depth, end = 0, None
+                  for i in range(start, len(header)):
+                      if header[i] == "{": depth += 1
+                      elif header[i] == "}":
+                          depth -= 1
+                          if depth == 0:
+                              end = i + 1
+                              break
+                  if end is None:
+                      report += ["", "STRUCT MODULE: closing brace not found"]
+                  else:
+                      region = header[max(0,start-6000):end]
+                      refs = sorted(set(re.findall(r"CONFIG_[A-Za-z0-9_]+", region)))
+                      report += ["", "STRUCT MODULE CONDITIONAL CONFIG REFERENCES:"]
+                      report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}" for k in refs]
+
+              report += ["", "MODULE ABI / BUILD CONFIG DIFFERENCES:"]
+              report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}"
+                         for k in sorted(set(stock)|set(built))
+                         if any(t in k for t in ("MODULE","KALLSYMS","LIVEPATCH","ARCH","DEBUG_INFO","LTO","STACKPROTECTOR"))
+                         and stock.get(k) != built.get(k)]
+          except BaseException:
+              report += ["", "AUDIT SCRIPT ERROR:", traceback.format_exc()]
+
+          for name in ("source/include/linux/module.h", "source/arch/arm64/include/asm/module.h"):
+              p = Path(name)
+              if p.is_file():
+                  report.append(f"SHA256 {name}: {hashlib.sha256(p.read_bytes()).hexdigest()}")
+              else:
+                  report.append(f"MISSING HEADER: {name}")
+
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report[:100]))
+          print(f"Full report written; lines={len(report)}")
+          PY
+          test -s evidence/stock-vs-build-config-diff.txt
+
+      - name: Compare stock and exact final KernelSU module_layout symbol types
+        if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+
+          # Preserve the configured build config. The paired test must use the
+          # exact stock-derived KSU config used by the final build, not the
+          # earlier defconfig-derived config.
+          cp source/out/.config evidence/kernel-config-initial-configure
+          cp T225-stock-config.txt source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+          grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+          grep -q '^CONFIG_KSU=y$' source/out/.config
+          grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+          cp source/out/.config evidence/kernel-config-ksu-stock-derived
+
+          # Build the stock module.o and capture its genksyms input.
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          cp T225-stock-config.txt source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-stock-config.symtypes
+
+          # Rebuild with the exact stock-derived KSU config used by the
+          # subsequent clean full build.
+          cp evidence/kernel-config-ksu-stock-derived source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-ksu-stock-derived
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-kernelsu-config.symtypes
+          diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff || true
+          {
+            echo 'module_layout symbol-type comparison'
+            echo 'Stock config and exact final stock-derived KSU config compiled kernel/module.o with KBUILD_SYMTYPES=1.'
+            sha256sum evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes
+            wc -c evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes evidence/module-symtypes.diff
+            echo 'The full build below starts from a newly recreated O= directory.'
+          } > evidence/module-layout-symtypes-audit.txt
+          cat evidence/module-layout-symtypes-audit.txt
+
+          # Restore the original configure result; the compile step will
+          # independently derive and validate the same stock-based config.
+          # Restore the configure snapshot byte-for-byte. The actual build
+          # branch independently derives and normalizes its stock-based config.
+          cp evidence/kernel-config-initial-configure source/out/.config
+          cmp source/out/.config evidence/kernel-config-initial-configure
+      - name: Compile LTE BEYE4 kernel with KernelSU Next or stock ABI baseline
+        if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-ksu-abi-verify'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          export ANDROID_MAJOR_VERSION=r
+          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_COMPILERCHECK=content
+          export CCACHE_MAXSIZE=5G
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          mkdir -p "$CCACHE_DIR"
+          CC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="ccache $GITHUB_WORKSPACE/toolchain/bin/clang++"
+          LD_ARGS=()
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
+            cp T225-stock-config.txt source/out/.config
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            # Explicitly disable the newly-added KSU symbols after Kconfig resolves stock options.
+            source/scripts/config --file source/out/.config --disable KSU --disable KSU_MANUAL_HOOK
+            grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+            grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+            grep -q '^# CONFIG_KSU is not set$' source/out/.config
+            grep -q '^# CONFIG_KSU_MANUAL_HOOK is not set$' source/out/.config
+            if grep -q '^CONFIG_KSU=' source/out/.config || grep -q '^CONFIG_KSU_MANUAL_HOOK=' source/out/.config; then echo 'KernelSU unexpectedly enabled in stock baseline' >&2; exit 1; fi
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
+            cp source/out/.config evidence/kernel-config-stock-baseline
+            diff -u T225-stock-config.txt source/out/.config > evidence/stock-config-after-olddefconfig.diff || true
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+            # Reuse the exact stock /proc/config.gz baseline, then enable only
+            # KernelSU and manual hooks. Preserve LLD and stock size optimization.
+            cp T225-stock-config.txt source/out/.config
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+            grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+            grep -q '^CONFIG_KSU=y$' source/out/.config
+            grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+            grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
+            cp source/out/.config evidence/kernel-config-ksu-stock-derived
+            diff -u T225-stock-config.txt source/out/.config > evidence/ksu-stock-config-diff.txt || true
+          fi
+          # The preceding paired module_layout diagnostic deliberately switches .config twice
+          # in the shared O= directory. Discard every object/tool generated by that diagnostic
+          # before the real build so genksyms, modpost and all objects are rebuilt from one config.
+          cp source/out/.config evidence/kernel-config-final-preclean
+          # Avoid Kbuild clean: KernelSU evaluates its manual-hook gate during clean too.
+          # Recreate the external O= directory directly, then restore and validate config.
+          rm -rf source/out
+          mkdir -p source/out
+          cp evidence/kernel-config-final-preclean source/out/.config
+          cmp source/out/.config evidence/kernel-config-final-preclean
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-final-preclean
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- headers_install
+          test -s source/out/usr/include/linux/unistd.h
+          { sha256sum source/out/.config; echo 'Clean build state: external O= directory recreated without Kbuild clean'; } > evidence/final-clean-build-state.txt
+          KBUILD_SYMTYPES=1 make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${LD_ARGS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j2 2>&1 | tee evidence/kernel-build.log
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
+          test -s source/out/arch/arm64/boot/Image.gz
+          test -s source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb
+          cp source/out/arch/arm64/boot/Image.gz evidence/
+          cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
+          cp source/out/.config evidence/kernel-config
+          cp source/out/System.map evidence/System.map
+          test -s source/out/Module.symvers
+          cp source/out/Module.symvers evidence/Module.symvers
+          find source/out -type f -name '*.symtypes' -print | sort > evidence/symtypes-files.txt
+          if [[ -s evidence/symtypes-files.txt ]]; then
+            tar -czf evidence/kernel-symtypes.tar.gz -T evidence/symtypes-files.txt
+          fi
+          # Capture the exact genksyms input for module_layout; do not select
+          # an arbitrary .symtypes file merely because it mentions the name.
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-source.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-full-build.symtypes
+          diff -u evidence/module-kernelsu-config.symtypes evidence/module-layout-full-build.symtypes > evidence/module-layout-full-build-symtypes.diff || true
+          if grep -q 'atomic_t filter_count;' source/include/linux/seccomp.h; then
+            echo 'ABI failure: KSU changed struct seccomp by adding filter_count.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
+          fi
+          if grep -q 'patching struct seccomp for filter_count' evidence/kernel-build.log; then
+            echo 'ABI failure: KSU Kbuild applied its struct seccomp fallback.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
+          fi
+          grep -R -n -E 'CONFIG_KSU|ksu_' source/include/linux/module.h source/kernel/module.c source/include/linux/moduleparam.h > evidence/ksu-module-struct-source-scan.txt || true
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
+            actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
+            { echo "Expected stock vendor CRC: 0xa6405d15"; echo "Stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-stock-baseline.txt
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+            actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
+            { echo "Expected stock vendor CRC: 0xa6405d15"; echo "KernelSU-enabled stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-ksu-abi.txt
+            if [[ "$actual_crc" != "0xa6405d15" ]]; then
+              echo "ABI validation failed: KSU kernel module_layout does not match stock vendor modules." >&2
+              exit 1
+            fi
+          fi
+          ccache --show-stats | tee evidence/ccache-stats.txt
+          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
+          # Replace earlier defconfig/preflight snapshots with checks of the exact
+          # stock-derived KSU config and the final full-build configuration.
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import re
+
+          reference_path = Path("evidence/kernel-config-ksu-stock-derived")
+          final_path = Path("source/out/.config")
+          if not reference_path.is_file() or not final_path.is_file():
+              raise SystemExit("Missing stock-derived config snapshot or final full-build .config.")
+          reference = reference_path.read_bytes()
+          final_bytes = final_path.read_bytes()
+          if reference != final_bytes:
+              import difflib
+              ref_lines = reference.decode(errors="replace").splitlines()
+              final_lines = final_bytes.decode(errors="replace").splitlines()
+              diff = "\n".join(difflib.unified_diff(
+                  ref_lines, final_lines,
+                  fromfile="stock-derived-KSU-config",
+                  tofile="final-full-build-config",
+                  lineterm=""
+              ))
+              Path("evidence/final-config-mismatch.diff").write_text(diff + "\n")
+              raise SystemExit("Final full-build .config differs from the exact stock-derived KSU config snapshot.")
+
+          def read_config(data):
+              values = {}
+              for raw in data.decode(errors="replace").splitlines():
+                  match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
+                  if match:
+                      values[match.group(1)] = match.group(2)
+                      continue
+                  match = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
+                  if match:
+                      values[match.group(1)] = "n"
+              return values
+
+          final = read_config(final_bytes)
+          required = {
+              "CONFIG_MODVERSIONS": "y",
+              "CONFIG_LD_IS_LLD": "y",
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE": "y",
+              "CONFIG_KSU": "y",
+              "CONFIG_KSU_MANUAL_HOOK": "y",
+          }
+          failures = [f"{key}: expected {value}, got {final.get(key, '<missing>')}"
+                      for key, value in required.items() if final.get(key) != value]
+          if final.get("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE") == "y":
+              failures.append("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE must not override stock size optimization.")
+          if failures:
+              raise SystemExit("\n".join(failures))
+
+          report = [
+              "Final full-build .config vs exact stock-derived KernelSU config snapshot",
+              "PASS: byte-for-byte identical.",
+              f"Reference SHA-256: {hashlib.sha256(reference).hexdigest()}",
+              f"Final SHA-256: {hashlib.sha256(final_bytes).hexdigest()}",
+              "PASS: CONFIG_MODVERSIONS=y; CONFIG_LD_IS_LLD=y.",
+              "PASS: CONFIG_KSU=y; CONFIG_KSU_MANUAL_HOOK=y.",
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE=y retained.",
+          ]
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+
+          performance_keys = (
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE",
+              "CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE",
+              "CONFIG_PREEMPT",
+              "CONFIG_HZ",
+              "CONFIG_HZ_250",
+              "CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL",
+              "CONFIG_CPU_FREQ_GOV_PERFORMANCE",
+              "CONFIG_CPU_FREQ_GOV_POWERSAVE",
+              "CONFIG_ZRAM",
+              "CONFIG_ZSMALLOC",
+              "CONFIG_LZ4_COMPRESS",
+              "CONFIG_LZ4_DECOMPRESS",
+          )
+          performance = [
+              "Final full-build configuration (not the earlier defconfig/preflight snapshot):",
+              *[f"{key}={final.get(key, 'n/<missing>')}" for key in performance_keys],
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE is retained.",
+              "PASS: scheduler, HZ, cpufreq and compression settings are stock-derived.",
+          ]
+          Path("evidence/performance-config-audit.txt").write_text("\n".join(performance) + "\n")
+          print("\n".join(performance))
+          PY
+          {
+            echo 'Build type: compile-only; no boot image or flashable package created.'
+            echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
+            if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then echo 'Stock ABI baseline: KernelSU disabled; stock config; LLD.'; elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then echo 'KernelSU ABI verification: enabled; stock /proc/config.gz baseline plus KSU/manual hooks; LLD; stock size optimization.'; echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; else echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; fi
+            echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156c5950eab13655b26c.'
+            echo 'No device operation was performed.'
+          } > evidence/manifest.txt
+
+      - name: Upload compile-only evidence and kernel outputs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: t225-beye4-kernelsu-compile-only
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+ source/out/.config
+          grep -q '^# CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE is not set          # Install target UAPI headers before compiling KernelSU Next's preinit runner.
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
+            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
+            CLANG_TRIPLE=aarch64-linux-gnu- headers_install
+          test -s source/out/usr/include/linux/unistd.h
+
+      - name: Compare stock module ABI configuration and struct module conditionals
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p evidence
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, hashlib, traceback
+
+          report = []
+          def read_config(path):
+              values, conflicts, duplicates = {}, [], 0
+              for lineno, raw in enumerate(Path(path).read_text(errors="replace").splitlines(), 1):
+                  m = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
+                  if m:
+                      key, value = m.groups()
+                  else:
+                      m = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
+                      if not m:
+                          continue
+                      key, value = m.group(1), "n"
+                  if key in values:
+                      duplicates += 1
+                      if values[key] != value:
+                          conflicts.append(f"{path}:{lineno}: {key}: earlier={values[key]} later={value}")
+                          continue
+                  values[key] = value
+              return values, duplicates, conflicts
+
+          try:
+              stock, stock_dupes, stock_conflicts = read_config("T225-stock-config.txt")
+              built, build_dupes, build_conflicts = read_config("source/out/.config")
+              diffs = [(k, stock.get(k, "<missing>"), built.get(k, "<missing>"))
+                       for k in sorted(set(stock) | set(built)) if stock.get(k) != built.get(k)]
+              report += [
+                  "Stock /proc/config.gz vs Build #67-derived configured kernel .config",
+                  f"Stock unique options: {len(stock)}; duplicate entries: {stock_dupes}; conflicts: {len(stock_conflicts)}",
+                  f"Build unique options: {len(built)}; duplicate entries: {build_dupes}; conflicts: {len(build_conflicts)}",
+                  f"Different/missing options: {len(diffs)}",
+                  "", "FULL CONFIG DIFFERENCES:",
+              ]
+              report += [f"{k}: stock={a} | build={b}" for k,a,b in diffs]
+              report += ["", "STOCK DUPLICATE CONFLICTS:"] + stock_conflicts
+              report += ["", "BUILD DUPLICATE CONFLICTS:"] + build_conflicts
+
+              header_path = Path("source/include/linux/module.h")
+              header = header_path.read_text(errors="replace")
+              start = header.find("struct module {")
+              if start < 0:
+                  report += ["", "STRUCT MODULE: literal definition not found in include/linux/module.h"]
+              else:
+                  depth, end = 0, None
+                  for i in range(start, len(header)):
+                      if header[i] == "{": depth += 1
+                      elif header[i] == "}":
+                          depth -= 1
+                          if depth == 0:
+                              end = i + 1
+                              break
+                  if end is None:
+                      report += ["", "STRUCT MODULE: closing brace not found"]
+                  else:
+                      region = header[max(0,start-6000):end]
+                      refs = sorted(set(re.findall(r"CONFIG_[A-Za-z0-9_]+", region)))
+                      report += ["", "STRUCT MODULE CONDITIONAL CONFIG REFERENCES:"]
+                      report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}" for k in refs]
+
+              report += ["", "MODULE ABI / BUILD CONFIG DIFFERENCES:"]
+              report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}"
+                         for k in sorted(set(stock)|set(built))
+                         if any(t in k for t in ("MODULE","KALLSYMS","LIVEPATCH","ARCH","DEBUG_INFO","LTO","STACKPROTECTOR"))
+                         and stock.get(k) != built.get(k)]
+          except BaseException:
+              report += ["", "AUDIT SCRIPT ERROR:", traceback.format_exc()]
+
+          for name in ("source/include/linux/module.h", "source/arch/arm64/include/asm/module.h"):
+              p = Path(name)
+              if p.is_file():
+                  report.append(f"SHA256 {name}: {hashlib.sha256(p.read_bytes()).hexdigest()}")
+              else:
+                  report.append(f"MISSING HEADER: {name}")
+
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report[:100]))
+          print(f"Full report written; lines={len(report)}")
+          PY
+          test -s evidence/stock-vs-build-config-diff.txt
+
+      - name: Compare stock and exact final KernelSU module_layout symbol types
+        if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+
+          # Preserve the configured build config. The paired test must use the
+          # exact stock-derived KSU config used by the final build, not the
+          # earlier defconfig-derived config.
+          cp source/out/.config evidence/kernel-config-initial-configure
+          cp T225-stock-config.txt source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+          grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+          grep -q '^CONFIG_KSU=y$' source/out/.config
+          grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+          cp source/out/.config evidence/kernel-config-ksu-stock-derived
+
+          # Build the stock module.o and capture its genksyms input.
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          cp T225-stock-config.txt source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-stock-config.symtypes
+
+          # Rebuild with the exact stock-derived KSU config used by the
+          # subsequent clean full build.
+          cp evidence/kernel-config-ksu-stock-derived source/out/.config
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-ksu-stock-derived
+          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-kernelsu-config.symtypes
+          diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff || true
+          {
+            echo 'module_layout symbol-type comparison'
+            echo 'Stock config and exact final stock-derived KSU config compiled kernel/module.o with KBUILD_SYMTYPES=1.'
+            sha256sum evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes
+            wc -c evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes evidence/module-symtypes.diff
+            echo 'The full build below starts from a newly recreated O= directory.'
+          } > evidence/module-layout-symtypes-audit.txt
+          cat evidence/module-layout-symtypes-audit.txt
+
+          # Restore the original configure result; the compile step will
+          # independently derive and validate the same stock-based config.
+          # Restore the configure snapshot byte-for-byte. The actual build
+          # branch independently derives and normalizes its stock-based config.
+          cp evidence/kernel-config-initial-configure source/out/.config
+          cmp source/out/.config evidence/kernel-config-initial-configure
+      - name: Compile LTE BEYE4 kernel with KernelSU Next or stock ABI baseline
+        if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-ksu-abi-verify'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          export ANDROID_MAJOR_VERSION=r
+          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_COMPILERCHECK=content
+          export CCACHE_MAXSIZE=5G
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          mkdir -p "$CCACHE_DIR"
+          CC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="ccache $GITHUB_WORKSPACE/toolchain/bin/clang++"
+          LD_ARGS=()
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
+            cp T225-stock-config.txt source/out/.config
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            # Explicitly disable the newly-added KSU symbols after Kconfig resolves stock options.
+            source/scripts/config --file source/out/.config --disable KSU --disable KSU_MANUAL_HOOK
+            grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+            grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+            grep -q '^# CONFIG_KSU is not set$' source/out/.config
+            grep -q '^# CONFIG_KSU_MANUAL_HOOK is not set$' source/out/.config
+            if grep -q '^CONFIG_KSU=' source/out/.config || grep -q '^CONFIG_KSU_MANUAL_HOOK=' source/out/.config; then echo 'KernelSU unexpectedly enabled in stock baseline' >&2; exit 1; fi
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
+            cp source/out/.config evidence/kernel-config-stock-baseline
+            diff -u T225-stock-config.txt source/out/.config > evidence/stock-config-after-olddefconfig.diff || true
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+            # Reuse the exact stock /proc/config.gz baseline, then enable only
+            # KernelSU and manual hooks. Preserve LLD and stock size optimization.
+            cp T225-stock-config.txt source/out/.config
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
+            make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
+            grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
+            grep -q '^CONFIG_KSU=y$' source/out/.config
+            grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+            grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
+            cp source/out/.config evidence/kernel-config-ksu-stock-derived
+            diff -u T225-stock-config.txt source/out/.config > evidence/ksu-stock-config-diff.txt || true
+          fi
+          # The preceding paired module_layout diagnostic deliberately switches .config twice
+          # in the shared O= directory. Discard every object/tool generated by that diagnostic
+          # before the real build so genksyms, modpost and all objects are rebuilt from one config.
+          cp source/out/.config evidence/kernel-config-final-preclean
+          # Avoid Kbuild clean: KernelSU evaluates its manual-hook gate during clean too.
+          # Recreate the external O= directory directly, then restore and validate config.
+          rm -rf source/out
+          mkdir -p source/out
+          cp evidence/kernel-config-final-preclean source/out/.config
+          cmp source/out/.config evidence/kernel-config-final-preclean
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          cmp source/out/.config evidence/kernel-config-final-preclean
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- headers_install
+          test -s source/out/usr/include/linux/unistd.h
+          { sha256sum source/out/.config; echo 'Clean build state: external O= directory recreated without Kbuild clean'; } > evidence/final-clean-build-state.txt
+          KBUILD_SYMTYPES=1 make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${LD_ARGS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j2 2>&1 | tee evidence/kernel-build.log
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
+          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
+          test -s source/out/arch/arm64/boot/Image.gz
+          test -s source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb
+          cp source/out/arch/arm64/boot/Image.gz evidence/
+          cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
+          cp source/out/.config evidence/kernel-config
+          cp source/out/System.map evidence/System.map
+          test -s source/out/Module.symvers
+          cp source/out/Module.symvers evidence/Module.symvers
+          find source/out -type f -name '*.symtypes' -print | sort > evidence/symtypes-files.txt
+          if [[ -s evidence/symtypes-files.txt ]]; then
+            tar -czf evidence/kernel-symtypes.tar.gz -T evidence/symtypes-files.txt
+          fi
+          # Capture the exact genksyms input for module_layout; do not select
+          # an arbitrary .symtypes file merely because it mentions the name.
+          test -s source/out/kernel/module.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-source.symtypes
+          cp source/out/kernel/module.symtypes evidence/module-layout-full-build.symtypes
+          diff -u evidence/module-kernelsu-config.symtypes evidence/module-layout-full-build.symtypes > evidence/module-layout-full-build-symtypes.diff || true
+          if grep -q 'atomic_t filter_count;' source/include/linux/seccomp.h; then
+            echo 'ABI failure: KSU changed struct seccomp by adding filter_count.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
+          fi
+          if grep -q 'patching struct seccomp for filter_count' evidence/kernel-build.log; then
+            echo 'ABI failure: KSU Kbuild applied its struct seccomp fallback.' | tee evidence/seccomp-abi-preservation.txt
+            exit 1
+          fi
+          grep -R -n -E 'CONFIG_KSU|ksu_' source/include/linux/module.h source/kernel/module.c source/include/linux/moduleparam.h > evidence/ksu-module-struct-source-scan.txt || true
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
+            actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
+            { echo "Expected stock vendor CRC: 0xa6405d15"; echo "Stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-stock-baseline.txt
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+            actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
+            { echo "Expected stock vendor CRC: 0xa6405d15"; echo "KernelSU-enabled stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-ksu-abi.txt
+            if [[ "$actual_crc" != "0xa6405d15" ]]; then
+              echo "ABI validation failed: KSU kernel module_layout does not match stock vendor modules." >&2
+              exit 1
+            fi
+          fi
+          ccache --show-stats | tee evidence/ccache-stats.txt
+          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
+          # Replace earlier defconfig/preflight snapshots with checks of the exact
+          # stock-derived KSU config and the final full-build configuration.
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import re
+
+          reference_path = Path("evidence/kernel-config-ksu-stock-derived")
+          final_path = Path("source/out/.config")
+          if not reference_path.is_file() or not final_path.is_file():
+              raise SystemExit("Missing stock-derived config snapshot or final full-build .config.")
+          reference = reference_path.read_bytes()
+          final_bytes = final_path.read_bytes()
+          if reference != final_bytes:
+              import difflib
+              ref_lines = reference.decode(errors="replace").splitlines()
+              final_lines = final_bytes.decode(errors="replace").splitlines()
+              diff = "\n".join(difflib.unified_diff(
+                  ref_lines, final_lines,
+                  fromfile="stock-derived-KSU-config",
+                  tofile="final-full-build-config",
+                  lineterm=""
+              ))
+              Path("evidence/final-config-mismatch.diff").write_text(diff + "\n")
+              raise SystemExit("Final full-build .config differs from the exact stock-derived KSU config snapshot.")
+
+          def read_config(data):
+              values = {}
+              for raw in data.decode(errors="replace").splitlines():
+                  match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
+                  if match:
+                      values[match.group(1)] = match.group(2)
+                      continue
+                  match = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
+                  if match:
+                      values[match.group(1)] = "n"
+              return values
+
+          final = read_config(final_bytes)
+          required = {
+              "CONFIG_MODVERSIONS": "y",
+              "CONFIG_LD_IS_LLD": "y",
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE": "y",
+              "CONFIG_KSU": "y",
+              "CONFIG_KSU_MANUAL_HOOK": "y",
+          }
+          failures = [f"{key}: expected {value}, got {final.get(key, '<missing>')}"
+                      for key, value in required.items() if final.get(key) != value]
+          if final.get("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE") == "y":
+              failures.append("CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE must not override stock size optimization.")
+          if failures:
+              raise SystemExit("\n".join(failures))
+
+          report = [
+              "Final full-build .config vs exact stock-derived KernelSU config snapshot",
+              "PASS: byte-for-byte identical.",
+              f"Reference SHA-256: {hashlib.sha256(reference).hexdigest()}",
+              f"Final SHA-256: {hashlib.sha256(final_bytes).hexdigest()}",
+              "PASS: CONFIG_MODVERSIONS=y; CONFIG_LD_IS_LLD=y.",
+              "PASS: CONFIG_KSU=y; CONFIG_KSU_MANUAL_HOOK=y.",
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE=y retained.",
+          ]
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+
+          performance_keys = (
+              "CONFIG_CC_OPTIMIZE_FOR_SIZE",
+              "CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE",
+              "CONFIG_PREEMPT",
+              "CONFIG_HZ",
+              "CONFIG_HZ_250",
+              "CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL",
+              "CONFIG_CPU_FREQ_GOV_PERFORMANCE",
+              "CONFIG_CPU_FREQ_GOV_POWERSAVE",
+              "CONFIG_ZRAM",
+              "CONFIG_ZSMALLOC",
+              "CONFIG_LZ4_COMPRESS",
+              "CONFIG_LZ4_DECOMPRESS",
+          )
+          performance = [
+              "Final full-build configuration (not the earlier defconfig/preflight snapshot):",
+              *[f"{key}={final.get(key, 'n/<missing>')}" for key in performance_keys],
+              "PASS: stock CONFIG_CC_OPTIMIZE_FOR_SIZE is retained.",
+              "PASS: scheduler, HZ, cpufreq and compression settings are stock-derived.",
+          ]
+          Path("evidence/performance-config-audit.txt").write_text("\n".join(performance) + "\n")
+          print("\n".join(performance))
+          PY
+          {
+            echo 'Build type: compile-only; no boot image or flashable package created.'
+            echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
+            if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then echo 'Stock ABI baseline: KernelSU disabled; stock config; LLD.'; elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then echo 'KernelSU ABI verification: enabled; stock /proc/config.gz baseline plus KSU/manual hooks; LLD; stock size optimization.'; echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; else echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; fi
+            echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156c5950eab13655b26c.'
+            echo 'No device operation was performed.'
+          } > evidence/manifest.txt
+
+      - name: Upload compile-only evidence and kernel outputs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: t225-beye4-kernelsu-compile-only
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+ source/out/.config
           # Install target UAPI headers before compiling KernelSU Next's preinit runner.
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
