@@ -1,4 +1,5 @@
 name: T225 BEYE4 KernelSU Next compile-only test
+# Clang r383902 archive is persisted in Actions cache; incomplete downloads are retried.
 
 on:
   workflow_dispatch:
