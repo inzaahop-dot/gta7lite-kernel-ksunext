@@ -21,6 +21,18 @@ Status: **HOLD — the Build #110 structural candidate places an overlay where t
 8. Correcting the DTB placement does not make the current kernel fit in the original protected payload area: with the Build #110 kernel, unchanged stock ramdisk, and original 407,377-byte base DTB, the calculated payload end is 17,778,513, while embedded AVB metadata begins at 17,735,680. This exceeds that boundary by 42,833 bytes. This is a layout constraint, not an AVB workaround recommendation.
 9. The earlier 327,187-byte free-space figure applied only when the 37,357-byte overlay was incorrectly treated as the base DTB. It must not be used as evidence that a correctly composed boot image fits.
 
+## CSC clarification for SKZ
+
+The device's installed CSC is **SKZ (Kazakhstan)**. The `eur_open` token in the Samsung OSRC DTS target name is not, by itself, evidence that the kernel was built for the EUR CSC.
+
+For firmware PDA `T225XXSBEYE4`, public firmware indexes group SKZ and EUR in the same multi-region OXM package and list the same AP archive name (`AP_T225XXSBEYE4_...`). The CSC package is separate from AP. This supports treating the DTS target string as a shared board/source naming convention rather than a CSC selector.
+
+Evidence:
+- https://samfirm.shop/build/T225XXSBEYE4 — lists SKZ and EUR in the same OXM package group with the same AP archive.
+- https://samfw.com/firmware/SM-T225/SKZ/T225XXSBEYE4 — confirms the exact SKZ firmware PDA and CSC.
+
+This resolves the **name-only regional concern**, not the device-tree validation gate. The source DTB output remains a DT overlay, not a base DTB. Exact compatibility still requires comparing the stock SKZ/BEYE4 boot DTB and DTBO contents against the source overlay and confirming the relevant board properties. Do not infer this from the `eur_open` filename alone.
+
 ## Required correction
 
 - Do not use the Build #110 structural candidate for device testing.
