@@ -54,8 +54,8 @@ def main() -> int:
 
     # A Linux Image.gz input must be gzip-compressed, and the boot DTB must
     # be a complete base FDT rather than a DTBO overlay copied into its slot.
-    kernel_is_gzip = kernel.startswith(b"\\x1f\\x8b")
-    fdt_magic = b"\\xd0\\x0d\\xfe\\xed"
+    kernel_is_gzip = kernel.startswith(b"\x1f\x8b")
+    fdt_magic = b"\xd0\x0d\xfe\xed"
     fdt_offset = 0 if dtb.startswith(fdt_magic) else (64 if dtb[64:68] == fdt_magic else None)
     fdt_header_valid = False
     fdt_total_size = None
