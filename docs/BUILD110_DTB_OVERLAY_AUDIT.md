@@ -1,12 +1,13 @@
 # SM-T225 BEYE4 DTB artifact audit
 
-Status: **HOLD — the Build #110 overlay must not be substituted for the stock base DTB in boot.img.**
+Status: **HOLD — the Build #110 structural candidate places an overlay where the stock base DTB belongs. It is not suitable for device testing.**
 
 ## Inputs inspected
 
 - Stock boot image: `boot.img`, SHA-256 `cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6`.
 - Build #110 kernel: `Image.gz`, SHA-256 `6926f7af38f56753a512e857c29f3aad74bf386a233190448ae490e7334a35a2`.
 - Build #110 DTB-named output: `mt8768t_gta7lite_eur_open_00.dtb`, 37,357 bytes, SHA-256 `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`.
+- Build #110 structural candidate: SHA-256 `e36416e2aef0ba7a048d768196f80b4cf2d30cf448e9019160f08d7f52c21c42`.
 
 ## Findings
 
@@ -15,12 +16,14 @@ Status: **HOLD — the Build #110 overlay must not be substituted for the stock 
 3. The Build #110 DTB-named output is a valid FDT of 37,357 bytes, but its structure contains numerous `fragment@N` nodes with `__overlay__` children, plus `__symbols__`. This is the structural signature of a device-tree overlay, not a standalone full base device tree.
 4. The overlay's strings include the board label `Samsung,Tab-A7-Lite EUR OPEN 00` and platform label `Mediatek,MT8768T`. The latter label alone is not treated as proof of a wrong target; the decisive issue is the overlay structure.
 5. The prior Build #65 structural audit records this same overlay SHA-256 as the build DTBO overlay and states that it matches a stock DTBO entry. That report records stock `dtbo.img` SHA-256 `e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db`. This is useful prior evidence, but the stock DTBO bytes/table were not independently re-parsed in the current Build #110 audit.
-6. The compile workflow exports this overlay-named artifact beside `Image.gz`. It does not establish that the artifact should replace the base DTB in `boot.img`.
-7. A prior layout-only calculation showed that the kernel plus this overlay-sized file would fit before the embedded AVB metadata. That geometric fit does **not** make the overlay a valid replacement for the base DTB.
+6. The Build #110 structural candidate's boot header reports a 37,357-byte DTB at offset 17,371,136, and those bytes hash exactly to the overlay above. Therefore this candidate places the overlay in the boot image's base-DTB slot instead of preserving the 407,377-byte stock base DTB.
+7. The ramdisk in the candidate does match the stock ramdisk byte-for-byte (1,480,439 bytes; SHA-256 `13cc409d423b1f3033437d5a4d3e2776ed684f895c199a1efb9d0bfbbf029529`). That positive check does not remedy the incorrect DTB placement.
+8. A layout-only calculation showed that the kernel plus overlay-sized payload fits before embedded AVB metadata. Geometric fit does **not** make an overlay a valid replacement for the base DTB.
 
 ## Required correction
 
-- Preserve the original BEYE4 base DTB in `boot.img`.
+- Do not use the Build #110 structural candidate for device testing.
+- Preserve the original BEYE4 base DTB in any future boot-image analysis.
 - Treat the Build #110 DTB-named output as a DT overlay candidate associated with the stock DTBO path, not as the boot image's base DTB.
 - Before any future DTBO packaging decision, independently compare the exact overlay against the stock BEYE4 DTBO table and verify its entry metadata/compatibility.
 - Keep the boot-image/AVB release gate closed. This audit does not validate AVB, Samsung bootloader acceptance, or runtime boot.
