@@ -21,11 +21,29 @@ jobs:
           persist-credentials: false
 
       - name: Install kernel build dependencies
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            bc binutils-aarch64-linux-gnu bison build-essential flex git libelf-dev libncurses-dev \
+          set -euo pipefail
+          packages=(
+            bc binutils-aarch64-linux-gnu bison build-essential flex git libelf-dev libncurses-dev
             libssl-dev python3 unzip zip zlib1g-dev device-tree-compiler
+          )
+          missing=()
+          for package in "${packages[@]}"; do
+            if ! dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'install ok installed'; then
+              missing+=("$package")
+            fi
+          done
+          if (("${#missing[@]}")); then
+            echo "Missing packages: ${missing[*]}"
+            sudo timeout 8m apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 -o Acquire::ForceIPv4=true
+            sudo timeout 8m apt-get install -y --no-install-recommends "${missing[@]}"
+          else
+            echo "All kernel build dependencies are already installed on the GitHub runner."
+          fi
+          for package in "${packages[@]}"; do
+            dpkg-query -W -f='${Status}' "$package" | grep -q 'install ok installed'
+          done
 
       - name: Download and verify Samsung OSRC source archives
         shell: bash
