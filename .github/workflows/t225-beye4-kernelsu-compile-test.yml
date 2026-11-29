@@ -443,159 +443,17 @@ jobs:
             gta7lite_defconfig 2>&1 | tee evidence/configure.log
           grep -E '^(CONFIG_KSU=y|CONFIG_KSU_MANUAL_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
           grep -q '^CONFIG_KSU=y$' source/out/.config
-          grep -q '^CONFIG_KSU_MANUAL_HOOK=y
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- headers_install
-          test -s source/out/usr/include/linux/unistd.h
-
-      - name: Compile LTE BEYE4 kernel with KernelSU Next
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
-          export ANDROID_MAJOR_VERSION=r
-          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
-            -j2 2>&1 | tee evidence/kernel-build.log
-          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
-          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
-          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
-          test -s source/out/arch/arm64/boot/Image.gz
-          test -s source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb
-          cp source/out/arch/arm64/boot/Image.gz evidence/
-          cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
-          cp source/out/.config evidence/kernel-config
-          cp source/out/System.map evidence/System.map
-          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb > evidence/build-output-sha256.txt
-          {
-            echo 'Build type: compile-only; no boot image or flashable package created.'
-            echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
-            echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a.'
-            echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156e5950eab13655b26c.'
-            echo 'Archive hashes are mirror integrity pins, not Samsung-authenticated signatures.'
-            echo 'No device operation was performed.'
-          } > evidence/manifest.txt
-
-      - name: Upload compile-only evidence and kernel outputs
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: t225-beye4-kernelsu-compile-only
-          path: evidence/
-          if-no-files-found: warn
-          retention-days: 14
- source/out/.config
-          # Prefer the kernel's supported performance optimization level.
-          # Do not change HZ, preemption, cpufreq governors, or voltage/frequency
-          # tables without device-specific runtime measurements.
-          grep -q '^config CC_OPTIMIZE_FOR_PERFORMANCE
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- headers_install
-          test -s source/out/usr/include/linux/unistd.h
-
-      - name: Compile LTE BEYE4 kernel with KernelSU Next
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
-          export ANDROID_MAJOR_VERSION=r
-          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
-            -j2 2>&1 | tee evidence/kernel-build.log
-          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
-          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
-          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
-          test -s source/out/arch/arm64/boot/Image.gz
-          test -s source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb
-          cp source/out/arch/arm64/boot/Image.gz evidence/
-          cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
-          cp source/out/.config evidence/kernel-config
-          cp source/out/System.map evidence/System.map
-          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb > evidence/build-output-sha256.txt
-          {
-            echo 'Build type: compile-only; no boot image or flashable package created.'
-            echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
-            echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a.'
-            echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156e5950eab13655b26c.'
-            echo 'Archive hashes are mirror integrity pins, not Samsung-authenticated signatures.'
-            echo 'No device operation was performed.'
-          } > evidence/manifest.txt
-
-      - name: Upload compile-only evidence and kernel outputs
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: t225-beye4-kernelsu-compile-only
-          path: evidence/
-          if-no-files-found: warn
-          retention-days: 14
- source/init/Kconfig
+          grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+          # Select the kernel-supported performance optimization level.
+          # Keep scheduler, HZ, preemption, cpufreq and thermal policy at Samsung defaults.
+          grep -q '^config CC_OPTIMIZE_FOR_PERFORMANCE$' source/init/Kconfig
           source/scripts/config --file source/out/.config --enable CC_OPTIMIZE_FOR_PERFORMANCE
           source/scripts/config --file source/out/.config --disable CC_OPTIMIZE_FOR_SIZE
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \\
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \\
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
+            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
             CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           grep -E '^(CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y|CONFIG_HZ=|CONFIG_HZ_[0-9]+=|CONFIG_PREEMPT|CONFIG_NO_HZ|CONFIG_CPU_FREQ|CONFIG_CPU_FREQ_GOV|CONFIG_ZRAM|CONFIG_ZSMALLOC|CONFIG_LZ4)' source/out/.config | tee evidence/performance-config-audit.txt
-          grep -q '^CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- headers_install
-          test -s source/out/usr/include/linux/unistd.h
-
-      - name: Compile LTE BEYE4 kernel with KernelSU Next
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
-          export ANDROID_MAJOR_VERSION=r
-          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
-            -j2 2>&1 | tee evidence/kernel-build.log
-          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
-          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
-          "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
-          test -s source/out/arch/arm64/boot/Image.gz
-          test -s source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb
-          cp source/out/arch/arm64/boot/Image.gz evidence/
-          cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
-          cp source/out/.config evidence/kernel-config
-          cp source/out/System.map evidence/System.map
-          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb > evidence/build-output-sha256.txt
-          {
-            echo 'Build type: compile-only; no boot image or flashable package created.'
-            echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
-            echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a.'
-            echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156e5950eab13655b26c.'
-            echo 'Archive hashes are mirror integrity pins, not Samsung-authenticated signatures.'
-            echo 'No device operation was performed.'
-          } > evidence/manifest.txt
-
-      - name: Upload compile-only evidence and kernel outputs
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: t225-beye4-kernelsu-compile-only
-          path: evidence/
-          if-no-files-found: warn
-          retention-days: 14
- source/out/.config
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y$' source/out/.config
           # Install target UAPI headers before compiling KernelSU Next's preinit runner.
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
@@ -629,8 +487,9 @@ jobs:
           {
             echo 'Build type: compile-only; no boot image or flashable package created.'
             echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
-            echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a.'
-            echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156e5950eab13655b26c.'
+            echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'
+            echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'
+            echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156c5950eab13655b26c.'
             echo 'Archive hashes are mirror integrity pins, not Samsung-authenticated signatures.'
             echo 'No device operation was performed.'
           } > evidence/manifest.txt
