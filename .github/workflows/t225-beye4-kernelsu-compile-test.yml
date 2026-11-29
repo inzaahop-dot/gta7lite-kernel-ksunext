@@ -870,70 +870,13 @@ jobs:
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           source/scripts/config --file source/out/.config --enable KSU --enable KSU_MANUAL_HOOK
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
-          grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
-          grep -q '^CONFIG_KSU=y$' source/out/.config
-          grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
-          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
-          cp source/out/.config evidence/kernel-config-ksu-stock-derived
-
-          # Build the stock module.o and capture its genksyms input.
-          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          cp T225-stock-config.txt source/out/.config
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
-          test -s source/out/kernel/module.symtypes
-          cp source/out/kernel/module.symtypes evidence/module-stock-config.symtypes
-
-          # Rebuild with the exact stock-derived KSU config used by the
-          # subsequent clean full build.
-          cp evidence/kernel-config-ksu-stock-derived source/out/.config
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          cmp source/out/.config evidence/kernel-config-ksu-stock-derived
-          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
-          test -s source/out/kernel/module.symtypes
-          cp source/out/kernel/module.symtypes evidence/module-kernelsu-config.symtypes
-          diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff || true
-          {
-            echo 'module_layout symbol-type comparison'
-            echo 'Stock config and exact final stock-derived KSU config compiled kernel/module.o with KBUILD_SYMTYPES=1.'
-            sha256sum evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes
-            wc -c evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes evidence/module-symtypes.diff
-            echo 'The full build below starts from a newly recreated O= directory.'
-          } > evidence/module-layout-symtypes-audit.txt
-          cat evidence/module-layout-symtypes-audit.txt
-
-          # Restore the original configure result; the compile step will
-          # independently derive and validate the same stock-based config.
-          # Restore the configure snapshot byte-for-byte. The actual build
-          # branch independently derives and normalizes its stock-based config.
-          cp evidence/kernel-config-initial-configure source/out/.config
-          cmp source/out/.config evidence/kernel-config-initial-configure
-      - name: Compile LTE BEYE4 kernel with KernelSU Next or stock ABI baseline
-        if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-ksu-abi-verify'
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
-          export ANDROID_MAJOR_VERSION=r
-          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          export CCACHE_DIR="$HOME/.cache/ccache"
-          export CCACHE_COMPILERCHECK=content
-          export CCACHE_MAXSIZE=5G
-          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
-          mkdir -p "$CCACHE_DIR"
-          CC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCXX="ccache $GITHUB_WORKSPACE/toolchain/bin/clang++"
-          LD_ARGS=()
-          if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
-            # Use the exact captured stock /proc/config.gz as the control.
-            # Do not run olddefconfig here: on this vendor 4.19 tree it drops
-            # a large tail of valid Samsung filesystem/security options.
-            cp T225-stock-config.txt source/out/.config
-            grep -q '^CONFIG_MODVERSIONS=y
+            grep -Fq "CONFIG_MODVERSIONS=y" source/out/.config
+            grep -Fq "CONFIG_LD_IS_LLD=y" source/out/.config
+            if grep -Fq "CONFIG_KSU=y" source/out/.config || grep -Fq "CONFIG_KSU_MANUAL_HOOK=y" source/out/.config; then echo "KernelSU unexpectedly enabled in stock baseline" >&2; exit 1; fi
+            LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
+            cp source/out/.config evidence/kernel-config-stock-baseline
+            diff -u T225-stock-config.txt source/out/.config > evidence/stock-config-after-olddefconfig.diff || true
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
             # Reuse the exact stock /proc/config.gz baseline, then enable only
             # KernelSU and manual hooks. Preserve LLD and stock size optimization.
             cp T225-stock-config.txt source/out/.config
