@@ -33,6 +33,18 @@ Evidence:
 
 This resolves the **name-only regional concern**, not the device-tree validation gate. The source DTB output remains a DT overlay, not a base DTB. Exact compatibility still requires comparing the stock SKZ/BEYE4 boot DTB and DTBO contents against the source overlay and confirming the relevant board properties. Do not infer this from the `eur_open` filename alone.
 
+## Exact SKZ stock DTBO comparison (Build #122)
+
+The stock `boot.img` and `dtbo.img` supplied for this BEYE4 target were independently parsed against the Build #122 DTB-named output:
+
+- Stock `dtbo.img` SHA-256: `e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db`.
+- DT table: magic `0xd7b7ab1e`, total size 37,421 bytes, header size 32, entry size 32, exactly **one** entry.
+- The sole entry begins at offset 64, is 37,357 bytes, and has SHA-256 `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`.
+- Build #122 `mt8768t_gta7lite_eur_open_00.dtb` is byte-for-byte identical to that sole stock DTBO entry.
+- Stock boot base-DTB payload is separate: 407,377 bytes at offset 17,326,080, with SHA-256 `3088df2ca4cd90a15bf5ab7e51dc70f80567411e7b1ca75c9970a64a9c456504`; its FDT magic starts 64 bytes into the payload.
+
+**Conclusion:** the `EUR OPEN 00` overlay is not an unrelated EU overlay accidentally introduced by this build. It is the exact sole overlay already present in the supplied SKZ/BEYE4 stock `dtbo.img`. The earlier concern about the filename indicating the wrong CSC is resolved. However, the overlay must remain in the DTBO role; it must not replace the stock base DTB in `boot.img`. This confirms source-artifact identity, not successful boot or AVB acceptance.
+
 ## Required correction
 
 - Do not use the Build #110 structural candidate for device testing.
