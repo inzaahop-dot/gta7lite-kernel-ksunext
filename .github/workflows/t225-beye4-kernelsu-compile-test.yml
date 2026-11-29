@@ -53,6 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p evidence/arm64-memory-audit
           python3 - <<'PY'
           from pathlib import Path
           import re
