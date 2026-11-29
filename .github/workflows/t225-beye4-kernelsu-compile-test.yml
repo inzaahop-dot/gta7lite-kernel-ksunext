@@ -113,6 +113,7 @@ jobs:
           targets = [
               Path("source/drivers/input/touchscreen/mediatek/hxchipset/Kconfig"),
               Path("source/drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig"),
+              Path("source/drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig"),
           ]
           findings = []
           # The pinned Samsung archives may already contain clean Kconfig files.
@@ -122,15 +123,15 @@ jobs:
                   findings.append(f"{p}: not present in this source archive")
                   continue
               original = p.read_text()
-              malformed = re.findall(r"(?m)^\+(?:config|choice)\b", original)
-              if malformed:
-                  fixed, count = re.subn(r"(?m)^\+(?=(?:config|choice)\b)", "", original)
-                  if re.search(r"(?m)^\+(?:config|choice)\b", fixed):
-                      raise SystemExit(f"Malformed Himax Kconfig prefixes remain in {p}")
+              # Remove vendor-export diff markers from the start of Kconfig lines.
+              fixed, count = re.subn(r"(?m)^\+", "", original)
+              if re.search(r"(?m)^\+", fixed):
+                  raise SystemExit(f"Malformed leading '+' remains in {p}")
+              if count:
                   p.write_text(fixed)
-                  findings.append(f"{p}: repaired {count} malformed statement prefixes")
+                  findings.append(f"{p}: removed {count} leading diff prefixes")
               else:
-                  findings.append(f"{p}: clean; no malformed statement prefixes found")
+                  findings.append(f"{p}: clean; no leading diff prefixes found")
           if not any(p.exists() for p in targets):
               raise SystemExit("Neither expected Himax Kconfig file exists in the extracted Samsung source")
           report = ["Himax Kconfig validation:"]
@@ -736,9 +737,9 @@ jobs:
           LD_ARGS=()
           if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
             cp T225-stock-config.txt source/out/.config
-            # Keep KernelSU disabled for the isolated stock ABI baseline.
-            printf '\n# CONFIG_KSU is not set\n# CONFIG_KSU_MANUAL_HOOK is not set\n' >> source/out/.config
             make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$CC" HOSTCXX="$CC" LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+            # Explicitly disable the newly-added KSU symbols after Kconfig resolves stock options.
+            source/scripts/config --file source/out/.config --disable KSU --disable KSU_MANUAL_HOOK
             grep -q '^CONFIG_MODVERSIONS=y$' source/out/.config
             grep -q '^CONFIG_LD_IS_LLD=y$' source/out/.config
             grep -q '^# CONFIG_KSU is not set$' source/out/.config
