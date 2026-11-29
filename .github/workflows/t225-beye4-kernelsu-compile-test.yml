@@ -442,13 +442,33 @@ jobs:
               raise SystemExit("put_seccomp_filter compatibility backport did not validate")
           Path("evidence/seccomp-abi-preservation.txt").write_text(
               "PASS: backported the Linux 4.19 put_seccomp_filter() wrapper.\n"
-              "PASS: KernelSU Kbuild can use its legacy filter-release path.\n"
+              "PASS: guarded KernelSU Kbuild's automatic filter_count fallback.\n"
               "PASS: no atomic_t filter_count was added to struct seccomp.\n"
               "The stock task_struct/seccomp layout is preserved.\n"
           )
 
           kbuild = Path("work/KernelSU-Next/kernel/Kbuild")
           kbuild_text = kbuild.read_text()
+
+          # The pinned KSU Kbuild adds filter_count whenever the field is
+          # absent, regardless of whether the 4.19 put_seccomp_filter API is
+          # available. Guard that fallback so this device keeps stock ABI.
+          seccomp_start = kbuild_text.find('ifneq ($(shell grep -q "atomic_t filter_count;"')
+          seccomp_end = kbuild_text.find("\nendif", seccomp_start)
+          if seccomp_start < 0 or seccomp_end < 0:
+              raise SystemExit("Pinned KSU seccomp fallback block changed; refusing blind replacement")
+          seccomp_end += len("\nendif")
+          old_seccomp = kbuild_text[seccomp_start:seccomp_end]
+          if old_seccomp.count("patching struct seccomp for filter_count") != 1:
+              raise SystemExit("Expected one KSU filter_count fallback block")
+          new_seccomp = r"""ifneq ($(shell grep -wq "put_seccomp_filter" $(srctree)/kernel/seccomp.c $(srctree)/include/linux/seccomp.h; echo $?),0)
+          ifneq ($(shell grep -q "atomic_t filter_count;" $(srctree)/include/linux/seccomp.h; echo $?),0)
+          $(info -- KernelSU-Next: legacy put_seccomp_filter unavailable; adding filter_count)
+          $(shell sed -i -e '/int mode;/a\	atomic_t filter_count;' -e '/#include <linux\\/thread_info.h>/a\\#include <linux/atomic.h>' $(srctree)/include/linux/seccomp.h)
+          endif
+          endif"""
+          kbuild_text = kbuild_text[:seccomp_start] + new_seccomp + kbuild_text[seccomp_end:]
+
           gate_start = kbuild_text.find("ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)")
           gate_end_marker = "endif\nendif"
           gate_end = kbuild_text.find(gate_end_marker, gate_start)
