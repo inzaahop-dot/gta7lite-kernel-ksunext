@@ -461,11 +461,11 @@ jobs:
           old_seccomp = kbuild_text[seccomp_start:seccomp_end]
           if old_seccomp.count("patching struct seccomp for filter_count") != 1:
               raise SystemExit("Expected one KSU filter_count fallback block")
-          new_seccomp = "\\n".join([
+          new_seccomp = "\n".join([
               'ifneq ($(shell grep -wq "put_seccomp_filter" $(srctree)/kernel/seccomp.c $(srctree)/include/linux/seccomp.h; echo $$?),0)',
               'ifneq ($(shell grep -q "atomic_t filter_count;" $(srctree)/include/linux/seccomp.h; echo $$?),0)',
               '$(info -- KernelSU-Next: legacy put_seccomp_filter unavailable; adding filter_count)',
-              r"$(shell sed -i -e '/int mode;/a\\ atomic_t filter_count;' -e '/#include <linux\\/thread_info.h>/a\\#include <linux/atomic.h>' $(srctree)/include/linux/seccomp.h)",
+              r"$(shell sed -i -e '/int mode;/a\ atomic_t filter_count;' -e '/#include <linux\/thread_info.h>/a\#include <linux/atomic.h>' $(srctree)/include/linux/seccomp.h)",
               "endif",
               "endif",
           ])
