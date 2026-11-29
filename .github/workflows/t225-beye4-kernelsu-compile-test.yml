@@ -9,6 +9,7 @@ on:
       - work/t225-module-abi-audit
       - work/t225-stock-abi-baseline2
       - work/t225-ksu-abi-verify
+      - work/t225-ksu-stock-abi-build
 
 permissions:
   contents: read
