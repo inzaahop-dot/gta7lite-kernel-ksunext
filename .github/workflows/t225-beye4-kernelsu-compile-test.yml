@@ -134,7 +134,7 @@ jobs:
               node.value for node in ast.walk(tree)
               if isinstance(node, ast.Constant) and isinstance(node.value, bytes)
           }
-          required = {b"\\x1f\\x8b", b"\\xd0\\x0d\\xfe\\xed"}
+          required = {b"\x1f\x8b", b"\xd0\x0d\xfe\xed"}
           missing = required - byte_constants
           if missing:
               raise SystemExit(f"boot-layout audit magic constants missing: {missing!r}")
