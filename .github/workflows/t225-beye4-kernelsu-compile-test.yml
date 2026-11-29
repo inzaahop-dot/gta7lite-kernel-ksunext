@@ -172,7 +172,7 @@ jobs:
 
           # UAPI 5 includes EVENT_SERVICES and its one-shot start/skip result.
           dispatch = (root / "kernel/supercall/dispatch.c").read_text()
-          event = re.search(r"case EVENT_SERVICES\\s*:\\s*\\{(.*?)\\n\\s*\\}", dispatch, re.S)
+          event = re.search(r"case EVENT_SERVICES\s*:\s*\{(.*?)\n\s*\}", dispatch, re.S)
           if not event or "return 1;" not in event.group(1) or "services_started" not in event.group(1):
               raise SystemExit("Pinned driver does not implement UAPI-5 EVENT_SERVICES semantics")
 
@@ -196,8 +196,8 @@ jobs:
               "UAPI-6 symbol-lookup extension: not used by UAPI-5 manager",
               "No manager version spoofing; kernel version remains derived from pinned source",
           ]
-          Path("evidence/ksu-uapi-compatibility.txt").write_text("\\n".join(report) + "\\n")
-          print("\\n".join(report))
+          Path("evidence/ksu-uapi-compatibility.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
           PY
 
       - name: Integrate pinned KernelSU Next manual hooks
