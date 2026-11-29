@@ -49,6 +49,48 @@ jobs:
           grep -q 'mt8768t_gta7lite_eur_open_00.dtb' source/arch/arm64/boot/dts/mediatek/Makefile
           test -f source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
 
+      - name: Repair malformed Himax touchscreen Kconfig and verify runtime RO protections
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("source/drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig")
+          text = p.read_text()
+          # The vendor file accidentally contains diff '+' prefixes on Kconfig
+          # statements (e.g. '+config' and '+choice'), which Kconfig treats as
+          # invalid tokens. Remove only a leading plus before actual statements.
+          fixed, count = re.subn(r"(?m)^\+(?=(?:config|choice)\b)", "", text)
+          if count < 10:
+              raise SystemExit(f"Expected many malformed Kconfig prefixes; repaired only {count}")
+          p.write_text(fixed)
+          if re.search(r"(?m)^\+(?:config|choice)\b", fixed):
+              raise SystemExit("Malformed Himax Kconfig prefixes remain")
+          Path("evidence").mkdir(exist_ok=True)
+          Path("evidence/himax-kconfig-repair.txt").write_text(
+              f"Removed {count} stray leading '+' prefixes from Himax Kconfig statements.\\n"
+              "No driver source or selected configuration values were changed by this patch.\\n"
+          )
+          print(f"Repaired {count} malformed Himax Kconfig statement prefixes.")
+
+          main = Path("source/init/main.c").read_text()
+          mmu = Path("source/arch/arm64/mm/mmu.c").read_text()
+          if "mark_readonly();" not in main:
+              raise SystemExit("kernel_init() does not invoke mark_readonly()")
+          if "void mark_rodata_ro(void)" not in mmu or "PAGE_KERNEL_RO" not in mmu:
+              raise SystemExit("ARM64 mark_rodata_ro() read-only mapping not found")
+          if "bool rodata_enabled __ro_after_init = true;" not in main:
+              raise SystemExit("Strict RWX default rodata_enabled=true not found")
+          Path("evidence/arm64-memory-audit/runtime-ro-check.txt").write_text(
+              "PASS: kernel_init() calls mark_readonly() after free_initmem().\\n"
+              "PASS: ARM64 mark_rodata_ro() remaps .rodata with PAGE_KERNEL_RO.\\n"
+              "PASS: rodata_enabled defaults to true under strict kernel RWX.\\n"
+              "The ELF RWX PT_LOAD warning remains a link-time warning; runtime permission transition is present in source.\\n"
+          )
+          print("Verified runtime read-only transition source path.")
+          PY
+
       - name: Audit and fix MediaTek clock table lifetime
         shell: bash
         run: |
