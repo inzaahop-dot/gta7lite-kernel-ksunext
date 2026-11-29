@@ -766,7 +766,7 @@ jobs:
             cp source/out/.config evidence/kernel-config-ksu-stock-derived
             diff -u T225-stock-config.txt source/out/.config > evidence/ksu-stock-config-diff.txt || true
           fi
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${LD_ARGS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j2 2>&1 | tee evidence/kernel-build.log
+          KBUILD_SYMTYPES=1 make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${LD_ARGS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j2 2>&1 | tee evidence/kernel-build.log
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
@@ -778,6 +778,17 @@ jobs:
           cp source/out/System.map evidence/System.map
           test -s source/out/Module.symvers
           cp source/out/Module.symvers evidence/Module.symvers
+          find source/out -type f -name '*.symtypes' -print | sort > evidence/symtypes-files.txt
+          if [[ -s evidence/symtypes-files.txt ]]; then
+            tar -czf evidence/kernel-symtypes.tar.gz -T evidence/symtypes-files.txt
+            while IFS= read -r symfile; do
+              if grep -q 'module_layout' "$symfile"; then
+                cp "$symfile" evidence/module-layout-source.symtypes
+                break
+              fi
+            done < evidence/symtypes-files.txt
+          fi
+          grep -R -n -E 'CONFIG_KSU|ksu_' source/include/linux/module.h source/kernel/module.c source/include/linux/moduleparam.h > evidence/ksu-module-struct-source-scan.txt || true
           if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
             actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
             { echo "Expected stock vendor CRC: 0xa6405d15"; echo "Stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-stock-baseline.txt
