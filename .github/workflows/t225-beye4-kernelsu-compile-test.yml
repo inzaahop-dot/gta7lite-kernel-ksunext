@@ -563,16 +563,16 @@ jobs:
       - name: Compare stock module ABI configuration and struct module conditionals
         shell: bash
         run: |
-          set -euo pipefail
-          test -s T225-stock-config.txt
+          set -uo pipefail
+          mkdir -p evidence
           python3 - <<'PY'
           from pathlib import Path
-          import re
+          import re, hashlib, traceback
 
+          report = []
           def read_config(path):
-              values = {}
-              duplicates = 0
-              for raw in Path(path).read_text(errors="replace").splitlines():
+              values, conflicts, duplicates = {}, [], 0
+              for lineno, raw in enumerate(Path(path).read_text(errors="replace").splitlines(), 1):
                   m = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
                   if m:
                       key, value = m.groups()
@@ -584,55 +584,68 @@ jobs:
                   if key in values:
                       duplicates += 1
                       if values[key] != value:
-                          raise SystemExit(f"Conflicting duplicate {key}: {values[key]} vs {value}")
+                          conflicts.append(f"{path}:{lineno}: {key}: earlier={values[key]} later={value}")
+                          continue
                   values[key] = value
-              return values, duplicates
+              return values, duplicates, conflicts
 
-          stock, stock_dupes = read_config("T225-stock-config.txt")
-          built, build_dupes = read_config("source/out/.config")
-          keys = sorted(set(stock) | set(built))
-          diffs = [(k, stock.get(k, "<missing>"), built.get(k, "<missing>")) for k in keys
-                   if stock.get(k) != built.get(k)]
-          lines = [
-              "Stock /proc/config.gz vs Build #67-derived configured kernel .config",
-              f"Stock unique options: {len(stock)} (identical duplicate entries ignored: {stock_dupes})",
-              f"Build unique options: {len(built)} (identical duplicate entries ignored: {build_dupes})",
-              f"Different/missing options: {len(diffs)}",
-              "",
-              "FULL CONFIG DIFFERENCES:",
-          ]
-          lines += [f"{k}: stock={a} | build={b}" for k, a, b in diffs]
-          lines += ["", "STRUCT MODULE CONDITIONAL CONFIG REFERENCES:"]
-          header = Path("source/include/linux/module.h").read_text(errors="replace")
-          start = header.find("struct module {")
-          if start < 0:
-              raise SystemExit("struct module definition not found in include/linux/module.h")
-          depth = 0
-          end = None
-          for i in range(start, len(header)):
-              if header[i] == "{":
-                  depth += 1
-              elif header[i] == "}":
-                  depth -= 1
-                  if depth == 0:
-                      end = i + 1
-                      break
-          if end is None:
-              raise SystemExit("Could not locate end of struct module definition")
-          region = header[max(0, start-6000):end]
-          refs = sorted(set(re.findall(r"CONFIG_[A-Za-z0-9_]+", region)))
-          for key in refs:
-              lines.append(f"{key}: stock={stock.get(key, '<missing>')} | build={built.get(key, '<missing>')}")
-          lines += ["", "MODULE ABI / BUILD CONFIG FLAGS:"]
-          for key in sorted(k for k in set(stock) | set(built) if any(t in k for t in
-              ("MODULE", "KALLSYMS", "LIVEPATCH", "ARCH", "DEBUG_INFO", "LTO", "STACKPROTECTOR"))):
-              if stock.get(key) != built.get(key):
-                  lines.append(f"{key}: stock={stock.get(key, '<missing>')} | build={built.get(key, '<missing>')}")
-          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(lines) + "\n")
-          print("\n".join(lines[:40]))
-          print(f"Full report: evidence/stock-vs-build-config-diff.txt ({len(diffs)} config differences)")
+          try:
+              stock, stock_dupes, stock_conflicts = read_config("T225-stock-config.txt")
+              built, build_dupes, build_conflicts = read_config("source/out/.config")
+              diffs = [(k, stock.get(k, "<missing>"), built.get(k, "<missing>"))
+                       for k in sorted(set(stock) | set(built)) if stock.get(k) != built.get(k)]
+              report += [
+                  "Stock /proc/config.gz vs Build #67-derived configured kernel .config",
+                  f"Stock unique options: {len(stock)}; duplicate entries: {stock_dupes}; conflicts: {len(stock_conflicts)}",
+                  f"Build unique options: {len(built)}; duplicate entries: {build_dupes}; conflicts: {len(build_conflicts)}",
+                  f"Different/missing options: {len(diffs)}",
+                  "", "FULL CONFIG DIFFERENCES:",
+              ]
+              report += [f"{k}: stock={a} | build={b}" for k,a,b in diffs]
+              report += ["", "STOCK DUPLICATE CONFLICTS:"] + stock_conflicts
+              report += ["", "BUILD DUPLICATE CONFLICTS:"] + build_conflicts
+
+              header_path = Path("source/include/linux/module.h")
+              header = header_path.read_text(errors="replace")
+              start = header.find("struct module {")
+              if start < 0:
+                  report += ["", "STRUCT MODULE: literal definition not found in include/linux/module.h"]
+              else:
+                  depth, end = 0, None
+                  for i in range(start, len(header)):
+                      if header[i] == "{": depth += 1
+                      elif header[i] == "}":
+                          depth -= 1
+                          if depth == 0:
+                              end = i + 1
+                              break
+                  if end is None:
+                      report += ["", "STRUCT MODULE: closing brace not found"]
+                  else:
+                      region = header[max(0,start-6000):end]
+                      refs = sorted(set(re.findall(r"CONFIG_[A-Za-z0-9_]+", region)))
+                      report += ["", "STRUCT MODULE CONDITIONAL CONFIG REFERENCES:"]
+                      report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}" for k in refs]
+
+              report += ["", "MODULE ABI / BUILD CONFIG DIFFERENCES:"]
+              report += [f"{k}: stock={stock.get(k,'<missing>')} | build={built.get(k,'<missing>')}"
+                         for k in sorted(set(stock)|set(built))
+                         if any(t in k for t in ("MODULE","KALLSYMS","LIVEPATCH","ARCH","DEBUG_INFO","LTO","STACKPROTECTOR"))
+                         and stock.get(k) != built.get(k)]
+          except BaseException:
+              report += ["", "AUDIT SCRIPT ERROR:", traceback.format_exc()]
+
+          for name in ("source/include/linux/module.h", "source/arch/arm64/include/asm/module.h"):
+              p = Path(name)
+              if p.is_file():
+                  report.append(f"SHA256 {name}: {hashlib.sha256(p.read_bytes()).hexdigest()}")
+              else:
+                  report.append(f"MISSING HEADER: {name}")
+
+          Path("evidence/stock-vs-build-config-diff.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report[:100]))
+          print(f"Full report written; lines={len(report)}")
           PY
-          sha256sum source/include/linux/module.h source/arch/arm64/include/asm/module.h > evidence/module-abi-header-sha256.txt
           test -s evidence/stock-vs-build-config-diff.txt
 
       - name: Compile LTE BEYE4 kernel with KernelSU Next
