@@ -81,7 +81,15 @@ jobs:
                   for m in pat.finditer(src):
                       hits.append((p, src, m))
               if len(hits) != 1:
-                  raise SystemExit(f"Expected exactly one {annotation} declaration for {name}; found {len(hits)}")
+                  detail = []
+                  for p, src, m in hits:
+                      line_no = src.count("\\n", 0, m.start()) + 1
+                      line = src.splitlines()[line_no - 1].strip()
+                      detail.append(f"{p}:{line_no}: {line}")
+                  report = f"Expected exactly one {annotation} declaration for {name}; found {len(hits)}\\n" + "\\n".join(detail) + "\\n"
+                  Path("evidence/clock-table-lifetime-candidates.txt").write_text(report)
+                  print(report)
+                  raise SystemExit(1)
               p, src, m = hits[0]
               p.write_text(src[:m.start()] + m.group(1) + src[m.end():])
               changed.append(f"{p}: {name} {annotation} -> resident data")
