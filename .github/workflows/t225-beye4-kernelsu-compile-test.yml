@@ -280,6 +280,30 @@ jobs:
           test -x toolchain/bin/aarch64-linux-gnu-ld
           toolchain/bin/aarch64-linux-gnu-ld --version > evidence/cross-linker-version.txt
 
+      - name: Install ccache 4.14.3 (Linux x86_64 glibc)
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/ccache-4.14.3-linux-x86_64-glibc.tar.gz"
+          curl --fail --location --retry 3 --retry-all-errors \
+            'https://github.com/ccache/ccache/releases/download/v4.14.3/ccache-4.14.3-linux-x86_64-glibc.tar.gz' \
+            -o "$archive"
+          echo '9ac91421d7372565118cb421e4dc2d03f273a11ab81ab9e051fd1cb4577222d7  '"$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/ccache-extract"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/ccache-extract"
+          binary="$(find "$RUNNER_TEMP/ccache-extract" -type f -name ccache -perm -u+x -print -quit)"
+          test -n "$binary"
+          sudo install -m 0755 "$binary" /usr/local/bin/ccache
+          ccache --version
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-v1-${{ runner.os }}-clang-r383902-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ccache-v1-${{ runner.os }}-clang-r383902-${{ github.ref_name }}-
+            ccache-v1-${{ runner.os }}-clang-r383902-
       - name: Pin KernelSU Next legacy source
         shell: bash
         run: |
@@ -734,9 +758,14 @@ jobs:
           export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
           export ANDROID_MAJOR_VERSION=r
           CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+          export CCACHE_DIR="$HOME/.cache/ccache"
+          export CCACHE_COMPILERCHECK=content
+          export CCACHE_MAXSIZE=5G
+          export CCACHE_BASEDIR="$GITHUB_WORKSPACE"
+          mkdir -p "$CCACHE_DIR"
+          CC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="ccache $GITHUB_WORKSPACE/toolchain/bin/clang++"
           LD_ARGS=()
           if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
             cp T225-stock-config.txt source/out/.config
@@ -812,6 +841,7 @@ jobs:
             actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
             { echo "Expected stock vendor CRC: 0xa6405d15"; echo "KernelSU-enabled stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-ksu-abi.txt
           fi
+          ccache --show-stats | tee evidence/ccache-stats.txt
           sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
           {
             echo 'Build type: compile-only; no boot image or flashable package created.'
