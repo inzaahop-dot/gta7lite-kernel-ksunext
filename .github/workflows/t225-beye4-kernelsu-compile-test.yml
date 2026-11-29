@@ -748,7 +748,8 @@ jobs:
                   if key in values:
                       duplicates += 1
                       if values[key] != value:
-                          conflicts.append(f"{path}:{lineno}: {key}: earlier={values[key]} later={value}")                          continue
+                          conflicts.append(f"{path}:{lineno}: {key}: earlier={values[key]} later={value}")
+                          continue
                   values[key] = value
               return values, duplicates, conflicts
 
