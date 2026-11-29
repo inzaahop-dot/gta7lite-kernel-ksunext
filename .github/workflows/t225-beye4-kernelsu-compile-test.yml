@@ -77,7 +77,8 @@ jobs:
                   pat = re.compile(
                       r"(?m)^([ \\t]*(?:static\\s+)?[^;\\n]*?\\b" + re.escape(name) +
                       r"\\s*\\[[^\\]\\n]*\\]\\s*)" + annotation + r"(?=\\s*(?:=|;))"
-                  )                  for m in pat.finditer(src):
+                  )
+                  for m in pat.finditer(src):
                       hits.append((p, src, m))
               if len(hits) != 1:
                   detail = []
