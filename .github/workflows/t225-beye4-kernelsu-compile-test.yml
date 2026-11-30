@@ -1507,6 +1507,58 @@ jobs:
           print("\n".join(report))
           PY
 
+      - name: Compare pinned Zopfli gzip against stock boot capacity
+        if: github.ref == 'refs/heads/audit/build157-stock-avb-analysis' && success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/zopfli-src work/zopfli-input
+          git clone --filter=blob:none https://github.com/google/zopfli.git work/zopfli-src
+          git -C work/zopfli-src checkout --detach ec2eabdaa8721aeef3028d2c7a82e05373db4eaf
+          test "$(git -C work/zopfli-src rev-parse HEAD)" = "ec2eabdaa8721aeef3028d2c7a82e05373db4eaf"
+          printf '%s\\n' "google/zopfli commit ec2eabdaa8721aeef3028d2c7a82e05373db4eaf" > evidence/zopfli-source-commit.txt
+          make -C work/zopfli-src zopfli -j2
+          work/zopfli-src/zopfli -h > evidence/zopfli-help.txt 2>&1
+          cp evidence/Image.gz evidence/Image.gz.gzip-original
+          gzip -dc evidence/Image.gz.gzip-original > work/zopfli-input/Image
+          work/zopfli-src/zopfli --i15 --gzip work/zopfli-input/Image
+          test -s work/zopfli-input/Image.gz
+          gzip -t work/zopfli-input/Image.gz
+          cmp <(gzip -dc evidence/Image.gz.gzip-original) <(gzip -dc work/zopfli-input/Image.gz)
+          original_size="$(stat -c '%s' evidence/Image.gz.gzip-original)"
+          optimized_size="$(stat -c '%s' work/zopfli-input/Image.gz)"
+          stock_kernel_size=15842433
+          if (( optimized_size < original_size )); then
+            cp work/zopfli-input/Image.gz evidence/Image.gz
+            selected="Zopfli"
+          else
+            cp evidence/Image.gz.gzip-original evidence/Image.gz
+            selected="stock kernel gzip output retained (Zopfli did not improve size)"
+          fi
+          gzip -t evidence/Image.gz
+          cmp <(gzip -dc evidence/Image.gz.gzip-original) <(gzip -dc evidence/Image.gz)
+          selected_size="$(stat -c '%s' evidence/Image.gz)"
+          {
+            echo "Pinned Zopfli commit: ec2eabdaa8721aeef3028d2c7a82e05373db4eaf"
+            echo "Iterations: 15"
+            echo "Original kernel gzip bytes: $original_size"
+            echo "Zopfli kernel gzip bytes: $optimized_size"
+            echo "Stock BEYE4 kernel gzip capacity bytes: $stock_kernel_size"
+            echo "Selected compressor: $selected"
+            echo "Selected kernel gzip bytes: $selected_size"
+            echo "Bytes saved vs original: $((original_size - selected_size))"
+            if (( selected_size <= stock_kernel_size )); then
+              echo "PASS: selected kernel gzip fits within the stock kernel component size."
+            else
+              echo "HOLD: selected kernel gzip remains larger than the stock kernel component."
+            fi
+            echo "PASS: gzip integrity check."
+            echo "PASS: decompressed kernel is byte-for-byte identical to the original Image."
+            sha256sum evidence/Image.gz.gzip-original evidence/Image.gz
+          } > evidence/kernel-gzip-optimization.txt
+          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtbo evidence/Module.symvers > evidence/build-output-sha256.txt
+          cat evidence/kernel-gzip-optimization.txt
+
       - name: Include reproducible boot repack tool
         if: always()
         shell: bash
