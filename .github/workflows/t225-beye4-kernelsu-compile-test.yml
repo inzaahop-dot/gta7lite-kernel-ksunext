@@ -10,6 +10,7 @@ on:
       - work/t225-stock-abi-baseline2
       - work/t225-ksu-abi-verify
       - work/t225-ksu-stock-abi-build
+      - work/t225-ksu-preinit-size-test
 
 permissions:
   contents: read
@@ -426,6 +427,24 @@ jobs:
           if ptext.count(enabled) != 1:
               raise SystemExit("Expected exactly one default preinit setting")
           preinit.write_text(ptext.replace(enabled, disabled, 1))
+
+          # Isolated size experiment: compile out the optional preinit subsystem.
+          # The UAPI-5 manager does not expose the UAPI-6 preinit interface, but
+          # this deliberately removes preinit functionality; never use this
+          # experimental kernel as a release candidate without an explicit decision.
+          kbuild = root / "kernel/Kbuild"
+          ktext = kbuild.read_text()
+          gate = "ifneq ($(wildcard $(KSU_UAPI_INC)/linux/unistd.h),)"
+          replacement = "ifeq ($(KSU_ENABLE_PREINIT),y)"
+          warning = "$(warning -- KernelSU: $(KSU_UAPI_INC) not found, preinit disabled)"
+          warning_replacement = "$(warning -- KernelSU: preinit disabled for isolated size experiment)"
+          if ktext.count(gate) != 1 or ktext.count(warning) != 1:
+              raise SystemExit("Pinned Kbuild preinit gate changed; refusing blind size-experiment patch")
+          ktext = ktext.replace(gate, replacement, 1)
+          ktext = ktext.replace(warning, warning_replacement, 1)
+          kbuild.write_text(ktext)
+          if "ifeq ($(KSU_ENABLE_PREINIT),y)" not in kbuild.read_text():
+              raise SystemExit("Preinit size-experiment gate was not applied")
 
           report = [
               "Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5",
