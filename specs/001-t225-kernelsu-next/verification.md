@@ -26,6 +26,18 @@ Job: `compile-ksu-kernel` — completed successfully; 34 main steps completed su
 - AVB parser test suite: 21 tests passed.
 - Three duplicate MT6359 module exports are recorded as present in the stock baseline too; the exact vendor module-load list was not available, so runtime impact remains unresolved.
 
+## Additional firmware-chain evidence from the offline package audit
+
+The separate AP/AVB audit records these checks:
+
+- Stock `vbmeta.img` and `vbmeta_system.img` are internally consistent AVB 1.0 SHA256_RSA4096 objects; their embedded signatures verify against their embedded public keys.
+- The stock `boot` and `recovery` salted hash descriptors match the extracted stock images.
+- Root vbmeta delegates `prism` and `optics` through chained descriptors at rollback-index locations 1 and 2. Child vbmeta signatures and public-key hashes were reported to match the parent chain.
+- The PRISM and OPTICS hashtree comparison found one leaf mismatch at data block 0 in each image; all other leaf hashes matched. FEC areas are present, but FEC decoding has **not** been completed. Do not claim these two images are fully verified.
+- The root descriptors for `bootloader`, `lk`, and `tee1` are not all freshly verified against the complete matching BL archive. The actual logical partition contents in `super.img` were not available for full hashtree verification.
+- The full five-file AP/BL/CP/CSC/HOME_CSC firmware archives were not available together for a fresh complete package/member audit.
+- The separately recorded structural candidate is 33,554,432 bytes, SHA-256 `8086da3c3268fe24948f72e0fe3111130fabf331ed3a55c4f67c6917b51f4b89`. Its ramdisk, base-DTB container and 703-byte trailer were preserved, and its payload fits the stock descriptor size boundary. Its salted digest does **not** match the stock boot descriptor; this candidate is not authenticated or approved.
+
 ## Important NOT RUN / BLOCKED
 
 - The run's own `boot-repack-status.txt` states: `SKIPPED: no pinned stock boot/dtbo URLs supplied; no boot image was assembled.`
