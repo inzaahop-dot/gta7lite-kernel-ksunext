@@ -25,7 +25,9 @@ Status values: PASS, FAIL, BLOCKED, NOT RUN, REVIEW.
 
 ## D. AVB / firmware trust
 - [x] D001 Run AVB parser and digest/signature unit tests. — PASS, 21 tests.
-- [ ] D002 Verify full stock AVB chain including prism/optics child vbmeta, rollback locations and all required descriptors from the exact complete firmware set. — BLOCKED; PRISM/OPTICS leaf 0 mismatch remains unexplained, FEC decoding not completed, and full BL/super partition validation is incomplete.
+- [x] D002a Verify PRISM hashtree and FEC correction against its signed child-vbmeta root. — PASS; all 255 corrected symbols in data block 0 verified, reconstructed tree matches stored tree byte-for-byte, root matches descriptor.
+- [x] D002b Verify OPTICS hashtree and FEC correction against its signed child-vbmeta root. — PASS; all 255 corrected symbols in data block 0 verified, reconstructed tree matches stored tree byte-for-byte, root matches descriptor.
+- [ ] D002 Verify the remaining full stock AVB chain and all root descriptors from the exact complete firmware set. — BLOCKED; full BL/super partition validation and fresh full-archive inventory remain incomplete.
 - [x] D003 Verify stock boot descriptor against exact stock boot image and compute candidate digest. — PASS for stock match; FAIL for modified candidate authentication. Candidate salted digest does not match stock descriptor.
 - [ ] D004 Establish a device-supported trusted boot path for a modified kernel without bypassing AVB or claiming Samsung signing. — BLOCKED; no Samsung private signing key or confirmed device trust path.
 - [ ] D005 Verify the complete stock recovery/restore route and partition mapping. — NOT RUN.
