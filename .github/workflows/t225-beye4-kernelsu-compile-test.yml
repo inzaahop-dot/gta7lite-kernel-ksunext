@@ -1450,10 +1450,9 @@ jobs:
           test "$(git -C work/zopfli-src rev-parse HEAD)" = "ec2eabdaa8721aeef3028d2c7a82e05373db4eaf"
           printf '%s\n' "google/zopfli commit ec2eabdaa8721aeef3028d2c7a82e05373db4eaf" > evidence/zopfli-source-commit.txt
           make -C work/zopfli-src zopfli -j2
-          work/zopfli-src/zopfli --help > evidence/zopfli-help.txt 2>&1
+          work/zopfli-src/zopfli -h > evidence/zopfli-help.txt 2>&1
           cp evidence/Image.gz evidence/Image.gz.gzip-original
           gzip -dc evidence/Image.gz.gzip-original > work/zopfli-input/Image
-          work/zopfli-src/zopfli-src 2>/dev/null || true
           work/zopfli-src/zopfli --i15 --gzip work/zopfli-input/Image
           test -s work/zopfli-input/Image.gz
           gzip -t work/zopfli-input/Image.gz
