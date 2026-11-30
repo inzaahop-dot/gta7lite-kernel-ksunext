@@ -59,6 +59,27 @@ def syndromes(codeword: bytes | bytearray) -> tuple[int, int]:
     return s0, s1
 
 
+def decode_codeword(codeword: bytes | bytearray) -> tuple[bytes, int | None]:
+    """Correct at most one unknown symbol in an RS(255,253) codeword."""
+    if len(codeword) != 255:
+        raise ValueError("RS codeword must contain exactly 255 symbols")
+    corrected = bytearray(codeword)
+    s0, s1 = syndromes(corrected)
+    if s0 == 0 and s1 == 0:
+        return bytes(corrected), None
+    if s0 == 0:
+        raise ValueError("two-root syndrome cannot locate an error")
+    ratio = gf_div(s1, s0)
+    error_pos = next((p for p in range(255)
+                      if EXP[(254 - p) % 255] == ratio), None)
+    if error_pos is None:
+        raise ValueError("RS error location is outside the codeword")
+    corrected[error_pos] ^= s0
+    if syndromes(corrected) != (0, 0):
+        raise ValueError("RS codeword remains invalid after correction")
+    return bytes(corrected), error_pos
+
+
 def interleave(offset: int, rounds: int) -> int:
     return (offset // RS_DATA) + (offset % RS_DATA) * rounds * BLOCK
 
@@ -95,28 +116,18 @@ def correct_block(mm: mmap.mmap, input_size: int, fec_offset: int,
         codeword[RS_DATA] = mm[parity_offset]
         codeword[RS_DATA + 1] = mm[parity_offset + 1]
 
-        s0, s1 = syndromes(codeword)
-        if s0 == 0 and s1 == 0:
-            stats["unchanged_codewords"] += 1
-        elif s0 == 0:
+        try:
+            decoded, error_pos = decode_codeword(codeword)
+        except ValueError:
             stats["uncorrectable_codewords"] += 1
             continue
+        if error_pos is None:
+            stats["unchanged_codewords"] += 1
+        elif error_pos == data_index:
+            stats["corrected_target_bytes"] += 1
         else:
-            ratio = gf_div(s1, s0)
-            error_pos = next((p for p in range(255)
-                              if EXP[(254 - p) % 255] == ratio), None)
-            if error_pos is None:
-                stats["uncorrectable_codewords"] += 1
-                continue
-            codeword[error_pos] ^= s0
-            if syndromes(codeword) != (0, 0):
-                stats["uncorrectable_codewords"] += 1
-                continue
-            if error_pos == data_index:
-                stats["corrected_target_bytes"] += 1
-            else:
-                stats["corrected_other_symbols"] += 1
-        output[byte_index] = codeword[data_index]
+            stats["corrected_other_symbols"] += 1
+        output[byte_index] = decoded[data_index]
 
     if stats["uncorrectable_codewords"]:
         raise ValueError(f"FEC could not correct {stats['uncorrectable_codewords']} codewords")
