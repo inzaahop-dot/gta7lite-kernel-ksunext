@@ -1,0 +1,15 @@
+SM-T225 / T225XXSBEYE4 — KernelSU Next Build #67 BOOT IMAGE REPACK AUDIT
+
+Candidate: SM-T225_BEYE4_KernelSU_Next_candidate_boot.img
+Size: 33,554,432 bytes; SHA-256 e7c3090a5d99347e801a373e8e2db9be39d24d7c003a7c495565de7d6f134f1c
+
+Kernel: Build #67 Image.gz, 16,032,426 bytes; SHA-256 55f4a745c1fd0700739f0733e9c21586b51b1fd5b8b68db54b48dcce97e57dc3
+Ramdisk: exact original BEYE4 stock ramdisk, 1,480,439 bytes; SHA-256 13cc409d423b1f3033437d5a4d3e2776ed684f895c199a1efb9d0bfbbf029529
+Base DTB: exact original BEYE4 boot DTB, 407,377 bytes; SHA-256 3088df2ca4cd90a15bf5ab7e51dc70f80567411e7b1ca75c9970a64a9c456504
+Header: Android boot v2; page size 2048; header size 1660.
+
+Checks recorded: gzip decompression and ARM64 header; kernel/ramdisk/base-DTB readback comparisons; exact 32 MiB image; ramdisk and DTB unchanged. Vendor module CRC compatibility not verified.
+
+Critical limitations: original AVB footer/embedded vbmeta removed; standalone stock vbmeta still describes stock boot; no Samsung signing key; unlocked bootloader acceptance unknown; vendor module ABI not confirmed.
+
+DO NOT FLASH. Offline inspection only; no Odin package or vbmeta changes included.
