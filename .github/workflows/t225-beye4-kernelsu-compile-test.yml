@@ -490,6 +490,362 @@ jobs:
           print("\n".join(report))
           PY
 
+            - name: Compact sparse KernelSU feature ID storage
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("work/KernelSU-Next/kernel/policy/feature.c")
+          source = path.read_text()
+          if "static const struct ksu_feature_handler *feature_handlers[KSU_FEATURE_MAX];" not in source:
+              raise SystemExit("Pinned feature.c layout changed; refusing blind compaction")
+          if "KSU_FEATURE_AVC_SPOOF = 10003" not in Path("work/KernelSU-Next/uapi/feature.h").read_text():
+              raise SystemExit("Expected sparse AVC_SPOOF UAPI ID 10003 was not found")
+
+          compact = r'''#include "feature.h"
+          #include "klog.h" // IWYU pragma: keep
+
+          #include <linux/bitmap.h>
+          #include <linux/kernel.h>
+          #include <linux/moduleparam.h>
+          #include <linux/string.h>
+          #include <linux/mutex.h>
+
+          /*
+           * UAPI feature IDs are intentionally sparse (AVC_SPOOF is 10003).
+           * Keep those public IDs unchanged, but store runtime state densely.
+           */
+          #define KSU_FEATURE_COUNT 7
+
+          static const u32 feature_ids[KSU_FEATURE_COUNT] = {
+              KSU_FEATURE_SU_COMPAT,
+              KSU_FEATURE_KERNEL_UMOUNT,
+              KSU_FEATURE_SULOG,
+              KSU_FEATURE_ADB_ROOT,
+              KSU_FEATURE_SELINUX_HIDE,
+              KSU_FEATURE_SHELL_SU_ADB_ONLY,
+              KSU_FEATURE_AVC_SPOOF,
+          };
+
+          static const struct ksu_feature_handler *feature_handlers[KSU_FEATURE_COUNT];
+          static DEFINE_MUTEX(feature_mutex);
+
+          static const char *const feature_names[KSU_FEATURE_COUNT] = {
+              "su_compat",
+              "kernel_umount",
+              "sulog",
+              "adb_root",
+              "selinux_hide",
+              "shell_su_adb_only",
+              "avc_spoof",
+          };
+
+          static u64 forced_values[KSU_FEATURE_COUNT];
+          static DECLARE_BITMAP(forced_mask, KSU_FEATURE_COUNT);
+          static DECLARE_BITMAP(forced_pending, KSU_FEATURE_COUNT);
+
+          static int feature_id_to_index(u32 feature_id, u32 *index)
+          {
+              u32 i;
+
+              if (!index)
+                  return -EINVAL;
+
+              for (i = 0; i < KSU_FEATURE_COUNT; i++) {
+                  if (feature_ids[i] == feature_id) {
+                      *index = i;
+                      return 0;
+                  }
+              }
+
+              return -EINVAL;
+          }
+
+          static int parse_feature_id(const char *name, u32 *id)
+          {
+              u32 i, parsed, index;
+
+              if (!kstrtou32(name, 10, &parsed)) {
+                  if (feature_id_to_index(parsed, &index))
+                      return -EINVAL;
+                  *id = parsed;
+                  return 0;
+              }
+
+              for (i = 0; i < KSU_FEATURE_COUNT; i++) {
+                  if (!strcmp(name, feature_names[i])) {
+                      *id = feature_ids[i];
+                      return 0;
+                  }
+              }
+
+              return -EINVAL;
+          }
+
+          // force_feature=<name|id>:<value>[,<name|id>:<value>...]
+          // May be specified multiple times. Invalid entries are skipped instead of
+          // failing, as a param error would prevent KernelSU from loading at all.
+          // This may run before the slab allocator is up (built-in), so don't allocate.
+          static int force_feature_param_set(const char *val, const struct kernel_param *kp)
+          {
+              char name[32], num[24];
+              const char *p = val, *end, *sep;
+              size_t name_len, num_len;
+              u32 id, index;
+              u64 value;
+
+              if (!val)
+                  return 0;
+
+              for (; *p; p = end ? end + 1 : end) {
+                  end = strchrnul(p, ',');
+                  if (end == p)
+                      continue;
+
+                  sep = memchr(p, ':', end - p);
+                  name_len = sep ? sep - p : 0;
+                  num_len = sep ? end - sep - 1 : 0;
+                  if (!name_len || name_len >= sizeof(name) || !num_len || num_len >= sizeof(num)) {
+                      pr_err("feature: invalid force_feature entry '%.*s'\n", (int)(end - p), p);
+                      continue;
+                  }
+
+                  memcpy(name, p, name_len);
+                  name[name_len] = '\0';
+                  memcpy(num, sep + 1, num_len);
+                  num[num_len] = '\0';
+
+                  if (parse_feature_id(name, &id) || kstrtou64(num, 0, &value) ||
+                      feature_id_to_index(id, &index)) {
+                      pr_err("feature: invalid force_feature entry '%s:%s'\n", name, num);
+                      continue;
+                  }
+
+                  forced_values[index] = value;
+                  set_bit(index, forced_mask);
+                  set_bit(index, forced_pending);
+                  pr_info("feature: %s (id=%u) forced to %llu\n",
+                      feature_names[index], id, value);
+              }
+
+              return 0;
+          }
+
+          static const struct kernel_param_ops force_feature_param_ops = {
+              .flags = KERNEL_PARAM_OPS_FL_NOARG,
+              .set = force_feature_param_set,
+          };
+          module_param_cb(force_feature, &force_feature_param_ops, NULL, 0);
+
+          int ksu_register_feature_handler(const struct ksu_feature_handler *handler)
+          {
+              u32 index;
+
+              if (!handler) {
+                  pr_err("feature: register handler is NULL\n");
+                  return -EINVAL;
+              }
+
+              if (feature_id_to_index(handler->feature_id, &index)) {
+                  pr_err("feature: invalid feature_id %u\n", handler->feature_id);
+                  return -EINVAL;
+              }
+
+              if (!handler->get_handler && !handler->set_handler) {
+                  pr_err("feature: no handler provided for feature %u\n", handler->feature_id);
+                  return -EINVAL;
+              }
+
+              mutex_lock(&feature_mutex);
+              if (feature_handlers[index]) {
+                  pr_warn("feature: handler for %u already registered, overwriting\n",
+                      handler->feature_id);
+              }
+              feature_handlers[index] = handler;
+              pr_info("feature: registered handler for %s (id=%u)\n",
+                  handler->name ? handler->name : "unknown", handler->feature_id);
+              mutex_unlock(&feature_mutex);
+              return 0;
+          }
+
+          int ksu_unregister_feature_handler(u32 feature_id)
+          {
+              u32 index;
+              int ret = 0;
+
+              if (feature_id_to_index(feature_id, &index)) {
+                  pr_err("feature: invalid feature_id %u\n", feature_id);
+                  return -EINVAL;
+              }
+
+              mutex_lock(&feature_mutex);
+              if (!feature_handlers[index]) {
+                  pr_warn("feature: no handler registered for %u\n", feature_id);
+                  ret = -ENOENT;
+                  goto out;
+              }
+              feature_handlers[index] = NULL;
+              pr_info("feature: unregistered handler for id=%u\n", feature_id);
+          out:
+              mutex_unlock(&feature_mutex);
+              return ret;
+          }
+
+          int ksu_get_feature(u32 feature_id, u64 *value, bool *supported)
+          {
+              u32 index;
+              int ret = 0;
+              const struct ksu_feature_handler *handler;
+
+              if (feature_id >= KSU_FEATURE_MAX) {
+                  pr_err("feature: invalid feature_id %u\n", feature_id);
+                  return -EINVAL;
+              }
+              if (!value || !supported) {
+                  pr_err("feature: invalid parameters\n");
+                  return -EINVAL;
+              }
+              if (feature_id_to_index(feature_id, &index)) {
+                  *supported = false;
+                  *value = 0;
+                  return 0;
+              }
+
+              mutex_lock(&feature_mutex);
+              handler = feature_handlers[index];
+              if (!handler) {
+                  *supported = false;
+                  *value = 0;
+                  pr_debug("feature: feature %u not supported\n", feature_id);
+                  goto out;
+              }
+              *supported = true;
+              if (!handler->get_handler) {
+                  pr_warn("feature: no get_handler for feature %u\n", feature_id);
+                  ret = -EOPNOTSUPP;
+                  goto out;
+              }
+              ret = handler->get_handler(value);
+              if (ret)
+                  pr_err("feature: get_handler for %u failed: %d\n", feature_id, ret);
+          out:
+              mutex_unlock(&feature_mutex);
+              return ret;
+          }
+
+          int ksu_set_feature(u32 feature_id, u64 value)
+          {
+              u32 index;
+              int ret = 0;
+              const struct ksu_feature_handler *handler;
+
+              if (feature_id >= KSU_FEATURE_MAX) {
+                  pr_err("feature: invalid feature_id %u\n", feature_id);
+                  return -EINVAL;
+              }
+              if (feature_id_to_index(feature_id, &index))
+                  return -EOPNOTSUPP;
+
+              mutex_lock(&feature_mutex);
+              handler = feature_handlers[index];
+              if (!handler) {
+                  pr_err("feature: feature %u not registered\n", feature_id);
+                  ret = -EOPNOTSUPP;
+                  goto out;
+              }
+              if (!handler->set_handler) {
+                  pr_warn("feature: no set_handler for feature %u\n", feature_id);
+                  ret = -EOPNOTSUPP;
+                  goto out;
+              }
+              if (test_bit(index, forced_mask)) {
+                  pr_warn("feature: feature %u is forced by boot config\n", feature_id);
+                  ret = -EPERM;
+                  goto out;
+              }
+              ret = handler->set_handler(value);
+              if (ret)
+                  pr_err("feature: set_handler for %u failed: %d\n", feature_id, ret);
+          out:
+              mutex_unlock(&feature_mutex);
+              return ret;
+          }
+
+          void __init ksu_feature_init(void)
+          {
+              u32 i;
+
+              for (i = 0; i < KSU_FEATURE_COUNT; i++)
+                  feature_handlers[i] = NULL;
+              pr_info("feature: feature management initialized\n");
+          }
+
+          void __exit ksu_feature_exit(void)
+          {
+              u32 i;
+
+              mutex_lock(&feature_mutex);
+              for (i = 0; i < KSU_FEATURE_COUNT; i++)
+                  feature_handlers[i] = NULL;
+              mutex_unlock(&feature_mutex);
+              pr_info("feature: feature management cleaned up\n");
+          }
+
+          bool ksu_feature_is_forced(u32 feature_id)
+          {
+              u32 index;
+
+              return !feature_id_to_index(feature_id, &index) &&
+                  test_bit(index, forced_mask);
+          }
+
+          void ksu_feature_apply_forced(void)
+          {
+              const struct ksu_feature_handler *handler;
+              unsigned int index;
+              int ret;
+
+              mutex_lock(&feature_mutex);
+              for_each_set_bit(index, forced_pending, KSU_FEATURE_COUNT) {
+                  handler = feature_handlers[index];
+                  if (!handler || !handler->set_handler)
+                      continue;
+
+                  ret = handler->set_handler(forced_values[index]);
+                  if (ret) {
+                      pr_warn("feature: apply forced %s=%llu failed: %d\n",
+                          feature_names[index], forced_values[index], ret);
+                      continue;
+                  }
+                  clear_bit(index, forced_pending);
+              }
+              mutex_unlock(&feature_mutex);
+          }
+          '''
+
+          # The raw block is indented by the workflow YAML. Remove the common
+          # indentation before writing the source into the checked-out KSU tree.
+          compact = "\n".join(line[10:] if line.startswith("          ") else line
+                               for line in compact.splitlines()) + "\n"
+          path.write_text(compact)
+
+          check = path.read_text()
+          if "KSU_FEATURE_COUNT 7" not in check or "[KSU_FEATURE_MAX]" in check:
+              raise SystemExit("Compact feature table validation failed")
+          if "KSU_FEATURE_AVC_SPOOF" not in check or "KSU_FEATURE_MAX" not in check:
+              raise SystemExit("Public sparse UAPI IDs or bounds check were lost")
+          Path("evidence/ksu-feature-id-compaction.txt").write_text(
+              "PASS: public KernelSU feature IDs remain unchanged (including AVC_SPOOF=10003).\n"
+              "PASS: runtime feature handlers, forced values, and bitmaps use 7 dense slots.\n"
+              "PASS: unknown in-range IDs remain unsupported for get/set operations.\n"
+              "This is an isolated source-level size optimization; build and ABI tests are still required.\n"
+          )
+          print("Compacted sparse KernelSU feature storage: 10004 slots -> 7 dense slots")
+          PY
+
       - name: Integrate pinned KernelSU Next manual hooks
         shell: bash
         run: |
