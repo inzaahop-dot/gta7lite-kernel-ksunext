@@ -1,0 +1,26 @@
+SM-T225 BEYE4 — AVB audit for KernelSU Next build #108
+=====================================================
+Scope: offline inspection only. No tablet connected; no partition written. Not an installation approval.
+
+Stock boot.img: 33,554,432 bytes; SHA256 cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6
+Stock vbmeta.img: 7,424 bytes; SHA256 dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852
+Build #108 analysis-only candidate: 33,554,432 bytes; SHA256 abd54e6136afc6c04df470e32d5edeb29907203b6b0059514caa5530092fc2b3
+
+Standalone vbmeta: AVB0, AVB 1.0, SHA256_RSA4096; authentication block 576 bytes; auxiliary block 6,080 bytes; rollback index 0; flags 0. Descriptors: boot, bootloader, lk, recovery, tee1; chain descriptors prism (rollback location 1), optics (location 2); five hashtree descriptors.
+
+Cryptographic integrity:
+- Standalone vbmeta header+auxiliary hash matches authentication block.
+- Standalone vbmeta RSA-4096/SHA-256 signature verifies with embedded public key.
+- Stock boot embedded vbmeta signature verifies with embedded public key.
+- Stock boot footer: AVBf v1.0; original_image_size 17,734,160; embedded vbmeta offset 17,735,680; size 2,112.
+- Stock boot salted SHA-256 matches standalone vbmeta boot descriptor.
+- Candidate has no AVBf footer and its digest does not match the stock boot descriptor. No replacement OEM-signed embedded vbmeta/footer exists.
+
+Conclusion:
+1. Stock AVB metadata is internally valid under its embedded public key; this does not establish exact Samsung bootloader runtime policy.
+2. Replacing the kernel changes the payload digest; unchanged stock vbmeta cannot authenticate the candidate as stock.
+3. Candidate remains ANALYSIS ONLY — NOT FLASHABLE.
+4. Exact SM-T225 BEYE4 bootloader acceptance policy and recovery path remain unverified.
+5. No OEM private signing key is available. Do not treat a locally rebuilt vbmeta as trusted.
+
+Next gate: obtain reliable device-specific evidence for unlocked-bootloader AVB policy and a reversible recovery path before any on-device test.
