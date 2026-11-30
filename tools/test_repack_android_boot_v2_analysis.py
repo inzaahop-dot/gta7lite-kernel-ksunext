@@ -104,34 +104,34 @@ class AVBDigestVerificationTests(unittest.TestCase):
 
     def test_stock_digest_matches(self):
         vbmeta, stock = self.fixture()
-        result = target.verify_boot_descriptor(vbmeta, stock)
+        result = target.verify_boot_descriptor(vbmeta, stock, verify_signature=False)
         self.assertTrue(result["stock_boot_digest_matches"])
 
     def test_stock_digest_mismatch_rejected(self):
         vbmeta, stock = self.fixture()
         with self.assertRaisesRegex(ValueError, "does not match"):
-            target.verify_boot_descriptor(vbmeta, b"modified" + stock[8:])
+            target.verify_boot_descriptor(vbmeta, b"modified" + stock[8:], verify_signature=False)
 
     def test_candidate_digest_mismatch_is_reported(self):
         vbmeta, stock = self.fixture()
-        result = target.verify_boot_descriptor(vbmeta, stock, b"candidate-image" + bytes(64))
+        result = target.verify_boot_descriptor(vbmeta, stock, b"candidate-image" + bytes(64), verify_signature=False)
         self.assertFalse(result["candidate_digest_matches"])
         self.assertNotEqual(result["candidate_digest"], result["expected_digest"])
 
     def test_identical_candidate_digest_matches(self):
         vbmeta, stock = self.fixture()
-        result = target.verify_boot_descriptor(vbmeta, stock, stock)
+        result = target.verify_boot_descriptor(vbmeta, stock, stock, verify_signature=False)
         self.assertTrue(result["candidate_digest_matches"])
 
     def test_descriptor_larger_than_stock_rejected(self):
         vbmeta, stock = self.fixture()
         with self.assertRaisesRegex(ValueError, "outside the stock boot image"):
-            target.verify_boot_descriptor(vbmeta, stock[:4])
+            target.verify_boot_descriptor(vbmeta, stock[:4], verify_signature=False)
 
     def test_candidate_shorter_than_descriptor_rejected(self):
         vbmeta, stock = self.fixture()
         with self.assertRaisesRegex(ValueError, "shorter than the stock vbmeta descriptor"):
-            target.verify_boot_descriptor(vbmeta, stock, b"tiny")
+            target.verify_boot_descriptor(vbmeta, stock, b"tiny", verify_signature=False)
 
     def test_candidate_payload_fit_boundaries(self):
         self.assertTrue(target.candidate_fits_descriptor(100, 100))
