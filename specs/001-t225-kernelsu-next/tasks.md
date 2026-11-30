@@ -29,7 +29,7 @@ Status values: PASS, FAIL, BLOCKED, NOT RUN, REVIEW.
 - [x] D002b Verify OPTICS hashtree and FEC correction against its signed child-vbmeta root. — PASS; all 255 corrected symbols in data block 0 verified, reconstructed tree matches stored tree byte-for-byte, root matches descriptor.
 - [ ] D002 Verify the remaining full stock AVB chain and all root descriptors from the exact complete firmware set. — BLOCKED; full BL/super partition validation and fresh full-archive inventory remain incomplete.
 - [x] D003 Verify stock boot descriptor against exact stock boot image and compute candidate digest. — PASS for stock match; FAIL for modified candidate authentication. Candidate salted digest does not match stock descriptor.
-- [ ] D004 Establish a device-supported trusted boot path for a modified kernel without bypassing AVB or claiming Samsung signing. — BLOCKED; no Samsung private signing key or confirmed device trust path.
+- [ ] D004 Establish whether the unlocked BEYE4 bootloader supports owner-controlled boot of an unsigned modified kernel, without bypassing protections or claiming Samsung signing. — BLOCKED; Orange/unlocked was reported historically, but exact device acceptance and recovery behavior are unverified. No Samsung signing key is available.
 - [ ] D005 Verify the complete stock recovery/restore route and partition mapping. — NOT RUN.
 
 ## E. Device-level validation
