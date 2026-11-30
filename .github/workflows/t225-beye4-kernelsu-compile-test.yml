@@ -443,6 +443,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          unset KSU_ENABLE_PREINIT
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -477,13 +478,40 @@ jobs:
               raise SystemExit("Expected exactly one default preinit setting")
           preinit.write_text(ptext.replace(enabled, disabled, 1))
 
+          # UAPI 6 PREINIT is not part of the stable UAPI-5 manager contract.
+          # Compile it out completely so a boot parameter cannot re-enable it.
+          kbuild = root / "kernel/Kbuild"
+          ktext = kbuild.read_text()
+          gate = "ifneq ($(wildcard $(KSU_UAPI_INC)/linux/unistd.h),)"
+          replacement = "ifeq ($(KSU_ENABLE_PREINIT),y)"
+          warning = "$(warning -- KernelSU: $(KSU_UAPI_INC) not found, preinit disabled)"
+          warning_replacement = "$(warning -- KernelSU: preinit disabled for UAPI-5 compatibility)"
+          if ktext.count(gate) != 1 or ktext.count(warning) != 1:
+              raise SystemExit("Pinned Kbuild preinit gate changed; refusing blind UAPI-5 patch")
+          ktext = ktext.replace(gate, replacement, 1)
+          ktext = ktext.replace(warning, warning_replacement, 1)
+          if "ccflags-y += -DKSU_NO_PREINIT" not in ktext:
+              raise SystemExit("KSU_NO_PREINIT fallback missing")
+          kbuild.write_text(ktext)
+
+          # Ensure UAPI-6-only features are not exposed by the UAPI-5 driver.
+          dispatch_start = dispatch.find("static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[]")
+          if dispatch_start < 0 or "KSU_IOCTL_LOOKUP_SYMBOLS" in dispatch[dispatch_start:]:
+              raise SystemExit("UAPI-6 LOOKUP_SYMBOLS unexpectedly registered")
+          info_start = dispatch.find("static int do_get_info(")
+          info_end = dispatch.find("static int do_get_info_legacy(", info_start)
+          info_block = dispatch[info_start:info_end] if info_start >= 0 and info_end > info_start else ""
+          if not info_block or "KSU_GET_INFO_FLAG_PREINIT" in info_block:
+              raise SystemExit("UAPI-6 PREINIT flag unexpectedly advertised")
+
           report = [
               "Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5",
               "Kernel source base: pinned legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a",
               "Driver UAPI reported by GET_INFO: 5",
               "EVENT_SERVICES: verified present; one-shot path returns 1 to start services",
-              "UAPI-6 preinit: compiled for compatibility but disabled by default",
-              "UAPI-6 symbol-lookup extension: not used by UAPI-5 manager",
+              "UAPI-6 PREINIT: compile-time disabled with KSU_NO_PREINIT for UAPI-5",
+              "UAPI-6 LOOKUP_SYMBOLS: ioctl is not registered in the dispatch table",
+              "GET_INFO: UAPI-6 PREINIT flag is not advertised",
               "No manager version spoofing; kernel version remains derived from pinned source",
           ]
           Path("evidence/ksu-uapi-compatibility.txt").write_text("\n".join(report) + "\n")
@@ -1396,6 +1424,14 @@ jobs:
           cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
           cp source/out/.config evidence/kernel-config
           cp source/out/System.map evidence/System.map
+          if grep -q 'ksu_preinit_' evidence/System.map; then
+            echo "UAPI-6 preinit symbols unexpectedly present in UAPI-5 build" >&2
+            exit 1
+          fi
+          test ! -e source/out/drivers/kernelsu/preinit/runner.elf
+          test ! -e source/out/drivers/kernelsu/preinit/preinit.o
+          test ! -e source/out/drivers/kernelsu/preinit/blob.o
+          printf '%s\\n' "PASS: UAPI-6 preinit subsystem is compiled out for UAPI-5." > evidence/ksu-preinit-uapi5.txt
           test -s source/out/Module.symvers
           cp source/out/Module.symvers evidence/Module.symvers
           # Diagnostic-only accounting: retain preinit and all KSU features.
