@@ -51,6 +51,14 @@ This closes structural packaging checks for that exact local candidate, not AVB 
 - Root descriptors for `bootloader`, `lk`, and `tee1` are not all freshly verified against the complete matching BL archive. Actual logical partition contents in `super.img` were not available for full hashtree verification.
 - The complete five-file AP/BL/CP/CSC/HOME_CSC firmware set was not available together for a fresh complete package/member audit.
 
+## PRISM / OPTICS FEC and hashtree verification — newly completed
+
+The exact raw PRISM and OPTICS images from the user's `PRISM_OPTICS_AUDIT.7z` archive were extracted and independently rechecked using an AOSP-compatible Reed-Solomon/FEC implementation. The read-only helper is committed as `tools/verify_avb_fec_hashtree.py`; the detailed procedure and exact reproduction commands are in [PRISM / OPTICS FEC verification](../docs/PRISM_OPTICS_FEC_VERIFICATION.md).
+
+For both partitions, 255 bytes in data block 0 were corrected in memory (one correction per affected RS codeword); 3,841 codewords were unchanged and none were uncorrectable. After correction, the entire reconstructed Merkle tree matched the stored tree byte-for-byte, and the calculated root matched the signed child-vbmeta descriptor. This resolves the prior single-leaf mismatch for these exact images.
+
+This completes the PRISM and OPTICS data/hashtree/FEC checks, but does not complete the entire AVB chain: BL-side targets, super logical partitions, full archive inventories, device trust policy and recovery remain open.
+
 ## Important NOT RUN / BLOCKED
 
 - Run #175's own `boot-repack-status.txt` states: `SKIPPED: no pinned stock boot/dtbo URLs supplied; no boot image was assembled.`
