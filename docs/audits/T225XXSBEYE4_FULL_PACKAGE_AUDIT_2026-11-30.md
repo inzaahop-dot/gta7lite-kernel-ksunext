@@ -158,3 +158,39 @@ The 7z archive opens successfully and all four nested TAR member tables parse. T
 ### 9.1 BL archive payload recheck
 
 The seven BL LZ4 members were decompressed successfully with an LZ4 frame decoder. The decompressed `vbmeta.img` is 7,424 bytes and its SHA-256 is `dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852`, matching the previously audited root vbmeta image. The `lk-verified.img` payload is 2,097,152 bytes; its first 1,784,656 bytes produce the exact root descriptor salted digest `53f077d41d12438725740f8df033884eff13f31b35e9fee37cdec0f43519d76f`. **The LK root descriptor is now freshly verified against this uploaded BL archive.** No BL member has yet been established as the 256,000-byte `bootloader` descriptor target; that target remains unverified.
+
+
+## 10. AP subset archive received and inspected — 2026-11-30
+
+User supplied `Ap.7z` (50,304,346 bytes), SHA-256:
+
+`54311facc2e30f6dc08414d507e9cb73bc12f011b750f4ac0fcdbc9360d791d8`
+
+The archive opened successfully. All 11 entries were fully read and extracted; their LZ4 frames all decompressed successfully. Inventory:
+
+| AP member | Decompressed bytes | SHA-256 |
+|---|---:|---|
+| `boot.img` | 33,554,432 | `cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6` |
+| `dtbo.img` | 41,632 | `e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db` |
+| `gz-verified.img` | 1,120,416 | `eddabaa2eae2ca1809dda07a03cf2cfcc91a2ee22bf1ea9c3ebef8adc68ec29f` |
+| `recovery.img` | 38,797,312 | `bffdd1b205669d85f638077c52047540c9861d1e45d4c096b6b386b544c34f45` |
+| `scp-verified.img` | 675,680 | `b1d752180a05fb595f5e8d85370d1a995db36d63a2c8ef8a7767c455638f42ea` |
+| `spmfw-verified.img` | 64,592 | `68b4c3ad22a8936c982ef20d4ca41d9383091b6da60e63c32f386b47ea2bf13b` |
+| `sspm-verified.img` | 436,496 | `507fb088d946bf8e690836866ad0cd5ca17b615ac49fc33f5c78361dcc527327` |
+| `tee-verified.img` | 2,097,152 | `7a8738e711ff06155d73b955510d6bf3b27c68843cd6167f2261fd308b080890` |
+| `tzar.img` | 2,457,632 | `a4010a4010815e857a7a5fdb43aa8ac906c0ebd9d5a102843e44737662b3d88c` |
+| `vbmeta.img` | 7,424 | `dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852` |
+| `vbmeta_system.img` | 3,648 | `dcda0e08aefd2ff2789a3bfb0b7b7486344da79864fbc5741a5d334b792fef8b` |
+
+Fresh comparison against the previously recorded stock-image hashes passes for `boot`, `dtbo`, `recovery`, `vbmeta`, and `vbmeta_system`. The freshly decompressed `tee-verified.img` also matches the root vbmeta `tee1` salted hash descriptor over its declared 781,536-byte image range. This confirms those AP members against the existing audit values.
+
+**Scope limitation:** this is an AP image subset, not the complete AP firmware archive. It contains no `super.img.lz4`, no `vendor_boot`/other logical-partition payload, and no AP TAR.MD5 wrapper. Consequently, the five logical-partition hashtrees (`odm`, `product`, `system`, `system_ext`, `vendor`) still cannot be validated from this archive. It also does not replace full original AP archive integrity/member-inventory verification.
+
+### Updated package state
+
+- AP: selected 11-image subset supplied and decompressed; full AP archive / `super.img` absent.
+- BL, CP, CSC, HOME_CSC: full TAR.MD5 archives were present inside the previously supplied `Download.7z`.
+- PRISM/OPTICS FEC: still not decoded; first leaf mismatch remains unresolved.
+- Modified KernelSU boot candidate: still does not match the stock AVB boot descriptor and has not been runtime-tested.
+
+**Release decision remains HOLD — NOT READY TO FLASH.** The AP subset resolves several missing image inputs and permits further checks, but does not close the super-partition, FEC, AVB acceptance, or device-runtime gates.
