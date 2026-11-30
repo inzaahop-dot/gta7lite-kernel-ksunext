@@ -1,0 +1,23 @@
+SM-T225 BEYE4 / KernelSU Next Build #65 — AVB audit
+Date: 2026-11-29
+Scope: offline inspection only; no device writes or flashing.
+
+INPUTS
+Stock boot.img: 33,554,432 bytes; SHA-256 cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6
+Stock vbmeta.img: 7,424 bytes; SHA-256 dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852
+Build #65 Image.gz: 16,032,498 bytes; SHA-256 0ab3dbf90500c02ae06cfc9bc4b9a61a795e3cc229d631392aa40bb3f5a305de
+
+BOOT FOOTER
+AVBf at offset 33,554,368; version 1.0; original_image_size 17,734,160; embedded vbmeta offset 17,735,680; size 2,112; magic AVB0.
+
+EMBEDDED VBMETA
+AVB 1.0, algorithm type 2 (SHA256_RSA2048), auth block 576 bytes, aux block 1,280 bytes. One HASH descriptor for boot; image_size 17,734,160; SHA-256; salt af219c233d08ad0695297251690eaaf5e7811366c0b67ac5fe64fe1f6ffe9acb; digest ac9f7fe0f1ff49ec2646c81b5ce19e035cda9ab5d09fe2f5b5bafc43052b9f634. Recomputed stock salted digest matches.
+
+STANDALONE VBMETA
+AVB0 v1.0, SHA256_RSA2048. Contains same boot hash descriptor and descriptors for bootloader, lk, recovery, tee1 plus five logical partition hashtrees.
+
+IMPLICATIONS
+Replacing the kernel changes bytes covered by the boot hash descriptor. Retaining stock embedded and standalone vbmeta does not create a valid hash for modified boot. OEM signature cannot be regenerated without OEM key. Exact Samsung bootloader policy on this firmware has not been established. Unlock warning does not prove all AVB checks are disabled.
+
+BUILD #65 STATUS
+Successful compile-only artifact; no modified boot.img, Odin package or flash instructions produced. Do not flash. Verify exact Samsung AVB acceptance behavior and recovery path before any device test.
