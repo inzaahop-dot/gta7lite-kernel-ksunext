@@ -21,6 +21,23 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Prepare workflow cache directories
+        run: mkdir -p work source evidence toolchain
+
+      - name: Cache Samsung OSRC 13155 source archives
+        uses: actions/cache@v4
+        with:
+          path: |
+            work/t220.zip
+            work/t225-delta.zip
+          key: samsung-osrc-13155-t225-beye4-5bed82eb-a4597bf6-v1
+
+      - name: Cache pinned AOSP Clang r383902 archive
+        uses: actions/cache@v4
+        with:
+          path: work/clang-r383902.tar.gz
+          key: aosp-clang-r383902-0e9e7035bf8ad42437c6156e5950eab13655b26c-v1
+
       - name: Install kernel build dependencies
         shell: bash
         run: |
@@ -51,11 +68,28 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work source evidence toolchain
-          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
-          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
+          if [ ! -s work/t220.zip ]; then
+            curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
+          fi
+          if [ ! -s work/t225-delta.zip ]; then
+            curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
+          fi
           echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
           echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
           sha256sum work/*.zip > evidence/source-archive-sha256.txt
+          # Extract the pinned Samsung base and T225 BEYE4 delta for every run.
+          # Previously these commands were inside a provenance-only conditional step,
+          # leaving the normal compile branch with an empty source/ directory.
+          mkdir -p work/t220-outer work/delta-outer
+          unzip -q work/t220.zip -d work/t220-outer
+          unzip -q work/t225-delta.zip -d work/delta-outer
+          tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
+          tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
+          chmod -R u+rwX source
+          test -f source/arch/arm64/configs/gta7lite_defconfig
+          test -f source/arch/arm64/boot/dts/mediatek/Makefile
+          grep -q 'mt8768t_gta7lite_eur_open_00.dtb' source/arch/arm64/boot/dts/mediatek/Makefile
+          test -f source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
 
       - name: Record Samsung OSRC archive provenance
         if: github.ref == 'refs/heads/work/t225-module-abi-audit'
@@ -86,17 +120,7 @@ jobs:
           else
             echo "Archive.org metadata endpoint unavailable; archive SHA-256 pins remain recorded." | tee evidence/samsung-osrc-provenance.txt
           fi
-          mkdir -p work/t220-outer work/delta-outer
-          unzip -q work/t220.zip -d work/t220-outer
-          unzip -q work/t225-delta.zip -d work/delta-outer
-          tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
-          tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
-          chmod -R u+rwX source
-          test -f source/arch/arm64/configs/gta7lite_defconfig
-          test -f source/arch/arm64/boot/dts/mediatek/Makefile
           grep -nE 'gta7lite|mt8768t' source/arch/arm64/boot/dts/mediatek/Makefile | tee evidence/dtb-targets.txt
-          grep -q 'mt8768t_gta7lite_eur_open_00.dtb' source/arch/arm64/boot/dts/mediatek/Makefile
-          test -f source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
 
       - name: Repair malformed Himax touchscreen Kconfig and verify runtime RO protections
         shell: bash
@@ -110,24 +134,28 @@ jobs:
               Path("source/drivers/input/touchscreen/mediatek/hxchipset/Kconfig"),
               Path("source/drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig"),
           ]
-          repair_counts = {}
-          # Both vendor Himax Kconfig trees may contain diff '+' prefixes.
-          # Strip only a plus immediately before a real config/choice statement.
+          findings = []
+          # The pinned Samsung archives may already contain clean Kconfig files.
+          # Do not require a fixed number of repairs: validate the actual source.
           for p in targets:
               if not p.exists():
+                  findings.append(f"{p}: not present in this source archive")
                   continue
               original = p.read_text()
-              fixed, count = re.subn(r"(?m)^\+(?=(?:config|choice)\b)", "", original)
-              if re.search(r"(?m)^\+(?:config|choice)\b", fixed):
-                  raise SystemExit(f"Malformed Himax Kconfig prefixes remain in {p}")
-              p.write_text(fixed)
-              repair_counts[str(p)] = count
-          total = sum(repair_counts.values())
-          if total < 10:
-              raise SystemExit(f"Expected at least 10 malformed Himax Kconfig prefixes across target files; repaired {total}")
-          report = ["Himax Kconfig prefix repair:"]
-          report.extend(f"{path}: removed {count} leading '+' prefixes" for path, count in repair_counts.items())
-          report.append("Only malformed Kconfig statement prefixes were changed; no driver source or selected configuration values were edited.")
+              malformed = re.findall(r"(?m)^\+(?:config|choice)\b", original)
+              if malformed:
+                  fixed, count = re.subn(r"(?m)^\+(?=(?:config|choice)\b)", "", original)
+                  if re.search(r"(?m)^\+(?:config|choice)\b", fixed):
+                      raise SystemExit(f"Malformed Himax Kconfig prefixes remain in {p}")
+                  p.write_text(fixed)
+                  findings.append(f"{p}: repaired {count} malformed statement prefixes")
+              else:
+                  findings.append(f"{p}: clean; no malformed statement prefixes found")
+          if not any(p.exists() for p in targets):
+              raise SystemExit("Neither expected Himax Kconfig file exists in the extracted Samsung source")
+          report = ["Himax Kconfig validation:"]
+          report.extend(findings)
+          report.append("No arbitrary minimum repair count is enforced; source is accepted when the Kconfig statements are clean.")
           Path("evidence").mkdir(exist_ok=True)
           Path("evidence/himax-kconfig-repair.txt").write_text("\n".join(report) + "\n")
           print("\n".join(report))
@@ -248,11 +276,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 --retry-all-errors \
-            'https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz' \
-            -o work/clang-r383902.tar.gz
-          sha256sum work/clang-r383902.tar.gz > evidence/clang-archive-sha256.txt
-          tar -xzf work/clang-r383902.tar.gz -C toolchain --no-same-owner --no-same-permissions
+          if [ ! -s work/clang-r383902.tar.gz ]; then
+            curl --fail --location --retry 3 --retry-all-errors \
+              'https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz' \
+              -o work/clang-r383902.tar.gz
+          fi
+          sha256sum work/clang-r383902.tar.gz | tee evidence/clang-archive-sha256.txt
+          if [ ! -x toolchain/bin/clang ]; then
+            tar -xzf work/clang-r383902.tar.gz -C toolchain --no-same-owner --no-same-permissions
+          fi
           test -x toolchain/bin/clang
           test -x toolchain/bin/clang++
           test -x toolchain/bin/ld.lld
@@ -574,16 +606,14 @@ jobs:
           grep -E '^(CONFIG_KSU=y|CONFIG_KSU_MANUAL_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
           grep -q '^CONFIG_KSU=y$' source/out/.config
           grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
-          # Select the kernel-supported performance optimization level.
-          # Keep scheduler, HZ, preemption, cpufreq and thermal policy at Samsung defaults.
-          grep -q '^config CC_OPTIMIZE_FOR_PERFORMANCE$' source/init/Kconfig
-          source/scripts/config --file source/out/.config --enable CC_OPTIMIZE_FOR_PERFORMANCE
-          source/scripts/config --file source/out/.config --disable CC_OPTIMIZE_FOR_SIZE
-          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          grep -E '^(CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y|CONFIG_HZ=|CONFIG_HZ_[0-9]+=|CONFIG_PREEMPT|CONFIG_NO_HZ|CONFIG_CPU_FREQ|CONFIG_CPU_FREQ_GOV|CONFIG_ZRAM|CONFIG_ZSMALLOC|CONFIG_LZ4)' source/out/.config | tee evidence/performance-config-audit.txt
-          grep -q '^CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y$' source/out/.config
+          # Preserve Samsung's stock size-optimization choice; avoid unnecessary kernel growth.
+          grep -q '^config CC_OPTIMIZE_FOR_SIZE$' source/init/Kconfig
+          source/scripts/config --file source/out/.config --enable CC_OPTIMIZE_FOR_SIZE
+          source/scripts/config --file source/out/.config --disable CC_OPTIMIZE_FOR_PERFORMANCE
+          make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          grep -E '^(CONFIG_CC_OPTIMIZE_FOR_SIZE=y|CONFIG_HZ=|CONFIG_HZ_[0-9]+=|CONFIG_PREEMPT|CONFIG_NO_HZ|CONFIG_CPU_FREQ|CONFIG_CPU_FREQ_GOV|CONFIG_ZRAM|CONFIG_ZSMALLOC|CONFIG_LZ4)' source/out/.config | tee evidence/kernel-size-config-audit.txt
+          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
+          ! grep -q '^CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y$' source/out/.config
           # Install target UAPI headers before compiling KernelSU Next's preinit runner.
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
