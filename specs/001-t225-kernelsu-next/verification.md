@@ -1,6 +1,6 @@
 # Verification Report — T225 BEYE4 KernelSU Next
 
-> This Spec Kit branch is based on `audit/build157-stock-avb-analysis`, the 23-commit-ahead audit line used for run #175. It is not based on the older `work/t225-ksu-stock-abi-build` branch.
+> This Spec Kit branch is based on `audit/build157-stock-avb-analysis`, the audit line used for run #175. It is not based on the older `work/t225-ksu-stock-abi-build` branch.
 
 Date: 2026-11-30  
 Workflow run: [#175](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46407776169)  
@@ -23,38 +23,49 @@ Job: `compile-ksu-kernel` — completed successfully; 34 main steps completed su
 - CI reports UAPI 5 compatibility, unchanged public feature IDs, UAPI-6 preinit compiled out, and stock seccomp layout preserved.
 - Compiled FDT is classified as a DTBO overlay; it is not substituted for the base DTB.
 - `Image.gz`: 15,464,382 bytes; SHA-256 `3fb9b1bf17f2431dea8f52440b2f5e4a5d8e98c51448a3f1069836f4def273cf`.
-- Independently decompressed `Image.gz` and the original gzip payload; both produce byte-identical 32,583,696-byte ARM64 Image data with `ARMd` magic at offset 56.
-- Zopfli-compressed kernel fits the recorded stock kernel component capacity (15,842,433 bytes).
+- Independent decompression produced byte-identical 32,583,696-byte ARM64 Image data with `ARMd` magic at offset 56.
+- Zopfli-compressed kernel fits the recorded stock kernel component capacity: 15,842,433 bytes; remaining margin 378,051 bytes.
 - AVB parser test suite: 21 tests passed.
 - Three duplicate MT6359 module exports are recorded as present in the stock baseline too; the exact vendor module-load list was not available, so runtime impact remains unresolved.
 
+## Local structural candidate made from run #175 kernel
+
+A separate local analysis repack used the exact stock boot image and run #175 kernel payload. This was **not** created by the #175 CI workflow; that run's optional repack step was skipped.
+
+- Candidate size: 33,554,432 bytes.
+- Candidate SHA-256: `8086da3c3268fe24948f72e0fe3111130fabf331ed3a55c4f67c6917b51f4b89`.
+- Ramdisk preserved byte-for-byte: 1,480,439 bytes, SHA-256 `13cc409d423b1f3033437d5a4d3e2776ed684f895c199a1efb9d0bfbbf029529`.
+- Base-DTB container preserved byte-for-byte: 407,377 bytes, SHA-256 `3088df2ca4cd90a15bf5ab7e51dc70f80567411e7b1ca75c9970a64a9c456504`.
+- 703-byte trailing metadata preserved; boot ID recomputed and read-back checked.
+- Candidate payload including trailer ends at offset 17,355,280, within the stock descriptor image_size of 17,734,160 bytes (378,880 bytes remaining).
+- Candidate salted digest does **not** match the stock AVB boot descriptor. The candidate is unsigned and analysis-only.
+
+This closes structural packaging checks for that exact local candidate, not AVB authentication, bootloader acceptance, or runtime validation.
+
 ## Additional firmware-chain evidence from the offline package audit
 
-The separate AP/AVB audit records these checks:
-
-- Stock `vbmeta.img` and `vbmeta_system.img` are internally consistent AVB 1.0 SHA256_RSA4096 objects; their embedded signatures verify against their embedded public keys.
+- Stock `vbmeta.img` and `vbmeta_system.img` are internally consistent AVB 1.0 SHA256_RSA4096 objects; their embedded signatures verify against their embedded public keys. This is internal consistency, not proof of device root-of-trust acceptance.
 - The stock `boot` and `recovery` salted hash descriptors match the extracted stock images.
 - Root vbmeta delegates `prism` and `optics` through chained descriptors at rollback-index locations 1 and 2. Child vbmeta signatures and public-key hashes were reported to match the parent chain.
-- The PRISM and OPTICS hashtree comparison found one leaf mismatch at data block 0 in each image; all other leaf hashes matched. FEC areas are present, but FEC decoding has **not** been completed. Do not claim these two images are fully verified.
-- The root descriptors for `bootloader`, `lk`, and `tee1` are not all freshly verified against the complete matching BL archive. The actual logical partition contents in `super.img` were not available for full hashtree verification.
-- The full five-file AP/BL/CP/CSC/HOME_CSC firmware archives were not available together for a fresh complete package/member audit.
-- The separately recorded structural candidate is 33,554,432 bytes, SHA-256 `8086da3c3268fe24948f72e0fe3111130fabf331ed3a55c4f67c6917b51f4b89`. Its ramdisk, base-DTB container and 703-byte trailer were preserved, and its payload fits the stock descriptor size boundary. Its salted digest does **not** match the stock boot descriptor; this candidate is not authenticated or approved.
+- PRISM and OPTICS hashtree comparison found one leaf mismatch at data block 0 in each image; all other leaf hashes matched. FEC areas are present, but FEC decoding has **not** been completed. Do not claim these two images are fully verified.
+- Root descriptors for `bootloader`, `lk`, and `tee1` are not all freshly verified against the complete matching BL archive. Actual logical partition contents in `super.img` were not available for full hashtree verification.
+- The complete five-file AP/BL/CP/CSC/HOME_CSC firmware set was not available together for a fresh complete package/member audit.
 
 ## Important NOT RUN / BLOCKED
 
-- The run's own `boot-repack-status.txt` states: `SKIPPED: no pinned stock boot/dtbo URLs supplied; no boot image was assembled.`
-- Therefore run #175 does not prove a candidate boot image was generated or structurally accepted.
+- Run #175's own `boot-repack-status.txt` states: `SKIPPED: no pinned stock boot/dtbo URLs supplied; no boot image was assembled.`
+- The local structural candidate described above is separate from the CI run and does not change that workflow status.
 - AVB parser unit tests validate parser behavior against test fixtures; they do not prove the device bootloader trusts a modified image.
-- The artifact does not contain a device boot test, recovery test, or runtime KernelSU test.
+- No device boot test, recovery test, or runtime KernelSU test exists.
 - Full chained AVB/hashtree/FEC validation is not complete.
 - The device's exact acceptance policy for a modified kernel is not established.
 
 ## Warnings / review
 
-The kernel build log contains warnings in legacy vendor/MediaTek/GPU sources (including format and pointer-type warnings), as well as deprecation and unused-code warnings. The build completed, but this report does not claim every warning was compared against an identical clean-stock build. Review before release; do not make speculative driver changes without a controlled baseline comparison.
+The kernel build log contains warnings in legacy vendor/MediaTek/GPU sources (including format and pointer-type warnings), as well as deprecation and unused-code warnings. The build completed, but a complete warning-by-warning comparison against an identical clean-stock build is not recorded. Do not make speculative driver changes without a controlled baseline comparison.
 
 ## Decision
 
 **HOLD — NOT SAFE/APPROVED FOR DEVICE INSTALLATION.**
 
-The kernel compile, stock-derived config, ABI and selected static checks are supported by run #175. The boot image and AVB trust path are not. No device action should be taken on the basis of this artifact. Continue with exact stock boot/DTBO and full AVB-chain analysis; if a trusted device-supported path cannot be established without bypassing verification, stop the modified-kernel release path.
+The kernel compile, stock-derived config, ABI and selected static checks are supported by run #175. A local structural candidate preserves the boot components and fits within the stock descriptor's image-size boundary, but its digest does not match the stock AVB descriptor. Full firmware-chain validation, an acceptable device trust path, a verified recovery route, and device-level validation remain unresolved.
