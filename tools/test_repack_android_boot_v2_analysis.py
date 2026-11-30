@@ -2,7 +2,9 @@
 """Unit tests for the read-only AVB parser and structural boot audit helpers."""
 import hashlib
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -136,6 +138,70 @@ class AVBDigestVerificationTests(unittest.TestCase):
         self.assertTrue(target.candidate_fits_descriptor(99, 100))
         self.assertFalse(target.candidate_fits_descriptor(101, 100))
         self.assertFalse(target.candidate_fits_descriptor(-1, 100))
+
+
+class AVBSignatureTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tempdir = tempfile.TemporaryDirectory()
+        root = Path(cls.tempdir.name)
+        key_path = root / "test-rsa.pem"
+        data_path = root / "signed-data.bin"
+        sig_path = root / "signature.bin"
+        subprocess.run([
+            "openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt",
+            "rsa_keygen_bits:2048", "-out", str(key_path)
+        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        modulus_line = subprocess.check_output([
+            "openssl", "rsa", "-in", str(key_path), "-noout", "-modulus"
+        ], text=True).strip()
+        modulus = int(modulus_line.split("=", 1)[1], 16)
+        bits = 2048
+        n0inv = (-pow(modulus & 0xFFFFFFFF, -1, 2 ** 32)) % (2 ** 32)
+        rr = pow(2, bits * 2, modulus)
+        key_blob = (
+            struct.pack(">II", bits, n0inv)
+            + modulus.to_bytes(bits // 8, "big")
+            + rr.to_bytes(bits // 8, "big")
+        )
+        header = bytearray(256)
+        header[:4] = b"AVB0"
+        struct.pack_into(">IIQQ", header, 4, 1, 0, 288, len(key_blob))
+        struct.pack_into(">I", header, 28, 1)
+        struct.pack_into(">10Q", header, 32,
+                         0, 32, 32, 256, 0, len(key_blob),
+                         len(key_blob), 0, len(key_blob), 0)
+        data = bytes(header) + key_blob
+        digest = hashlib.sha256(data).digest()
+        data_path.write_bytes(data)
+        subprocess.run([
+            "openssl", "dgst", "-sha256", "-sign", str(key_path),
+            "-out", str(sig_path), str(data_path)
+        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        signature = sig_path.read_bytes()
+        cls.valid_vbmeta = bytes(header) + digest + signature + key_blob
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tempdir.cleanup()
+
+    def test_valid_embedded_signature(self):
+        result = target.verify_vbmeta_signature(self.valid_vbmeta)
+        self.assertTrue(result["embedded_signature_valid"])
+        self.assertFalse(result["device_root_of_trust_verified"])
+        self.assertEqual(result["algorithm"], "SHA256_RSA2048")
+
+    def test_modified_signature_rejected(self):
+        malformed = bytearray(self.valid_vbmeta)
+        malformed[256 + 32] ^= 1
+        with self.assertRaisesRegex(ValueError, "RSA signature"):
+            target.verify_vbmeta_signature(bytes(malformed))
+
+    def test_modified_auxiliary_data_rejected(self):
+        malformed = bytearray(self.valid_vbmeta)
+        malformed[128] ^= 1
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            target.verify_vbmeta_signature(bytes(malformed))
 
 
 if __name__ == "__main__":
