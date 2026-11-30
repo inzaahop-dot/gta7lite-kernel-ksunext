@@ -70,3 +70,23 @@ Next engineering tasks:
 - Extend automated build evidence to include stock vbmeta boot-descriptor parsing and candidate capacity checks.
 - Keep stock boot, DTBO and vbmeta inputs pinned by SHA-256.
 - Do not label any artifact flashable until a valid trust-chain path and recovery procedure are independently established.
+
+## Kernel size regression comparison
+
+Three reproducible artifacts were compared:
+
+| Build | Purpose | Image.gz | Decompressed ARM64 Image |
+|---|---|---:|---:|
+| #137 | clean stock-config baseline | 15,844,641 bytes | 32,518,160 bytes |
+| #148 | earlier KSU build with dense feature-ID compaction | 15,873,644 bytes | 32,583,696 bytes |
+| #157 | KSU build retaining upstream sparse feature-ID semantics | 15,891,565 bytes | 32,649,232 bytes |
+
+Build #157 is 46,924 compressed bytes and 131,072 decompressed bytes larger than the clean stock baseline. Compared with #148, #157 is 17,921 compressed bytes and 65,536 decompressed bytes larger. The feature-ID storage implementation changed between #148 and #157; this is a plausible contributor to the delta, but the available artifacts do not isolate causality. Do not reintroduce dense remapping just to reduce size: the earlier audit found that it changed behavior for unknown in-range feature IDs.
+
+Build #157's final .config is byte-for-byte identical to its stock-derived KSU config snapshot. Stock size optimization, scheduler, HZ, cpufreq, ZRAM and compression settings remain stock-derived. Therefore the next size investigation must measure the exact KSU code/data contribution and compare safe compiler/linker options in an isolated experiment, without silently changing runtime policy or upstream feature semantics.
+
+## Automated AVB audit improvement
+
+The analysis repacker now accepts the exact pinned stock vbmeta.img, parses its AVB hash descriptor for partition boot, verifies that the descriptor digest matches the supplied stock boot image, computes the candidate digest using the same salt and image_size, and records whether the candidate payload fits within the authenticated image range. The workflow now requires three pinned HTTPS inputs (boot, dtbo and vbmeta) before it runs this structural analysis. All inputs are SHA-256 checked before use.
+
+These checks improve evidence quality; they do not create an OEM signature or make the output flashable.
