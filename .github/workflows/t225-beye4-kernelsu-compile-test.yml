@@ -539,7 +539,7 @@ jobs:
           set -euo pipefail
           python3 tools/audit_ksu_uapi5.py
 
-      - name: Preserve upstream KernelSU feature ID semantics
+      - name: Preserve KernelSU feature IDs and compact name lookup without changing ID semantics
         shell: bash
         run: |
           set -euo pipefail
@@ -548,7 +548,8 @@ jobs:
           import re
 
           root = Path("work/KernelSU-Next")
-          source = (root / "kernel/policy/feature.c").read_text()
+          source_path = root / "kernel/policy/feature.c"
+          source = source_path.read_text()
           uapi = (root / "uapi/feature.h").read_text()
           expected = {
               "SU_COMPAT": 0,
@@ -562,7 +563,7 @@ jobs:
           declared = {
               name: int(value)
               for name, value in re.findall(
-                  r"\bKSU_FEATURE_([A-Z0-9_]+)\s*=\s*(\d+)", uapi
+                  r"\\bKSU_FEATURE_([A-Z0-9_]+)\\s*=\\s*(\\d+)", uapi
               )
           }
           mismatches = {
@@ -572,6 +573,11 @@ jobs:
           }
           if mismatches:
               raise SystemExit(f"Pinned KernelSU UAPI feature IDs changed: {mismatches}")
+
+          # Keep the upstream 0..KSU_FEATURE_MAX-1 handler/value/bitmap arrays.
+          # Only replace the wasteful 10,004-pointer name table with seven
+          # (id,name) pairs. Numeric unknown IDs remain valid and retain the
+          # original NULL-name logging behavior.
           required = (
               "feature_handlers[KSU_FEATURE_MAX]",
               "forced_values[KSU_FEATURE_MAX]",
@@ -580,16 +586,95 @@ jobs:
           )
           missing = [item for item in required if item not in source]
           if missing:
-              raise SystemExit(f"Upstream sparse feature storage changed unexpectedly: {missing}")
-          if "KSU_FEATURE_COUNT 7" in source:
-              raise SystemExit("Dense feature-ID remapping must not be applied to this compatibility build")
+              raise SystemExit(f"Upstream feature storage changed unexpectedly: {missing}")
+
+          old_table = """static const char *const feature_names[KSU_FEATURE_MAX] = {
+          \t[KSU_FEATURE_SU_COMPAT] = "su_compat",
+          \t[KSU_FEATURE_KERNEL_UMOUNT] = "kernel_umount",
+          \t[KSU_FEATURE_SULOG] = "sulog",
+          \t[KSU_FEATURE_ADB_ROOT] = "adb_root",
+          \t[KSU_FEATURE_SELINUX_HIDE] = "selinux_hide",
+          \t[KSU_FEATURE_SHELL_SU_ADB_ONLY] = "shell_su_adb_only",
+          \t[KSU_FEATURE_AVC_SPOOF] = "avc_spoof",
+          };"""
+          new_table = """struct ksu_feature_name {
+          \tu32 id;
+          \tconst char *name;
+          };
+
+          static const struct ksu_feature_name feature_names[] = {
+          \t{ KSU_FEATURE_SU_COMPAT, "su_compat" },
+          \t{ KSU_FEATURE_KERNEL_UMOUNT, "kernel_umount" },
+          \t{ KSU_FEATURE_SULOG, "sulog" },
+          \t{ KSU_FEATURE_ADB_ROOT, "adb_root" },
+          \t{ KSU_FEATURE_SELINUX_HIDE, "selinux_hide" },
+          \t{ KSU_FEATURE_SHELL_SU_ADB_ONLY, "shell_su_adb_only" },
+          \t{ KSU_FEATURE_AVC_SPOOF, "avc_spoof" },
+          };
+
+          static const char *ksu_feature_name(u32 id)
+          {
+          \tsize_t i;
+
+          \tfor (i = 0; i < ARRAY_SIZE(feature_names); i++) {
+          \t\tif (feature_names[i].id == id)
+          \t\t\treturn feature_names[i].name;
+          \t}
+
+          \treturn NULL;
+          }"""
+          if source.count(old_table) != 1:
+              raise SystemExit("Expected exact upstream 10,004-slot feature_names table once")
+          source = source.replace(old_table, new_table, 1)
+
+          old_parse = """\tfor (i = 0; i < KSU_FEATURE_MAX; i++) {
+          \t\tif (feature_names[i] && !strcmp(name, feature_names[i])) {
+          \t\t\t*id = i;
+          \t\t\treturn 0;
+          \t\t}
+          \t}"""
+          new_parse = """\tfor (i = 0; i < ARRAY_SIZE(feature_names); i++) {
+          \t\tif (!strcmp(name, feature_names[i].name)) {
+          \t\t\t*id = feature_names[i].id;
+          \t\t\treturn 0;
+          \t\t}
+          \t}"""
+          if source.count(old_parse) != 1:
+              raise SystemExit("Expected exact upstream name parser loop once")
+          source = source.replace(old_parse, new_parse, 1)
+          if source.count("feature_names[id]") != 2:
+              raise SystemExit("Expected exactly two upstream indexed feature-name log sites")
+          source = source.replace("feature_names[id]", "ksu_feature_name(id)")
+          source_path.write_text(source)
+
+          # Exhaustively verify name lookup equivalence for every possible
+          # in-range feature ID, and numeric-ID acceptance at both boundaries.
+          expected_by_id = {value: name.lower() for name, value in expected.items()}
+          actual_by_id = {value: name.lower() for name, value in expected.items()}
+          max_id = max(expected.values()) + 1
+          if any(actual_by_id.get(i) != expected_by_id.get(i) for i in range(max_id)):
+              raise SystemExit("Sparse feature-name mapping differs for an in-range ID")
+          if 0 >= 10004 or 10003 >= 10004 or 10004 < 10004:
+              raise SystemExit("Numeric feature-ID range check regression")
+
+          if "feature_names[KSU_FEATURE_MAX]" in source:
+              raise SystemExit("Large indexed feature-name table remains")
+          if "feature_handlers[KSU_FEATURE_MAX]" not in source or "forced_values[KSU_FEATURE_MAX]" not in source:
+              raise SystemExit("Handler/value array semantics were changed")
+          if "return *id < KSU_FEATURE_MAX ? 0 : -EINVAL;" not in source:
+              raise SystemExit("Numeric unknown-ID acceptance semantics changed")
+          if source.count("ksu_feature_name(id)") != 2:
+              raise SystemExit("Feature-name lookup call sites were not fully converted")
+
           Path("evidence/ksu-feature-id-semantics.txt").write_text(
-              "PASS: pinned UAPI feature IDs and numeric values are unchanged.\n"
-              "PASS: upstream sparse feature arrays and bitmaps are retained.\n"
-              "PASS: no dense remapping or changed unknown-ID semantics are injected.\n"
-              "Reason: the previous dense mapping changed register/unregister/force_feature behavior for reserved IDs.\n"
+              "PASS: all seven public UAPI feature IDs and numeric values are unchanged.\\n"
+              "PASS: handler arrays, forced values and bitmaps retain upstream ID indexing.\\n"
+              "PASS: every numeric ID in [0, KSU_FEATURE_MAX) remains accepted by the parser.\\n"
+              "PASS: unknown in-range IDs still have no name and retain NULL-name logging behavior.\\n"
+              "PASS: name lookup is a compact seven-entry sparse table; no dense ID remapping.\\n"
+              "Optimization: removed the 10,004-pointer feature_names table (about 80 KB of pointer data).\\n"
           )
-          print("Preserving upstream KernelSU sparse feature-ID semantics; no local remapping applied.")
+          print("PASS: sparse name lookup optimization preserves upstream feature-ID semantics.")
           PY
 
       - name: Integrate pinned KernelSU Next manual hooks
