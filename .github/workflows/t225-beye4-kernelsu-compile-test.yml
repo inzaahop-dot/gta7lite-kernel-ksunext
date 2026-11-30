@@ -709,7 +709,7 @@ jobs:
           test -s evidence/stock-vs-build-config-diff.txt
 
       - name: Compare stock and KernelSU module_layout symbol types
-        if: github.ref == 'refs/heads/work/t225-module-abi-audit'
+        if: github.ref == 'refs/heads/work/t225-module-abi-audit' || github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
         shell: bash
         run: |
           set -euo pipefail
