@@ -675,12 +675,12 @@ jobs:
               raise SystemExit("Feature-name lookup call sites were not fully converted")
 
           Path("evidence/ksu-feature-id-semantics.txt").write_text(
-              "PASS: all seven public UAPI feature IDs and numeric values are unchanged.\\n"
-              "PASS: handler arrays, forced values and bitmaps retain upstream ID indexing.\\n"
-              "PASS: every numeric ID in [0, KSU_FEATURE_MAX) remains accepted by the parser.\\n"
-              "PASS: unknown in-range IDs still have no name and retain NULL-name logging behavior.\\n"
-              "PASS: name lookup is a compact seven-entry sparse table; no dense ID remapping.\\n"
-              "Optimization: removed the 10,004-pointer feature_names table (about 80 KB of pointer data).\\n"
+              "PASS: all seven public UAPI feature IDs and numeric values are unchanged.\n"
+              "PASS: handler arrays, forced values and bitmaps retain upstream ID indexing.\n"
+              "PASS: every numeric ID in [0, KSU_FEATURE_MAX) remains accepted by the parser.\n"
+              "PASS: unknown in-range IDs still have no name and retain NULL-name logging behavior.\n"
+              "PASS: name lookup is a compact seven-entry sparse table; no dense ID remapping.\n"
+              "Optimization: removed the 10,004-pointer feature_names table (about 80 KB of pointer data).\n"
           )
           print("PASS: sparse name lookup optimization preserves upstream feature-ID semantics.")
           PY
