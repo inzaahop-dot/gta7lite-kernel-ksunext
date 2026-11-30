@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Target-specific structural Android boot v2 repacker. Never signs or flashes.
+
+Replaces only the gzip kernel, preserves stock ramdisk and base-DTB container,
+recomputes the Android boot ID, and removes stale AVB metadata. Output is
+STRUCTURAL_ANALYSIS_ONLY_NOT_FLASHABLE until Samsung boot-chain policy and
+a verified recovery path are established.
+"""
+import argparse,gzip,hashlib,json,struct,sys
+from pathlib import Path
+BOOT_SHA="cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6"
+DTBO_SHA="e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db"
+DT_MAGIC,FDT_MAGIC=0xD7B7AB1E,0xD00DFEED
+def sha(b): return hashlib.sha256(b).hexdigest()
+def al(n,p): return (n+p-1)//p*p
+def u32(b,o): return struct.unpack_from("<I",b,o)[0]
+def table(b,label):
+    if len(b)<32: raise ValueError(label+": truncated table")
+    magic,total,hs,es,count,eo,page,ver=struct.unpack_from(">8I",b)
+    if magic!=DT_MAGIC or hs<32 or es<32 or total>len(b) or total<hs or eo+count*es>total:
+        raise ValueError(label+": invalid DT table header/bounds")
+    entries=[]
+    for i in range(count):
+        size,off,ident,rev=struct.unpack_from(">4I",b,eo+i*es)
+        if not size or off<hs or off+size>total: raise ValueError(label+": entry out of bounds")
+        blob=b[off:off+size]
+        if len(blob)<40 or struct.unpack_from(">I",blob)[0]!=FDT_MAGIC:
+            raise ValueError(label+": entry is not FDT")
+        fsize=struct.unpack_from(">I",blob,4)[0]
+        if fsize<40 or fsize>len(blob): raise ValueError(label+": invalid FDT size")
+        entries.append({"index":i,"size":size,"offset":off,"id":ident,"rev":rev,"sha256":sha(blob),"fdt_size":fsize})
+    return {"total_size":total,"header_size":hs,"entry_size":es,"count":count,"entries":entries}
+def bootid(k,r,d):
+    chunks=[]
+    for x in (k,r,b"",b"",d): chunks.extend((x,struct.pack("<I",len(x))))
+    return hashlib.sha1(b"".join(chunks)).digest()
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--stock-boot",required=True,type=Path); p.add_argument("--kernel-gz",required=True,type=Path)
+    p.add_argument("--output",required=True,type=Path); p.add_argument("--report",required=True,type=Path)
+    p.add_argument("--stock-dtbo",type=Path); p.add_argument("--build-overlay",type=Path)
+    a=p.parse_args()
+    if bool(a.stock_dtbo)!=bool(a.build_overlay): raise ValueError("stock-dtbo and build-overlay must be paired")
+    s=a.stock_boot.read_bytes(); k=a.kernel_gz.read_bytes()
+    if sha(s)!=BOOT_SHA: raise ValueError("stock boot SHA-256 is not the pinned BEYE4 image")
+    if s[:8]!=b"ANDROID!" or len(s)<1660: raise ValueError("invalid Android boot image")
+    if not k.startswith(b"\x1f\x8b"): raise ValueError("kernel is not gzip")
+    im=gzip.decompress(k)
+    if len(im)<64 or im[56:60]!=b"ARM\x64": raise ValueError("decompressed kernel lacks ARM64 Image magic")
+    page,ver,hs=u32(s,36),u32(s,40),u32(s,1644)
+    if (page,ver,hs)!=(2048,2,1660): raise ValueError("unexpected Android boot header")
+    ks,rs,ss=u32(s,8),u32(s,16),u32(s,24); rcs=u32(s,1632); rco=struct.unpack_from("<Q",s,1636)[0]
+    ds=u32(s,1648)
+    if ss or rcs or rco or not ds: raise ValueError("unexpected second/recovery component or missing stock DTB")
+    ko=page; ro=al(ko+ks,page); so=al(ro+rs,page); rto=al(so+ss,page); dto=al(rto+rcs,page); end=dto+ds
+    if end>len(s): raise ValueError("stock components exceed image")
+    f=s[-64:]
+    if f[:4]!=b"AVBf": raise ValueError("stock AVB footer missing")
+    maj,minr,orig,vbo,vbs=struct.unpack_from(">IIQQQ",f,4)
+    if (maj,minr)!=(1,0) or not(end<=orig<=vbo<len(s)): raise ValueError("invalid AVB footer fields")
+    if vbo+vbs>len(s)-64 or s[vbo:vbo+4]!=b"AVB0": raise ValueError("embedded vbmeta invalid")
+    ram=s[ro:ro+rs]; dtb=s[dto:dto+ds]; trailer=s[end:orig]
+    if len(ram)!=rs or len(dtb)!=ds or len(trailer)!=orig-end: raise ValueError("truncated stock component")
+    base_table=table(dtb,"stock boot DTB")
+    overlay_info=None
+    if a.stock_dtbo:
+        dtbo=a.stock_dtbo.read_bytes(); overlay=a.build_overlay.read_bytes()
+        if sha(dtbo)!=DTBO_SHA: raise ValueError("stock DTBO SHA-256 is not pinned BEYE4 input")
+        t=table(dtbo,"stock dtbo.img")
+        matches=[e for e in t["entries"] if dtbo[e["offset"]:e["offset"]+e["size"]]==overlay]
+        if len(matches)!=1: raise ValueError("build overlay does not uniquely match stock DTBO entry")
+        overlay_info={"stock_dtbo_sha256":sha(dtbo),"table":t,"overlay_sha256":sha(overlay),"exact_entry_match":True,
+                      "note":"Verified DTBO overlay; not substituted for the boot base-DTB container."}
+    nko=page; nro=al(nko+len(k),page); ndo=al(nro+len(ram),page); nend=ndo+len(dtb); norig=nend+len(trailer)
+    if norig>=len(s)-64: raise ValueError("new payload exceeds partition capacity")
+    out=bytearray(len(s)); out[:page]=s[:page]; struct.pack_into("<I",out,8,len(k))
+    out[nko:nko+len(k)]=k; out[nro:nro+len(ram)]=ram; out[ndo:ndo+len(dtb)]=dtb
+    out[nend:norig]=trailer; bid=bootid(k,ram,dtb); out[576:608]=bid+bytes(12)
+    result=bytes(out)
+    if result[-64:]!=bytes(64) or result.find(b"AVB0",norig)>=0: raise ValueError("stale AVB metadata remains")
+    if result[576:596]!=bid or result[nko:nko+len(k)]!=k or result[nro:nro+rs]!=ram or result[ndo:ndo+ds]!=dtb or result[nend:norig]!=trailer:
+        raise ValueError("candidate read-back verification failed")
+    a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_bytes(result)
+    report={"status":"STRUCTURAL_ANALYSIS_ONLY_NOT_FLASHABLE","target":"SM-T225 LTE / T225XXSBEYE4 / CSC SKZ",
+      "stock":{"sha256":sha(s),"size":len(s),"ramdisk_sha256":sha(ram),"ramdisk_size":rs,
+        "base_dtb_sha256":sha(dtb),"base_dtb_offset":dto,"base_dtb_size":ds,"trailing_metadata_size":len(trailer),
+        "avb_version":f"{maj}.{minr}","avb_original_image_size":orig,"embedded_vbmeta_offset":vbo,"embedded_vbmeta_size":vbs},
+      "kernel":{"sha256":sha(k),"gzip_size":len(k),"uncompressed_size":len(im),"arm64_magic":im[56:60].decode()},
+      "candidate":{"sha256":sha(result),"size":len(result),"kernel_offset":nko,"ramdisk_offset":nro,"base_dtb_offset":ndo,
+        "payload_end_with_trailer":norig,"bytes_past_original_vbmeta_offset":max(0,norig-vbo),
+        "boot_id_sha1":bid.hex(),"avb_footer_present":False,"embedded_vbmeta_present":False},
+      "checks":{"pinned_stock_boot":True,"boot_v2_header":True,"gzip_arm64_kernel":True,"ramdisk_exact":True,
+        "base_dtb_container_exact":True,"trailer_exact":True,"boot_id_recomputed":True,
+        "stale_avb_removed":True,"overlay_matches_stock_dtbo":overlay_info is not None},
+      "stock_base_dtb_table":base_table,"dtbo_overlay":overlay_info,
+      "avb_status":"UNRESOLVED: modified kernel invalidates stock AVB descriptor; OEM signing key unavailable; exact Samsung unlocked-bootloader acceptance unverified.",
+      "release_gate":"HOLD — DO NOT FLASH. Structural research artifact only.",
+      "reasons":["Stock AVB signature does not authenticate modified kernel bytes.","No trusted Samsung OEM signing key is available.",
+        "Exact BEYE4 bootloader policy is unverified.","No verified recovery/restore or device runtime test exists."]}
+    a.report.parent.mkdir(parents=True,exist_ok=True); a.report.write_text(json.dumps(report,indent=2)+"\n")
+    print(json.dumps(report,indent=2))
+if __name__=="__main__":
+    try: main()
+    except (OSError,ValueError,struct.error) as e: print("repack error:",e,file=sys.stderr); sys.exit(2)
