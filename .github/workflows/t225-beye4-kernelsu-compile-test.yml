@@ -1,4 +1,4 @@
-name: T225 BEYE4 KernelSU Next compile-only test
+name: T225 BEYE4 KernelSU Next compile-only test # rerun KSU branch
 
 on:
   workflow_dispatch:
