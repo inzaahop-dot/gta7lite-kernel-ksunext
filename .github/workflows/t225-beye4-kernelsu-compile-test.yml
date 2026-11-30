@@ -164,6 +164,13 @@ jobs:
           print("Boot-layout audit syntax and gzip/FDT magic constants: OK")
           PY
 
+      - name: Unit-test AVB descriptor parser and digest validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/repack_android_boot_v2_analysis.py tools/test_repack_android_boot_v2_analysis.py
+          python3 -m unittest -v tools/test_repack_android_boot_v2_analysis.py | tee evidence/avb-parser-unit-tests.txt
+
       - name: Record Samsung OSRC archive provenance
         if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build' || github.ref == 'refs/heads/audit/build157-stock-avb-analysis'
         shell: bash
