@@ -1,0 +1,133 @@
+# SM-T225 / T225XXSBEYE4 — Full firmware-set audit (available evidence)
+
+Date: 2026-11-30
+Device target: Samsung Galaxy Tab A7 Lite LTE, SM-T225
+Firmware family: T225XXSBEYE4 / CSC OXM (SKZ lineage)
+Audit mode: offline, read-only. No device writes, signing, unlock changes, or flashing.
+
+## Executive decision
+
+**HOLD — NOT READY TO FLASH.**
+
+The available AP subset, AVB metadata, PRISM/OPTICS images, and KernelSU Next build #175 evidence have been inspected. Several cryptographic and structural checks pass. The complete five-file firmware set is not present in the current accessible files, the logical partitions in `super.img` have not been verified, FEC decoding for PRISM/OPTICS has not been completed, and the modified boot is not authenticated by the stock AVB boot descriptor.
+
+This report distinguishes checks actually performed from earlier report records and missing evidence.
+
+## 1. Firmware identity
+
+The filenames correspond to the public OXM package naming for `T225XXSBEYE4` and include the expected AP, BL, CP, CSC and HOME_CSC members. Public firmware metadata lists SKZ among OXM regional codes, Android 14, May 1 2025 security patch, and bootloader binary B(11). This confirms naming/version consistency only; it does not authenticate the bytes of local archives.
+
+Expected package members:
+- `AP_T225XXSBEYE4_T225XXSBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT_meta_RKEY_OS14.tar.md5`
+- `BL_T225XXSBEYE4_T225XXSBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar.md5`
+- `CP_T225XXSBEYE4_CP30255425_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar.md5`
+- `CSC_OXM_T225OXMBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar.md5`
+- `HOME_CSC_OXM_T225OXMBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar.md5`
+
+**Limitation:** the full AP/BL/CP/CSC/HOME_CSC TAR.MD5 archives were not available in the working files. Earlier work supplied an AP-derived subset and extracted members, but the original full archives are not present for a fresh archive checksum/member-by-member audit.
+
+## 2. Stock AP images and root AVB
+
+Previously extracted AP image identities:
+
+| Image | Bytes | SHA-256 | Status |
+|---|---:|---|---|
+| boot.img | 33,554,432 | `cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6` | Rechecked |
+| dtbo.img | 41,632 | `e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db` | Rechecked |
+| recovery.img | 38,797,312 | `bffdd1b205669d85f638077c52047540c9861d1e45d4c096b6b386b544c34f45` | Earlier AP-subset check passed; file not currently re-materialized |
+| vbmeta.img | 7,424 | `dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852` | Rechecked |
+| vbmeta_system.img | 3,648 | `dcda0e08aefd2ff2789a3bfb0b7b7486344da79864fbc5741a5d334b792fef8b` | Rechecked after LZ4 decompression |
+
+Results:
+- `vbmeta.img` and `vbmeta_system.img` parse as AVB 1.0 `SHA256_RSA4096`.
+- Both embedded header/auxiliary digests and RSA signatures verify against their embedded public keys.
+- Both carry public-key SHA-256 `d60ae16551d9c692036be2cec52ba15b9406ce4ca32b5a785eaf35ac595820a0`.
+- Root vbmeta rollback index = 0, flags = 0. `vbmeta_system` rollback index = 0, flags = 0.
+- The stock boot image has an `AVBf` footer and embedded `AVB0` vbmeta. Its embedded RSA signature verifies.
+- The root `boot` hash descriptor covers 17,734,160 bytes. `SHA256(salt || boot[0:17,734,160])` matches exactly.
+- The root and `vbmeta_system` hashtree descriptors for `odm`, `product`, `system`, `system_ext`, and `vendor` are field-for-field identical. Their descriptor tree/FEC ranges are internally ordered and bounded relative to their declared offsets.
+
+**Important limitation:** valid signatures under the public key embedded in vbmeta prove internal cryptographic consistency. They do not prove the device's hardware root of trust accepts modified images or establish the exact Samsung bootloader policy.
+
+## 3. PRISM and OPTICS child AVB chain
+
+The current audit inputs include sparse and raw forms of both images. Child vbmeta data was extracted using each image's AVB footer.
+
+| Check | PRISM | OPTICS |
+|---|---:|---:|
+| Raw image size | 369,098,752 | 20,971,520 |
+| Footer | AVBf v1.0 | AVBf v1.0 |
+| Original data image size | 363,188,224 | 20,557,824 |
+| Embedded vbmeta size | 2,176 | 2,176 |
+| Child signature | SHA256_RSA4096 valid | SHA256_RSA4096 valid |
+| Child public-key SHA-256 | `d60ae165...595820a0` | `d60ae165...595820a0` |
+| Parent chain key match | Yes | Yes |
+| Parent rollback location | 1 | 2 |
+| Child rollback index | 0 | 0 |
+
+The child signatures and keys agree with the parent chain descriptors. Both child vbmeta images contain one hashtree descriptor with the expected partition name and geometry.
+
+### Hashtree data comparison
+
+An independent leaf-to-root comparison was run against the stored hashtrees:
+- PRISM: 88,669 data blocks; exactly one leaf hash mismatch, data block 0. All other 88,668 leaf hashes match. At each higher tree level, only the first hash node differs as a consequence. The root calculated from the stored top tree block matches the signed descriptor root digest.
+- OPTICS: 5,019 data blocks; exactly one leaf hash mismatch, data block 0. All other 5,018 leaf hashes match. At the higher tree level, only the first hash node differs. The root calculated from the stored top tree block matches the signed descriptor root digest.
+- Sparse-to-raw content equivalence was checked previously; the first blocks are present in RAW sparse chunks, and the conversion did not account for the mismatch.
+
+Both images contain FEC areas (`fec_num_roots=2`; PRISM 2,899,968 bytes, OPTICS 163,840 bytes). **FEC decoding has NOT been completed.** Presence of FEC bytes is not proof of successful correction.
+
+Correction to a prior chat message: a previous reply claimed that FEC had restored 255 bytes in each image and that every block then passed. That claim was not supported by a confirmed FEC decoder run and must be treated as invalid. No such successful FEC result is certified by this audit.
+
+## 4. Other root-vbmeta hash targets
+
+| Partition target | Status | Evidence |
+|---|---|---|
+| boot | PASS | Exact salted digest match against stock boot |
+| recovery | PASS in earlier AP-subset report | Earlier report records exact salted digest match; raw image not currently rechecked in this session |
+| tee1 | PASS | `tee-verified.img` is 2 MiB; first 781,536 bytes match root descriptor digest exactly |
+| lk | PARTIAL / earlier result only | Earlier extraction work reported a candidate match; original BL archive and member inventory are not currently present for fresh verification |
+| bootloader | NOT VERIFIED | Root descriptor expects 256,000 bytes; available prior BL candidate notes did not establish a matching member |
+
+## 5. Logical partitions in super.img
+
+Root vbmeta and vbmeta_system contain hashtree descriptors for `odm`, `product`, `system`, `system_ext`, and `vendor`. Metadata agreement and geometry were checked. The actual `super.img` / logical partition contents were not supplied in the current accessible files, so no complete data/tree verification was possible for these partitions.
+
+## 6. KernelSU Next build #175
+
+GitHub Actions artifact downloaded and independently checked:
+- Artifact ID: `15372198318`
+- ZIP SHA-256: `4882200feeeca2654667732ed3e32ae5ee185cf06614d79a8bc286de4e4a4d7b`
+- `Image.gz`: 15,464,382 bytes; SHA-256 `3fb9b1bf17f2431dea8f52440b2f5e4a5d8e98c51448a3f1069836f4def273cf`
+- Decompressed kernel: 32,583,696 bytes; ARM64 magic `ARMd`; text offset `0x80000`.
+- The selected gzip and the original gzip decompress to byte-identical kernel images.
+- Stock kernel compressed capacity: 15,842,433 bytes; selected gzip is 378,051 bytes smaller.
+- Final build config is byte-identical to the pinned stock-derived KernelSU config snapshot.
+- `CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`, `CONFIG_KPROBES=y`, `CONFIG_KRETPROBES=y`; Manager target KernelSU Next Stable 3.4.2 build 33355, UAPI 5.
+- `module_layout` CRC matches expected stock vendor CRC `0xa6405d15`; stock-config vs KSU-config `module_layout.symtypes` diff is empty.
+- Build artifact's 21 AVB parser tests pass.
+- Compiled DTBO overlay is 37,357 bytes and matches the unique overlay entry in the exact stock DTBO image. It is an overlay, not a replacement for the base DTB container inside boot.
+- Three PMIC duplicate-export warnings remain: `tpd_get_boot_mode`, `accdet_late_init`, `accdet_read_audio_res`. They also existed in the clean stock baseline; target config selects MT6357 built-ins and MT6359 variants are optional modules. The stock vendor module-load list was not available, so whether those optional modules are requested is unresolved.
+- CI artifact is compile-only; its `boot-repack-status.txt` says repack was skipped. A separate local structural candidate was recorded in the earlier report, but it is not AVB-authenticated.
+
+## 7. Modified boot candidate
+
+The local structural candidate recorded for build #175:
+- Size 33,554,432 bytes.
+- SHA-256 `8086da3c3268fe24948f72e0fe3111130fabf331ed3a55c4f67c6917b51f4b89`.
+- Preserves the stock ramdisk (1,480,439 bytes), base-DTB container (407,377 bytes), and trailing metadata (703 bytes) byte-for-byte.
+- Payload fits the original boot descriptor image-size boundary; this is only a layout/capacity check.
+- Candidate salted digest does not match the stock `boot` hash descriptor. The stock OEM signature cannot authenticate the modified kernel. The candidate is structural analysis only, not a flashable image.
+
+## 8. Missing evidence to complete the whole package audit
+
+The following are required for a true full-package pass:
+1. Exact full AP archive or, at minimum, `super.img` plus all AVB-referenced AP members. Needed to verify actual `system`, `vendor`, `product`, `system_ext`, `odm` hashtrees and confirm complete AP member inventory.
+2. Exact full BL archive. Needed to freshly verify `bootloader`, `lk`, and all bootloader-side files against root vbmeta descriptors and check the archive MD5/member inventory.
+3. Exact CP archive. Needed to verify the modem firmware archive and its member integrity; CP is not covered by the listed root AVB descriptors.
+4. Exact CSC and HOME_CSC archives. Needed to compare full archive integrity, member inventory, CSC configuration payloads and whether both archives are consistent. The previously extracted PRISM/OPTICS images from CSC and HOME_CSC were byte-identical, but that does not replace full-archive verification.
+5. A confirmed FEC decoder run for PRISM/OPTICS.
+6. Device-specific evidence for Samsung BEYE4 unlocked-bootloader acceptance and a tested recovery route; static offline analysis cannot prove runtime behavior.
+
+## Final release gate
+
+**HOLD — DO NOT FLASH.** The stock metadata and many extracted images are internally consistent, but this is not a full archive audit and the modified KernelSU boot is not authenticated by stock AVB. No firmware package has been assembled or approved for installation.
