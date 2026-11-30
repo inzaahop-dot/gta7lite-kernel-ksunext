@@ -649,7 +649,7 @@ jobs:
 
           # Verify the generated seven-entry name table against the public IDs.
           actual_entries = re.findall(
-              r'\\{\\s*KSU_FEATURE_([A-Z0-9_]+),\\s*"([^"]+)"\\s*\\}', source
+              r'\{\s*KSU_FEATURE_([A-Z0-9_]+),\s*"([^"]+)"\s*\}', source
           )
           actual_by_id = {
               declared[name]: label for name, label in actual_entries
