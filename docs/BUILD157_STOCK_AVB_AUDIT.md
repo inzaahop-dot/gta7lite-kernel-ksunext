@@ -90,3 +90,16 @@ Build #157's final .config is byte-for-byte identical to its stock-derived KSU c
 The analysis repacker now accepts the exact pinned stock vbmeta.img, parses its AVB hash descriptor for partition boot, verifies that the descriptor digest matches the supplied stock boot image, computes the candidate digest using the same salt and image_size, and records whether the candidate payload fits within the authenticated image range. The workflow now requires three pinned HTTPS inputs (boot, dtbo and vbmeta) before it runs this structural analysis. All inputs are SHA-256 checked before use.
 
 These checks improve evidence quality; they do not create an OEM signature or make the output flashable.
+
+## Root cause of KernelSU image-size overhead
+
+Inspection of build #157's per-object section report identified a concrete avoidable allocation in the pinned KernelSU source `kernel/policy/feature.c`:
+
+- `KSU_FEATURE_MAX` is 10,004 because `KSU_FEATURE_AVC_SPOOF` has public ID 10,003.
+- `feature_names[KSU_FEATURE_MAX]` therefore emits a 10,004-entry pointer table although only seven IDs have names.
+- The linked `drivers/kernelsu/policy/feature.o` reports 80,088 bytes in `.rodata` for that object.
+- The actual runtime handler array, forced-value array and bitmaps are also indexed by the public ID range. Those remain unchanged to preserve registration, lookup, forced-feature and unknown-in-range-ID semantics.
+
+The proposed optimization replaces only the name table with seven `(id, name)` entries and a bounded lookup helper. Numeric parsing continues to accept every ID below `KSU_FEATURE_MAX`; the sparse handler/value/bitmap arrays remain upstream-shaped; unknown in-range IDs still resolve to no name. The workflow includes checks against all seven public IDs and the source-level numeric range contract. The #158 build must confirm the C patch compiles and measure the actual Image.gz reduction before this optimization is accepted.
+
+Important: the 80,088-byte object `.rodata` figure is not equivalent to 80,088 bytes of compressed Image.gz savings. The table contains many zero pointers and compresses efficiently. The #158 artifact must be measured; this change alone is not assumed to solve the 49,132-byte compressed-size overrun.
