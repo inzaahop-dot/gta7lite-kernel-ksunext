@@ -1,0 +1,14 @@
+SM-T225 / T225XXSBEYE4 — Build #65 kernel image audit
+Date: 2026-11-29; Actions run 46248623480; artifact 15305209090
+
+Image.gz: 16,032,498 bytes; SHA-256 0ab3dbf90500c02ae06cfc9bc4b9a61a795e3cc229d631392aa40bb3f5a305de
+Decompressed ARM64 Image: 34,703,376 bytes; SHA-256 98538e23f272edfb5488993f05e1eff95cda63c6a94488f41755cbd108c6ae8c
+ARM64 magic at 0x38: 0x644d5241 (ARMd); text_offset 0x80000; image_size 42,209,280 bytes.
+
+Target: SM-T225 LTE, T225XXSBEYE4; Linux 4.19.191; DTB mt8768t_gta7lite_eur_open_00.dtb; strings identify Samsung Tab-A7-Lite EUR OPEN 00 and Mediatek,MT8768T. Config includes ARM64, ARCH_MEDIATEK, MACH_MT6765 and MTK_PLATFORM="mt6765". This platform-family naming is not itself proof of mismatch.
+
+KernelSU Next: CONFIG_KSU=y, CONFIG_KSU_MANUAL_HOOK=y, CONFIG_KPROBES=y, CONFIG_KRETPROBES=y. Seven expected manual-hook symbols are defined. Manager target Stable 3.4.2 build 33355, UAPI 5.
+
+Baseline: PREEMPT, HZ_250, schedutil and THERMAL enabled; no OC/voltage/thermal-limit changes intended.
+
+Conclusion: structurally valid gzip ARM64 kernel with expected hooks. Compressed payload exceeds stock slot by 190,065 bytes, requiring careful layout validation. This does not prove bootability, AVB acceptance, ramdisk or hardware compatibility. No boot.img or flashable package was created. Do not flash.
