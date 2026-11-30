@@ -1,0 +1,27 @@
+SM-T225 BEYE4 / KernelSU Next build #65 — STRUCTURAL AUDIT ONLY
+NO BOOT IMAGE WAS CREATED. DO NOT FLASH ANY INTERMEDIATE FILE.
+
+Artifact ZIP SHA-256: 5d9a902d267c56ffa17ddc68a7a8d040c0f5f2e9aaaa41e5664d1c8948d6fc7d
+Stock boot.img SHA-256: cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6
+Stock vbmeta.img SHA-256: dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852
+Stock dtbo.img SHA-256: e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db
+Build #65 Image.gz SHA-256: 0ab3dbf90500c02ae06cfc9bc4b9a61a795e3cc229d631392aa40bb3f5a305de
+Build #65 Image.gz size: 16032498 bytes
+Stock boot partition image size: 33554432 bytes
+Stock Android boot header version: 2; page size: 2048
+Stock kernel size: 15842433; ramdisk size: 1480439; DTB size: 407377
+Stock kernel offset: 2048; ramdisk offset: 15845376; embedded DTB offset: 17326080
+Proposed ramdisk offset: 16035840; proposed embedded DTB offset: 17516544
+Kernel size delta: 190065
+AVB footer magic offset: 33554368; AVB footer present: True; vbmeta magic AVB0
+Stock embedded DTB SHA-256: 3088df2ca4cd90a15bf5ab7e51dc70f80567411e7b1ca75c9970a64a9c456504
+Build DTBO overlay SHA-256: 6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31
+
+Assessment:
+- Kernel payload fits within the 32 MiB container by raw size, but repacking shifts ramdisk/DTB offsets and requires validated header handling.
+- Stock boot has AVB footer and boot hash descriptor; modified payload will not match.
+- Unlock warning does not prove AVB is disabled.
+- Build #65 is compile-only. Its DTB output is an overlay matching the stock DTBO entry, not a replacement for the base DTB embedded in boot.img.
+- Recovery, vbmeta, dtbo and super remain untouched in this audit.
+
+Next gate: verify Samsung boot image footer/signature handling, AVB chain and rollback behavior, and recovery path. Do not flash.
