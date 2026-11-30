@@ -41,6 +41,38 @@ def boot_hash_descriptor(vbmeta):
     d=found[0]
     if d["algorithm"]!="sha256" or len(d["digest"])!=32: raise ValueError("stock vbmeta: unsupported boot hash algorithm/digest size")
     return d
+def verify_boot_descriptor(vbmeta, stock_boot, candidate_boot=None):
+    """Verify the AVB boot hash against stock and optionally a candidate."""
+    desc = boot_hash_descriptor(vbmeta)
+    image_size = desc["image_size"]
+    if image_size <= 0 or image_size > len(stock_boot):
+        raise ValueError("stock vbmeta: boot descriptor image_size is outside the stock boot image")
+    stock_digest = hashlib.sha256(desc["salt"] + stock_boot[:image_size]).digest()
+    if stock_digest != desc["digest"]:
+        raise ValueError("stock vbmeta boot hash descriptor does not match the supplied stock boot image")
+    result = {
+        "descriptor_partition": "boot",
+        "algorithm": desc["algorithm"],
+        "descriptor_image_size": image_size,
+        "salt": desc["salt"].hex(),
+        "expected_digest": desc["digest"].hex(),
+        "stock_boot_digest_matches": True,
+        "candidate_digest": None,
+        "candidate_digest_matches": False,
+    }
+    if candidate_boot is not None:
+        if image_size > len(candidate_boot):
+            raise ValueError("candidate boot image is shorter than the stock vbmeta descriptor image_size")
+        candidate_digest = hashlib.sha256(desc["salt"] + candidate_boot[:image_size]).digest()
+        result["candidate_digest"] = candidate_digest.hex()
+        result["candidate_digest_matches"] = candidate_digest == desc["digest"]
+    return result
+
+
+def candidate_fits_descriptor(payload_end, descriptor_image_size):
+    return 0 <= payload_end <= descriptor_image_size
+
+
 def sha(b): return hashlib.sha256(b).hexdigest()
 def al(n,p): return (n+p-1)//p*p
 def u32(b,o): return struct.unpack_from("<I",b,o)[0]
@@ -113,14 +145,10 @@ def main():
     if a.stock_vbmeta:
         vbmeta=a.stock_vbmeta.read_bytes()
         if sha(vbmeta)!=VBMETA_SHA: raise ValueError("stock vbmeta SHA-256 is not the pinned BEYE4 input")
-        desc=boot_hash_descriptor(vbmeta)
-        if desc["image_size"]>len(s): raise ValueError("stock vbmeta boot descriptor image_size exceeds stock boot image")
-        stock_digest=hashlib.sha256(desc["salt"]+s[:desc["image_size"]]).digest()
-        if stock_digest!=desc["digest"]: raise ValueError("stock vbmeta boot hash descriptor does not match the supplied stock boot image")
-        avb_info={"stock_vbmeta_sha256":sha(vbmeta),"descriptor_partition":"boot","algorithm":desc["algorithm"],
-          "descriptor_image_size":desc["image_size"],"salt":desc["salt"].hex(),"expected_digest":desc["digest"].hex(),
-          "stock_boot_digest_matches":True,"candidate_digest":None,"candidate_digest_matches":False,
-          "candidate_payload_end":None,"candidate_payload_fits_descriptor":False}
+        avb_info=verify_boot_descriptor(vbmeta,s)
+        avb_info["stock_vbmeta_sha256"]=sha(vbmeta)
+        avb_info["candidate_payload_end"]=None
+        avb_info["candidate_payload_fits_descriptor"]=False
     nko=page; nro=al(nko+len(k),page); ndo=al(nro+len(ram),page); nend=ndo+len(dtb); norig=nend+len(trailer)
     if norig>=len(s)-64: raise ValueError("new payload exceeds partition capacity")
     out=bytearray(len(s)); out[:page]=s[:page]; struct.pack_into("<I",out,8,len(k))
@@ -131,11 +159,11 @@ def main():
     if result[576:596]!=bid or result[nko:nko+len(k)]!=k or result[nro:nro+rs]!=ram or result[ndo:ndo+ds]!=dtb or result[nend:norig]!=trailer:
         raise ValueError("candidate read-back verification failed")
     if avb_info is not None:
-        candidate_digest=hashlib.sha256(desc["salt"]+result[:desc["image_size"]]).digest()
-        avb_info["candidate_digest"]=candidate_digest.hex()
-        avb_info["candidate_digest_matches"]=candidate_digest==desc["digest"]
+        candidate_check=verify_boot_descriptor(vbmeta,s,result)
+        avb_info.update(candidate_check)
+        avb_info["stock_vbmeta_sha256"]=sha(vbmeta)
         avb_info["candidate_payload_end"]=norig
-        avb_info["candidate_payload_fits_descriptor"]=norig<=desc["image_size"]
+        avb_info["candidate_payload_fits_descriptor"]=candidate_fits_descriptor(norig,avb_info["descriptor_image_size"])
     a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_bytes(result)
     report={"status":"STRUCTURAL_ANALYSIS_ONLY_NOT_FLASHABLE","target":"SM-T225 LTE / T225XXSBEYE4 / CSC SKZ",
       "stock":{"sha256":sha(s),"size":len(s),"boot_id_verified":True,"ramdisk_sha256":sha(ram),"ramdisk_size":rs,
@@ -153,7 +181,7 @@ def main():
       "release_gate":"HOLD — DO NOT FLASH. Structural research artifact only.",
       "reasons":["The modified candidate is not authenticated by the stock AVB boot descriptor." if avb_info and not avb_info["candidate_digest_matches"] else "A replacement AVB signature has not been produced or validated.",
         "Candidate component payload exceeds the stock AVB descriptor image_size." if avb_info and not avb_info["candidate_payload_fits_descriptor"] else "No trusted Samsung OEM signing key is available.",
-        "No trusted Samsung OEM signing key is available.","Exact BEYE4 bootloader policy is unverified.","No verified recovery/restore or device runtime test exists."]}
+        "Exact BEYE4 bootloader policy is unverified.","No verified recovery/restore or device runtime test exists."]}
     a.report.parent.mkdir(parents=True,exist_ok=True); a.report.write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report,indent=2))
 if __name__=="__main__":
