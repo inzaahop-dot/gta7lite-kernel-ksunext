@@ -23,6 +23,14 @@ jobs:
   compile-ksu-kernel:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    # Keep kernel version and embedded kheaders timestamps reproducible across runs.
+    env:
+      KBUILD_BUILD_TIMESTAMP: "2026-11-30 00:00:00 UTC"
+      KBUILD_BUILD_USER: "kernel-builder"
+      KBUILD_BUILD_HOST: "github-actions"
+      SOURCE_DATE_EPOCH: "1795996800"
+      TZ: "UTC"
+      LC_ALL: "C"
     steps:
       - name: Checkout project
         uses: actions/checkout@v5
