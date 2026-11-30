@@ -153,3 +153,8 @@ The 7z archive opens successfully and all four nested TAR member tables parse. T
 **Correction to sections 1, 4 and 8:** full BL, CP, CSC and HOME_CSC TAR.MD5 archives are now available in the newly uploaded source archive. The AP TAR.MD5 archive is still absent. The previously noted BL `lk` and `bootloader` targets can now be rechecked against the actual BL archive; no new pass is claimed until that check is performed.
 
 **Current package completeness:** 4 of 5 expected Samsung firmware archives present; AP is missing. **Release decision remains HOLD — NOT READY TO FLASH.**
+
+
+### 9.1 BL archive payload recheck
+
+The seven BL LZ4 members were decompressed successfully with an LZ4 frame decoder. The decompressed `vbmeta.img` is 7,424 bytes and its SHA-256 is `dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852`, matching the previously audited root vbmeta image. The `lk-verified.img` payload is 2,097,152 bytes; its first 1,784,656 bytes produce the exact root descriptor salted digest `53f077d41d12438725740f8df033884eff13f31b35e9fee37cdec0f43519d76f`. **The LK root descriptor is now freshly verified against this uploaded BL archive.** No BL member has yet been established as the 256,000-byte `bootloader` descriptor target; that target remains unverified.
