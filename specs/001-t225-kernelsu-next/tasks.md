@@ -6,7 +6,7 @@ Status values: PASS, FAIL, BLOCKED, NOT RUN, REVIEW.
 - [x] A001 Verify pinned Samsung OSRC archive SHA-256 values in CI. — PASS in run #175.
 - [x] A002 Record KernelSU Next source pin and toolchain. — PASS in run #175.
 - [x] A003 Record final build artifact hashes and manifest. — PASS in run #175.
-- [ ] A004 Reconcile run #175 evidence with the exact current release branch/commit. — BLOCKED pending branch/release freeze.
+- [x] A004 Reconcile run #175 evidence with the exact audit branch/commit. — PASS: run #175 used `audit/build157-stock-avb-analysis` at `4a9e42bb0b9fedbe004e307c79efd1aed5186a85`.
 
 ## B. Kernel / ABI / UAPI
 - [x] B001 Compare final .config with stock-derived KSU config. — PASS, byte-identical.
@@ -14,24 +14,24 @@ Status values: PASS, FAIL, BLOCKED, NOT RUN, REVIEW.
 - [x] B003 Verify KSU Manager/UAPI 5 compatibility and public feature IDs. — PASS in CI checks.
 - [x] B004 Confirm UAPI-6 preinit subsystem is not compiled into the UAPI-5 build. — PASS.
 - [x] B005 Confirm seccomp struct layout remains stock-compatible. — PASS in CI checks.
-- [ ] B006 Review all compiler warnings against the clean stock baseline. — REVIEW; legacy MediaTek/GPU warnings remain in the build log.
+- [ ] B006 Review all compiler warnings against the clean stock baseline. — REVIEW; legacy MediaTek/GPU warnings remain; complete warning-by-warning baseline comparison is not recorded.
 
 ## C. Device tree and boot structure
 - [x] C001 Confirm the compiled FDT is a DTBO overlay, not a base-DTB container. — PASS.
-- [x] C002 Confirm Image.gz decompresses byte-for-byte to the original ARM64 Image. — PASS; independently rechecked from artifact.
-- [x] C003 Confirm Image.gz fits the stock kernel component capacity. — PASS.
-- [ ] C004 Run the exact stock boot.img + kernel + DTBO through structural audit and preserve report. — NOT RUN in CI run #175; optional repack step was skipped.
-- [ ] C005 Independently verify boot header, ramdisk, base-DTB container, trailer and output read-back. — BLOCKED pending exact stock boot/dtbo files in the current audit workspace.
+- [x] C002 Confirm run #175 Image.gz decompresses byte-for-byte to the original ARM64 Image. — PASS; independent check recorded.
+- [x] C003 Confirm run #175 Image.gz fits the stock kernel component capacity. — PASS; 15,464,382 bytes versus 15,842,433 bytes.
+- [x] C004 Structurally repack exact stock boot.img with the run #175 kernel and stock DTBO. — PASS for local analysis-only candidate SHA-256 8086da3c3268fe24948f72e0fe3111130fabf331ed3a55c4f67c6917b51f4b89; ramdisk, base-DTB and 703-byte trailer preserved; payload ends at 17,355,280, within the descriptor image_size 17,734,160. This local candidate was not created by CI run #175.
+- [x] C005 Verify boot header, ramdisk, base-DTB container, trailer and output read-back for that local candidate. — PASS for structural invariants only; not a bootability or authentication result.
 
 ## D. AVB / firmware trust
 - [x] D001 Run AVB parser and digest/signature unit tests. — PASS, 21 tests.
-- [ ] D002 Verify full stock AVB chain including prism/optics child vbmeta, rollback locations and all required descriptors from the exact complete firmware set. — BLOCKED; prior manual analysis found unresolved hashtree/FEC questions.
-- [ ] D003 Verify exact stock boot descriptor against the pinned stock boot image and record candidate digest result. — BLOCKED pending revalidation with current exact files.
+- [ ] D002 Verify full stock AVB chain including prism/optics child vbmeta, rollback locations and all required descriptors from the exact complete firmware set. — BLOCKED; PRISM/OPTICS leaf 0 mismatch remains unexplained, FEC decoding not completed, and full BL/super partition validation is incomplete.
+- [x] D003 Verify stock boot descriptor against exact stock boot image and compute candidate digest. — PASS for stock match; FAIL for modified candidate authentication. Candidate salted digest does not match stock descriptor.
 - [ ] D004 Establish a device-supported trusted boot path for a modified kernel without bypassing AVB or claiming Samsung signing. — BLOCKED; no Samsung private signing key or confirmed device trust path.
 - [ ] D005 Verify the complete stock recovery/restore route and partition mapping. — NOT RUN.
 
 ## E. Device-level validation
-- [ ] E001 Confirm all device-side prerequisites and exact firmware identity. — NOT RUN.
+- [ ] E001 Confirm all device-side prerequisites and exact firmware identity. — NOT RUN; previously reported Orange/unlocked state is historical and needs a fresh read-only confirmation before any approved test.
 - [ ] E002 Conduct separately approved boot and recovery validation. — NOT RUN.
 - [ ] E003 Validate touch, display, storage, charging, battery, thermal, suspend/resume and radio stability. — NOT RUN.
 - [ ] E004 Validate KernelSU Manager/driver runtime interaction. — NOT RUN.
@@ -43,3 +43,6 @@ Status values: PASS, FAIL, BLOCKED, NOT RUN, REVIEW.
 - Any AVB authentication or rollback ambiguity.
 - No verified recovery path.
 - Any request to bypass verification or represent a modified image as Samsung-authenticated.
+
+## Release decision
+HOLD — NOT SAFE OR APPROVED FOR DEVICE INSTALLATION. The kernel compile and local structural candidate are supported by evidence, but the modified boot candidate is not authenticated by the stock AVB descriptor, the full firmware chain remains incomplete, and no device boot/recovery test exists.
