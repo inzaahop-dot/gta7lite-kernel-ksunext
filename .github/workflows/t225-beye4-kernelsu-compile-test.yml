@@ -166,7 +166,7 @@ jobs:
           PY
 
       - name: Record Samsung OSRC archive provenance
-        if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build'
+        if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build' || github.ref == 'refs/heads/audit/build157-stock-avb-analysis' || github.ref == 'refs/heads/experiment/t225-zopfli-gzip'
         shell: bash
         run: |
           set -euo pipefail
@@ -1111,7 +1111,7 @@ jobs:
           test -s evidence/stock-vs-build-config-diff.txt
 
       - name: Compare stock and exact final KernelSU module_layout symbol types
-        if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build'
+        if: github.ref == 'refs/heads/work/t225-ksu-stock-abi-build' || github.ref == 'refs/heads/audit/build157-stock-avb-analysis' || github.ref == 'refs/heads/experiment/t225-zopfli-gzip'
         shell: bash
         run: |
           set -euo pipefail
@@ -1200,7 +1200,7 @@ jobs:
             LD_ARGS=("LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld")
             cp source/out/.config evidence/kernel-config-stock-baseline
             diff -u T225-stock-config.txt source/out/.config > evidence/stock-config-after-olddefconfig.diff || true
-          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" || "$GITHUB_REF" == "refs/heads/audit/build157-stock-avb-analysis" || "$GITHUB_REF" == "refs/heads/experiment/t225-zopfli-gzip" ]]; then
             # Reuse the exact stock /proc/config.gz baseline, then enable only
             # KernelSU and manual hooks. Preserve LLD and stock size optimization.
             cp T225-stock-config.txt source/out/.config
@@ -1274,7 +1274,7 @@ jobs:
           # Diagnostic-only accounting: retain preinit and all KSU features.
           # Attribute compiled size to KSU objects and linked symbols before
           # considering any feature/configuration change.
-          if [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" || "$GITHUB_REF" == "refs/heads/audit/build157-stock-avb-analysis" || "$GITHUB_REF" == "refs/heads/experiment/t225-zopfli-gzip" ]]; then
             object_root=source/out/drivers/kernelsu
             {
               echo "KernelSU object section sizes (bytes)"
@@ -1334,7 +1334,7 @@ jobs:
           if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then
             actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
             { echo "Expected stock vendor CRC: 0xa6405d15"; echo "Stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-stock-baseline.txt
-          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+          elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" || "$GITHUB_REF" == "refs/heads/audit/build157-stock-avb-analysis" || "$GITHUB_REF" == "refs/heads/experiment/t225-zopfli-gzip" ]]; then
             actual_crc="$(awk '$2 == "module_layout" {print $1}' source/out/Module.symvers)"
             { echo "Expected stock vendor CRC: 0xa6405d15"; echo "KernelSU-enabled stock-config + LLD CRC: ${actual_crc:-NOT_FOUND}"; if [[ "$actual_crc" == "0xa6405d15" ]]; then echo MATCH; else echo MISMATCH; fi; } | tee evidence/module-layout-ksu-abi.txt
             if [[ "$actual_crc" != "0xa6405d15" ]]; then
@@ -1434,7 +1434,7 @@ jobs:
           {
             echo 'Build type: kernel compile; optional boot repack is structural-only and never a flashable package.'
             echo 'Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.'
-            if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then echo 'Stock ABI baseline: KernelSU disabled; stock config; LLD.'; elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then echo 'KernelSU ABI verification: enabled; stock /proc/config.gz baseline plus KSU/manual hooks; LLD; stock size optimization.'; echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; else echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; fi
+            if [[ "$GITHUB_REF" == "refs/heads/work/t225-stock-abi-baseline2" ]]; then echo 'Stock ABI baseline: KernelSU disabled; stock config; LLD.'; elif [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" || "$GITHUB_REF" == "refs/heads/audit/build157-stock-avb-analysis" || "$GITHUB_REF" == "refs/heads/experiment/t225-zopfli-gzip" ]]; then echo 'KernelSU ABI verification: enabled; stock /proc/config.gz baseline plus KSU/manual hooks; LLD; stock size optimization.'; echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; else echo 'KernelSU Next: legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.'; echo 'Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.'; fi
             echo 'Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156c5950eab13655b26c.'
             echo 'No device operation was performed.'
           } > evidence/manifest.txt
