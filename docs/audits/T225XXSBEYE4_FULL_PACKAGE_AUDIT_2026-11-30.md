@@ -131,3 +131,25 @@ The following are required for a true full-package pass:
 ## Final release gate
 
 **HOLD — DO NOT FLASH.** The stock metadata and many extracted images are internally consistent, but this is not a full archive audit and the modified KernelSU boot is not authenticated by stock AVB. No firmware package has been assembled or approved for installation.
+
+
+## 9. Supplemental source archive received — 2026-11-30
+
+A user-uploaded `Download.7z` was opened and its four contained TAR.MD5 files were read and their TAR member tables parsed. The 7z archive is 350,847,597 bytes; SHA-256:
+
+`e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399`
+
+Archive inventory (compressed TAR.MD5 member sizes):
+
+| Member | Bytes | TAR members confirmed |
+|---|---:|---|
+| `BL_T225XXSBEYE4_T225XXSBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar.md5` | 2,150,510 | `preloader.img.lz4`, `lk-verified.img.lz4`, `param.bin.lz4`, `up_param.bin.lz4`, `efuse.img.lz4`, `vbmeta.img.lz4`, `grd_fw.img.lz4` |
+| `CP_T225XXSBEYE4_CP30255425_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar.md5` | 30,341,228 | `md1img.img.lz4` |
+| `CSC_OXM_T225OXMBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar.md5` | 212,060,262 | `GTA7LITE_EUR_OPEN.pit`, `cache.img.lz4`, `omr.img.lz4`, `prism.img.lz4`, `optics.img.lz4`, metadata |
+| `HOME_CSC_OXM_T225OXMBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar.md5` | 212,029,547 | `cache.img.lz4`, `prism.img.lz4`, `optics.img.lz4`, metadata |
+
+The 7z archive opens successfully and all four nested TAR member tables parse. This is not a full cryptographic verification of the Samsung TAR.MD5 appended checksums or of the LZ4 payload contents. The CSC/HOME_CSC PRISM and OPTICS payloads are present; their AVB/FEC analysis remains subject to the findings in section 3.
+
+**Correction to sections 1, 4 and 8:** full BL, CP, CSC and HOME_CSC TAR.MD5 archives are now available in the newly uploaded source archive. The AP TAR.MD5 archive is still absent. The previously noted BL `lk` and `bootloader` targets can now be rechecked against the actual BL archive; no new pass is claimed until that check is performed.
+
+**Current package completeness:** 4 of 5 expected Samsung firmware archives present; AP is missing. **Release decision remains HOLD — NOT READY TO FLASH.**
