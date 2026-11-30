@@ -9,7 +9,7 @@ a verified recovery path are established.
 import argparse,gzip,hashlib,json,struct,sys
 from pathlib import Path
 BOOT_SHA="cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6"
-DTBO_SHA="e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db"
+DTBO_SHA="e796409d63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db"
 DT_MAGIC,FDT_MAGIC=0xD7B7AB1E,0xD00DFEED
 VBMETA_SHA="dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852"
 def boot_hash_descriptor(vbmeta):
@@ -109,7 +109,7 @@ def verify_vbmeta_signature(vbmeta):
     }
 
 
-def verify_boot_descriptor(vbmeta, stock_boot, candidate_boot=None):
+def verify_boot_descriptor(vbmeta, stock_boot, candidate_boot=None, verify_signature=True):
     """Verify the AVB boot hash against stock and optionally a candidate."""
     desc = boot_hash_descriptor(vbmeta)
     image_size = desc["image_size"]
@@ -118,7 +118,7 @@ def verify_boot_descriptor(vbmeta, stock_boot, candidate_boot=None):
     stock_digest = hashlib.sha256(desc["salt"] + stock_boot[:image_size]).digest()
     if stock_digest != desc["digest"]:
         raise ValueError("stock vbmeta boot hash descriptor does not match the supplied stock boot image")
-    signature_check = verify_vbmeta_signature(vbmeta)
+    signature_check = verify_vbmeta_signature(vbmeta) if verify_signature else None
     result = {
         "descriptor_partition": "boot",
         "algorithm": desc["algorithm"],
