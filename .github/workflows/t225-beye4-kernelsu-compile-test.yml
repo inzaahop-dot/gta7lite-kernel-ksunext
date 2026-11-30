@@ -11,6 +11,10 @@ on:
         description: "HTTPS URL for the exact pinned BEYE4 stock dtbo.img (SHA-256 enforced)"
         required: false
         type: string
+      stock_vbmeta_url:
+        description: "HTTPS URL for the exact pinned BEYE4 stock vbmeta.img (SHA-256 enforced)"
+        required: false
+        type: string
   push:
     branches:
       - work/t225-beye4-ksu-compile-test
@@ -1413,25 +1417,30 @@ jobs:
 
       - name: Create structural-only Android boot v2 candidate
         id: boot-repack
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.stock_boot_url != '' && inputs.stock_dtbo_url != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.stock_boot_url != '' && inputs.stock_dtbo_url != '' && inputs.stock_vbmeta_url != '' }}
         shell: bash
         env:
           STOCK_BOOT_URL: ${{ inputs.stock_boot_url }}
           STOCK_DTBO_URL: ${{ inputs.stock_dtbo_url }}
+          STOCK_VBMETA_URL: ${{ inputs.stock_vbmeta_url }}
         run: |
           set -euo pipefail
           [[ "$STOCK_BOOT_URL" == https://* ]] || { echo 'stock_boot_url must use HTTPS' >&2; exit 1; }
           [[ "$STOCK_DTBO_URL" == https://* ]] || { echo 'stock_dtbo_url must use HTTPS' >&2; exit 1; }
+          [[ "$STOCK_VBMETA_URL" == https://* ]] || { echo 'stock_vbmeta_url must use HTTPS' >&2; exit 1; }
           mkdir -p work/stock evidence
           curl --fail --location --retry 3 --retry-all-errors "$STOCK_BOOT_URL" -o work/stock/boot.img
           curl --fail --location --retry 3 --retry-all-errors "$STOCK_DTBO_URL" -o work/stock/dtbo.img
+          curl --fail --location --retry 3 --retry-all-errors "$STOCK_VBMETA_URL" -o work/stock/vbmeta.img
           echo 'cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6  work/stock/boot.img' | sha256sum --check
           echo 'e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db  work/stock/dtbo.img' | sha256sum --check
+          echo 'dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852  work/stock/vbmeta.img' | sha256sum --check
           python3 tools/repack_android_boot_v2_analysis.py \
             --stock-boot work/stock/boot.img \
             --kernel-gz evidence/Image.gz \
             --stock-dtbo work/stock/dtbo.img \
             --build-overlay evidence/mt8768t_gta7lite_eur_open_00.dtbo \
+            --stock-vbmeta work/stock/vbmeta.img \
             --output evidence/SM-T225_BEYE4_KSU_Next_ANALYSIS_ONLY_NOT_FLASHABLE.img \
             --report evidence/boot-repack-audit.json
           echo 'CREATED: structural analysis-only candidate; NOT FLASHABLE and not approved for device testing.' > evidence/boot-repack-status.txt
@@ -1443,14 +1452,15 @@ jobs:
           REPACK_OUTCOME: ${{ steps.boot-repack.outcome }}
           STOCK_BOOT_URL: ${{ inputs.stock_boot_url }}
           STOCK_DTBO_URL: ${{ inputs.stock_dtbo_url }}
+          STOCK_VBMETA_URL: ${{ inputs.stock_vbmeta_url }}
         run: |
           set -euo pipefail
           if [[ -s evidence/boot-repack-audit.json && -s evidence/SM-T225_BEYE4_KSU_Next_ANALYSIS_ONLY_NOT_FLASHABLE.img ]]; then
             echo 'CREATED: structural analysis-only candidate; NOT FLASHABLE.' > evidence/boot-repack-status.txt
           elif [[ "$REPACK_OUTCOME" == "failure" ]]; then
             echo 'FAILED: optional boot repack was requested but did not complete.' > evidence/boot-repack-status.txt
-          elif [[ -n "$STOCK_BOOT_URL" || -n "$STOCK_DTBO_URL" ]]; then
-            echo 'INCOMPLETE: both pinned stock_boot_url and stock_dtbo_url are required.' > evidence/boot-repack-status.txt
+          elif [[ -n "$STOCK_BOOT_URL" || -n "$STOCK_DTBO_URL" || -n "$STOCK_VBMETA_URL" ]]; then
+            echo 'INCOMPLETE: pinned stock_boot_url, stock_dtbo_url and stock_vbmeta_url are all required.' > evidence/boot-repack-status.txt
             exit 1
           else
             echo 'SKIPPED: no pinned stock boot/dtbo URLs supplied; no boot image was assembled.' > evidence/boot-repack-status.txt
