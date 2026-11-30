@@ -490,7 +490,7 @@ jobs:
           print("\n".join(report))
           PY
 
-            - name: Compact sparse KernelSU feature ID storage
+      - name: Compact sparse KernelSU feature ID storage
         shell: bash
         run: |
           set -euo pipefail
