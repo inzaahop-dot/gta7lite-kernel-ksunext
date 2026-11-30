@@ -563,7 +563,7 @@ jobs:
           declared = {
               name: int(value)
               for name, value in re.findall(
-                  r"\\bKSU_FEATURE_([A-Z0-9_]+)\\s*=\\s*(\\d+)", uapi
+                  r"\bKSU_FEATURE_([A-Z0-9_]+)\s*=\s*(\d+)", uapi
               )
           }
           mismatches = {
@@ -647,15 +647,22 @@ jobs:
           source = source.replace("feature_names[id]", "ksu_feature_name(id)")
           source_path.write_text(source)
 
-          # Exhaustively verify name lookup equivalence for every possible
-          # in-range feature ID, and numeric-ID acceptance at both boundaries.
-          expected_by_id = {value: name.lower() for name, value in expected.items()}
-          actual_by_id = {value: name.lower() for name, value in expected.items()}
-          max_id = max(expected.values()) + 1
-          if any(actual_by_id.get(i) != expected_by_id.get(i) for i in range(max_id)):
-              raise SystemExit("Sparse feature-name mapping differs for an in-range ID")
-          if 0 >= 10004 or 10003 >= 10004 or 10004 < 10004:
-              raise SystemExit("Numeric feature-ID range check regression")
+          # Verify the generated seven-entry name table against the public IDs.
+          actual_entries = re.findall(
+              r'\\{\\s*KSU_FEATURE_([A-Z0-9_]+),\\s*"([^"]+)"\\s*\\}', source
+          )
+          actual_by_id = {
+              declared[name]: label for name, label in actual_entries
+          }
+          expected_by_id = {
+              value: name.lower() for name, value in expected.items()
+          }
+          if actual_by_id != expected_by_id:
+              raise SystemExit(
+                  f"Sparse feature-name mapping differs: {actual_by_id} != {expected_by_id}"
+              )
+          if "return *id < KSU_FEATURE_MAX ? 0 : -EINVAL;" not in source:
+              raise SystemExit("Numeric feature-ID range semantics changed")
 
           if "feature_names[KSU_FEATURE_MAX]" in source:
               raise SystemExit("Large indexed feature-name table remains")
