@@ -36,6 +36,16 @@ def make_vbmeta(*descriptors, auth_size=0, aux_extra=b""):
     return bytes(header) + bytes(auth_size) + aux
 
 
+class PinnedInputTests(unittest.TestCase):
+    def test_pinned_be_y_e4_input_hashes_are_exact_and_well_formed(self):
+        self.assertEqual(target.BOOT_SHA, "cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6")
+        self.assertEqual(target.DTBO_SHA, "e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db")
+        self.assertEqual(target.VBMETA_SHA, "dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852")
+        for value in (target.BOOT_SHA, target.DTBO_SHA, target.VBMETA_SHA):
+            self.assertEqual(len(value), 64)
+            self.assertTrue(all(ch in "0123456789abcdef" for ch in value))
+
+
 class AVBDescriptorTests(unittest.TestCase):
     def test_valid_boot_descriptor(self):
         parsed = target.boot_hash_descriptor(make_vbmeta(
