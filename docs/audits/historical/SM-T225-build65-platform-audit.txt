@@ -1,0 +1,10 @@
+SM-T225 BEYE4 KernelSU Next Build #65 — platform compatibility audit
+Artifact: t225-beye4-kernelsu-compile-only; run 46248623480; commit e8bc04759cd6274e24a5856b3b898941dd6b3106
+
+DTB target: mt8768t_gta7lite_eur_open_00.dtb; 37,357 bytes; SHA-256 6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31; FDT magic d00dfeed; strings Samsung,Tab-A7-Lite EUR OPEN 00 and Mediatek,MT8768T.
+
+Kernel config identifiers: CONFIG_ARCH_MEDIATEK=y; CONFIG_MACH_MT6765=y; CONFIG_MTK_PLATFORM="mt6765"; CONFIG_ARCH_MTK_PROJECT="ot8"; MT6765 pinctrl, clock and thermal options.
+
+Interpretation: SM-T225 uses MT8768T, while Linux platform-family references identify mt6765; the explicit MT8768T target DTB identifies the tablet. These identifiers are internally consistent but do not prove physical boot or peripheral operation.
+
+Limitation: no runtime compatibility, bootability or flash safety is established. Build #65 is compile-only. Next static review should compare exact stock BEYE4 boot/DTBO and critical drivers.
