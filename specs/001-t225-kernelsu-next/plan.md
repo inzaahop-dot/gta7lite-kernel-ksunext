@@ -30,7 +30,8 @@ Reach an evidence-backed decision on whether the SM-T225 / T225XXSBEYE4 KernelSU
 - Verify the stock boot descriptor against the exact stock boot image.
 - Compare any modified candidate against the stock descriptor; record mismatches as a hard release blocker.
 - Do not disable verification, bypass rollback protection, fabricate OEM signatures, or claim Samsung authentication.
-- If the required signing/trust path cannot be established, stop the custom-kernel release path and retain stock firmware.
+- A stock AVB digest mismatch proves the candidate is not Samsung-authenticated; it does not, by itself, prove an unlocked bootloader will refuse it. The device was historically reported as Orange/unlocked, but the exact BEYE4 acceptance policy is still unverified. Do not infer acceptance from the Orange state alone.
+- If no supported unlocked-device boot path and verified recovery route can be established, stop the custom-kernel release path and retain stock firmware.
 
 ## Phase 5 — Device validation gate
 - This phase is separate from CI and is not authorized by compile success.
