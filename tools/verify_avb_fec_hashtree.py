@@ -134,6 +134,8 @@ def rebuild_tree(mm: mmap.mmap, data_size: int, tree_size: int,
     if fec_size != rounds * ROOTS * BLOCK:
         raise ValueError("FEC size does not match AOSP libfec interleave geometry")
 
+    if target_block < 0 or target_block >= data_size // BLOCK:
+        raise ValueError("target block is outside the AVB data image")
     corrected, fec_stats = correct_block(mm, fec_offset, fec_offset, target_block)
     hashes = bytearray()
     block_count = data_size // BLOCK
