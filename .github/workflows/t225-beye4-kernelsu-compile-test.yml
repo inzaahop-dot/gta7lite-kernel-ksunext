@@ -992,6 +992,35 @@ jobs:
           cp source/out/System.map evidence/System.map
           test -s source/out/Module.symvers
           cp source/out/Module.symvers evidence/Module.symvers
+          # Diagnostic-only accounting: retain preinit and all KSU features.
+          # Attribute compiled size to KSU objects and linked symbols before
+          # considering any feature/configuration change.
+          if [[ "$GITHUB_REF" == "refs/heads/work/t225-ksu-stock-abi-build" ]]; then
+            {
+              echo "KernelSU object section sizes (bytes)"
+              echo "No object is removed or modified by this report."
+              find source/out/drivers/kernelsu -type f -name '*.o' -print0 | sort -z |
+                while IFS= read -r -d '' object; do
+                  echo
+                  echo "### ${object#source/out/}"
+                  "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-size" -A "$object"
+                done
+            } > evidence/ksu-object-size-breakdown.txt
+            "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -S --size-sort --radix=d source/out/vmlinux |
+              awk '$4 ~ /^ksu_/ {print}' > evidence/ksu-linked-symbol-sizes.txt
+            {
+              echo "Largest linked KernelSU symbols (bytes; sorted ascending, final 100 shown)"
+              tail -100 evidence/ksu-linked-symbol-sizes.txt
+              echo
+              echo "KSU object count:"
+              find source/out/drivers/kernelsu -type f -name '*.o' | wc -l
+              echo "KSU object directory disk usage (not loadable image size):"
+              du -sh source/out/drivers/kernelsu
+            } > evidence/ksu-size-summary.txt
+            test -s evidence/ksu-object-size-breakdown.txt
+            test -s evidence/ksu-linked-symbol-sizes.txt
+            test -s evidence/ksu-size-summary.txt
+          fi
           find source/out -type f -name '*.symtypes' -print | sort > evidence/symtypes-files.txt
           if [[ -s evidence/symtypes-files.txt ]]; then
             tar -czf evidence/kernel-symtypes.tar.gz -T evidence/symtypes-files.txt
