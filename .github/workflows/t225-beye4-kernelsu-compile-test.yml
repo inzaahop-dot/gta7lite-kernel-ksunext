@@ -142,7 +142,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/audit_android_boot_v2_layout.py
+          python3 -m py_compile tools/audit_android_boot_v2_layout.py tools/repack_android_boot_v2_analysis.py
+          python3 tools/repack_android_boot_v2_analysis.py --help >/dev/null
           python3 - <<'PY'
           import ast
           from pathlib import Path
@@ -748,8 +749,13 @@ jobs:
               raise SystemExit(f"Expected one SYSCALL_DEFINE4(reboot) definition, got {len(reboot_matches)}")
           if reboot_call not in reboot_text:
               m = reboot_matches[0]
+              body = reboot_text[m.end():]
+              declaration = re.search(r"(?m)^[ \t]*int[ \t]+ret[ \t]*=[ \t]*0[ \t]*;", body)
+              if not declaration:
+                  raise SystemExit("Cannot safely place reboot hook after the function's local declarations")
+              insert_at = m.end() + declaration.end()
               insertion = "\n#ifdef CONFIG_KSU\n\t" + reboot_call + "\n#endif\n"
-              reboot_text = reboot_text[:m.end()] + insertion + reboot_text[m.end():]
+              reboot_text = reboot_text[:insert_at] + insertion + reboot_text[insert_at:]
               reboot_path.write_text(reboot_text)
 
           # Hook the common execution path exactly once. It covers native
@@ -1122,6 +1128,10 @@ jobs:
           test -s source/out/usr/include/linux/unistd.h
           { sha256sum source/out/.config; echo 'Clean build state: external O= directory recreated without Kbuild clean'; } > evidence/final-clean-build-state.txt
           KBUILD_SYMTYPES=1 make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${LD_ARGS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y -j2 2>&1 | tee evidence/kernel-build.log
+          if grep -Eq 'kernel/reboot\.c:.*declaration-after-statement' evidence/kernel-build.log; then
+            echo "KSU reboot hook reintroduced a declaration-after-statement warning" >&2
+            exit 1
+          fi
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
@@ -1309,6 +1319,68 @@ jobs:
             echo 'No device operation was performed.'
           } > evidence/manifest.txt
 
+      - name: Audit known PMIC module-export collisions
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -s evidence/kernel-build.log || ! -s evidence/kernel-config ]]; then
+            echo 'SKIPPED: no completed kernel build evidence.' > evidence/module-export-collision-audit.txt
+            exit 0
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          log = Path("evidence/kernel-build.log").read_text(errors="replace")
+          config_text = Path("evidence/kernel-config").read_text(errors="replace")
+          found = set(re.findall(
+              r"WARNING: ([^:]+): '([^']+)' exported twice\. Previous export was in vmlinux",
+              log
+          ))
+          expected = {
+              ("drivers/power/supply/mt6359_battery", "tpd_get_boot_mode"),
+              ("sound/soc/codecs/mt6359-accdet", "accdet_read_audio_res"),
+              ("sound/soc/codecs/mt6359-accdet", "accdet_late_init"),
+          }
+          unexpected = found - expected
+          if unexpected:
+              raise SystemExit(f"Unexpected duplicate module exports: {sorted(unexpected)}")
+          config = {}
+          for line in config_text.splitlines():
+              if line.startswith("CONFIG_") and "=" in line:
+                  key, value = line.split("=", 1)
+                  config[key] = value
+              else:
+                  match = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", line)
+                  if match:
+                      config[match.group(1)] = "n"
+          required = {
+              "CONFIG_BATTERY_MT6357": "y",
+              "CONFIG_SND_SOC_MT6357_ACCDET": "y",
+              "CONFIG_BATTERY_MT6359": "m",
+              "CONFIG_SND_SOC_MT6359_ACCDET": "m",
+          }
+          mismatch = {k: (v, config.get(k)) for k, v in required.items() if config.get(k) != v}
+          if mismatch:
+              raise SystemExit(f"Unexpected PMIC variant config: {mismatch}")
+          module_source = Path("source/kernel/module.c").read_text(errors="replace")
+          loader_guard = bool(re.search(r"exports duplicate symbol.{0,500}?return -ENOEXEC", module_source, re.S))
+          report = [
+              "Known PMIC module-export collision audit",
+              f"Detected collisions: {len(found)}",
+              *[f"{module}: {symbol}" for module, symbol in sorted(found)],
+              "PASS: no unexpected duplicate module exports were introduced.",
+              "PASS: target config selects MT6357 built-in drivers; MT6359 variants remain optional modules.",
+              "The same three warnings were present in clean stock baseline Actions run 46306110035.",
+              f"Exact Samsung 4.19 module-loader duplicate-export rejection pattern found: {loader_guard}",
+              "The stock vendor module-load list/vendor_dlkm contents are not included here; therefore it is not proven whether the unused MT6359 modules are ever requested on this exact device.",
+              "No PMIC driver or stock config was changed on the basis of an unverified module-load assumption.",
+          ]
+          Path("evidence/module-export-collision-audit.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+          PY
+
       - name: Include reproducible boot repack tool
         if: always()
         shell: bash
@@ -1316,12 +1388,10 @@ jobs:
           set -euo pipefail
           mkdir -p evidence
           cp tools/repack_android_boot_v2_analysis.py evidence/
-          if [[ ! -s evidence/boot-repack-status.txt && ! -s evidence/boot-repack-audit.json ]]; then
-            echo 'SKIPPED: stock boot/dtbo URLs were not supplied; no boot image was assembled.' > evidence/boot-repack-status.txt
-          fi
 
       - name: Create structural-only Android boot v2 candidate
-        if: github.event_name == 'workflow_dispatch' && ${{ inputs.stock_boot_url }} != '' && ${{ inputs.stock_dtbo_url }} != ''
+        id: boot-repack
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.stock_boot_url != '' && inputs.stock_dtbo_url != '' }}
         shell: bash
         env:
           STOCK_BOOT_URL: ${{ inputs.stock_boot_url }}
@@ -1343,6 +1413,26 @@ jobs:
             --output evidence/SM-T225_BEYE4_KSU_Next_ANALYSIS_ONLY_NOT_FLASHABLE.img \
             --report evidence/boot-repack-audit.json
           echo 'CREATED: structural analysis-only candidate; NOT FLASHABLE and not approved for device testing.' > evidence/boot-repack-status.txt
+
+      - name: Record boot repack status
+        if: always()
+        shell: bash
+        env:
+          REPACK_OUTCOME: ${{ steps.boot-repack.outcome }}
+          STOCK_BOOT_URL: ${{ inputs.stock_boot_url }}
+          STOCK_DTBO_URL: ${{ inputs.stock_dtbo_url }}
+        run: |
+          set -euo pipefail
+          if [[ -s evidence/boot-repack-audit.json && -s evidence/SM-T225_BEYE4_KSU_Next_ANALYSIS_ONLY_NOT_FLASHABLE.img ]]; then
+            echo 'CREATED: structural analysis-only candidate; NOT FLASHABLE.' > evidence/boot-repack-status.txt
+          elif [[ "$REPACK_OUTCOME" == "failure" ]]; then
+            echo 'FAILED: optional boot repack was requested but did not complete.' > evidence/boot-repack-status.txt
+          elif [[ -n "$STOCK_BOOT_URL" || -n "$STOCK_DTBO_URL" ]]; then
+            echo 'INCOMPLETE: both pinned stock_boot_url and stock_dtbo_url are required.' > evidence/boot-repack-status.txt
+            exit 1
+          else
+            echo 'SKIPPED: no pinned stock boot/dtbo URLs supplied; no boot image was assembled.' > evidence/boot-repack-status.txt
+          fi
 
       - name: Upload compile-only evidence and kernel outputs
         if: always()

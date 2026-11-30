@@ -59,9 +59,17 @@ def main():
     maj,minr,orig,vbo,vbs=struct.unpack_from(">IIQQQ",f,4)
     if (maj,minr)!=(1,0) or not(end<=orig<=vbo<len(s)): raise ValueError("invalid AVB footer fields")
     if vbo+vbs>len(s)-64 or s[vbo:vbo+4]!=b"AVB0": raise ValueError("embedded vbmeta invalid")
+    old_kernel=s[ko:ko+ks]
     ram=s[ro:ro+rs]; dtb=s[dto:dto+ds]; trailer=s[end:orig]
-    if len(ram)!=rs or len(dtb)!=ds or len(trailer)!=orig-end: raise ValueError("truncated stock component")
+    if len(old_kernel)!=ks or len(ram)!=rs or len(dtb)!=ds or len(trailer)!=orig-end:
+        raise ValueError("truncated stock component")
+    if s[576:596]!=bootid(old_kernel,ram,dtb):
+        raise ValueError("stock Android boot header ID does not match its original components")
+    if b"__overlay__" in dtb or b"fragment@" in dtb:
+        raise ValueError("stock boot DTB slot contains an overlay instead of a base-DTB container")
     base_table=table(dtb,"stock boot DTB")
+    if base_table["count"]!=1:
+        raise ValueError("pinned BEYE4 boot DTB container must contain exactly one base FDT entry")
     overlay_info=None
     if a.stock_dtbo:
         dtbo=a.stock_dtbo.read_bytes(); overlay=a.build_overlay.read_bytes()
@@ -82,14 +90,14 @@ def main():
         raise ValueError("candidate read-back verification failed")
     a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_bytes(result)
     report={"status":"STRUCTURAL_ANALYSIS_ONLY_NOT_FLASHABLE","target":"SM-T225 LTE / T225XXSBEYE4 / CSC SKZ",
-      "stock":{"sha256":sha(s),"size":len(s),"ramdisk_sha256":sha(ram),"ramdisk_size":rs,
+      "stock":{"sha256":sha(s),"size":len(s),"boot_id_verified":True,"ramdisk_sha256":sha(ram),"ramdisk_size":rs,
         "base_dtb_sha256":sha(dtb),"base_dtb_offset":dto,"base_dtb_size":ds,"trailing_metadata_size":len(trailer),
         "avb_version":f"{maj}.{minr}","avb_original_image_size":orig,"embedded_vbmeta_offset":vbo,"embedded_vbmeta_size":vbs},
       "kernel":{"sha256":sha(k),"gzip_size":len(k),"uncompressed_size":len(im),"arm64_magic":im[56:60].decode()},
       "candidate":{"sha256":sha(result),"size":len(result),"kernel_offset":nko,"ramdisk_offset":nro,"base_dtb_offset":ndo,
         "payload_end_with_trailer":norig,"bytes_past_original_vbmeta_offset":max(0,norig-vbo),
         "boot_id_sha1":bid.hex(),"avb_footer_present":False,"embedded_vbmeta_present":False},
-      "checks":{"pinned_stock_boot":True,"boot_v2_header":True,"gzip_arm64_kernel":True,"ramdisk_exact":True,
+      "checks":{"pinned_stock_boot":True,"stock_boot_id_verified":True,"boot_v2_header":True,"gzip_arm64_kernel":True,"ramdisk_exact":True,
         "base_dtb_container_exact":True,"trailer_exact":True,"boot_id_recomputed":True,
         "stale_avb_removed":True,"overlay_matches_stock_dtbo":overlay_info is not None},
       "stock_base_dtb_table":base_table,"dtbo_overlay":overlay_info,
