@@ -529,6 +529,12 @@ jobs:
           print("\n".join(report))
           PY
 
+      - name: Audit KernelSU UAPI 5 against official v3.4.2 reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/audit_ksu_uapi5.py
+
       - name: Preserve upstream KernelSU feature ID semantics
         shell: bash
         run: |
@@ -1138,7 +1144,23 @@ jobs:
           test -s source/out/arch/arm64/boot/Image.gz
           test -s source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb
           cp source/out/arch/arm64/boot/Image.gz evidence/
-          cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
+          cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/mt8768t_gta7lite_eur_open_00.dtbo
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          overlay = Path("evidence/mt8768t_gta7lite_eur_open_00.dtbo").read_bytes()
+          source = Path("source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts").read_text()
+          if len(overlay) < 40 or struct.unpack_from(">I", overlay, 0)[0] != 0xD00DFEED:
+              raise SystemExit("Compiled device-tree output is not a valid FDT blob")
+          if "/plugin/;" not in source or "fragment@" not in source:
+              raise SystemExit("Target DTS does not declare a device-tree overlay")
+          Path("evidence/dtbo-overlay-classification.txt").write_text(
+              "PASS: compiled FDT is built from an explicit /plugin/ overlay DTS.\\n"
+              "PASS: this file is a DTBO overlay, not the boot image's base-DTB container.\\n"
+              "The structural repacker preserves the stock base-DTB container and verifies this overlay against a unique entry in the exact stock dtbo.img.\\n"
+          )
+          print("Compiled FDT correctly classified as a DTBO overlay, not a base DTB.")
+          PY
           cp source/out/.config evidence/kernel-config
           cp source/out/System.map evidence/System.map
           if grep -q 'ksu_preinit_' evidence/System.map; then
@@ -1148,7 +1170,7 @@ jobs:
           test ! -e source/out/drivers/kernelsu/preinit/runner.elf
           test ! -e source/out/drivers/kernelsu/preinit/preinit.o
           test ! -e source/out/drivers/kernelsu/preinit/blob.o
-          printf '%s\\n' "PASS: UAPI-6 preinit subsystem is compiled out for UAPI-5." > evidence/ksu-preinit-uapi5.txt
+          printf '%s\n' "PASS: UAPI-6 preinit subsystem is compiled out for UAPI-5." > evidence/ksu-preinit-uapi5.txt
           test -s source/out/Module.symvers
           cp source/out/Module.symvers evidence/Module.symvers
           # Diagnostic-only accounting: retain preinit and all KSU features.
@@ -1223,7 +1245,7 @@ jobs:
             fi
           fi
           ccache --show-stats | tee evidence/ccache-stats.txt
-          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtb evidence/Module.symvers > evidence/build-output-sha256.txt
+          sha256sum evidence/Image.gz evidence/mt8768t_gta7lite_eur_open_00.dtbo evidence/Module.symvers > evidence/build-output-sha256.txt
           # Replace earlier defconfig/preflight snapshots with checks of the exact
           # stock-derived KSU config and the final full-build configuration.
           python3 - <<'PY'
@@ -1409,7 +1431,7 @@ jobs:
             --stock-boot work/stock/boot.img \
             --kernel-gz evidence/Image.gz \
             --stock-dtbo work/stock/dtbo.img \
-            --build-overlay evidence/mt8768t_gta7lite_eur_open_00.dtb \
+            --build-overlay evidence/mt8768t_gta7lite_eur_open_00.dtbo \
             --output evidence/SM-T225_BEYE4_KSU_Next_ANALYSIS_ONLY_NOT_FLASHABLE.img \
             --report evidence/boot-repack-audit.json
           echo 'CREATED: structural analysis-only candidate; NOT FLASHABLE and not approved for device testing.' > evidence/boot-repack-status.txt
