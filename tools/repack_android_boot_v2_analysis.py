@@ -29,7 +29,7 @@ def boot_hash_descriptor(vbmeta):
         if tag==2:
             if len(body)<116: raise ValueError("stock vbmeta: truncated hash descriptor")
             image_size=struct.unpack_from(">Q",body,0)[0]
-            algorithm=body[8:40].split(b"\\0",1)[0].decode("ascii",errors="strict")
+            algorithm=body[8:40].split(b"\0",1)[0].decode("ascii",errors="strict")
             pn,sn,dn,flags=struct.unpack_from(">IIII",body,40)
             if 116+pn+sn+dn>len(body): raise ValueError("stock vbmeta: hash descriptor variable fields truncated")
             name=body[116:116+pn].decode("utf-8",errors="strict")
