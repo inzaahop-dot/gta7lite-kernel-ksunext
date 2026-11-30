@@ -41,6 +41,74 @@ def boot_hash_descriptor(vbmeta):
     d=found[0]
     if d["algorithm"]!="sha256" or len(d["digest"])!=32: raise ValueError("stock vbmeta: unsupported boot hash algorithm/digest size")
     return d
+def verify_vbmeta_signature(vbmeta):
+    """Check AVB header/aux digest and RSA signature against the embedded key.
+
+    This establishes internal consistency only; it does not prove that a
+    particular device bootloader trusts the embedded public key.
+    """
+    if len(vbmeta) < 256 or vbmeta[:4] != b"AVB0":
+        raise ValueError("stock vbmeta: invalid AVB0 header")
+    major, minor = struct.unpack_from(">II", vbmeta, 4)
+    auth_size, aux_size = struct.unpack_from(">QQ", vbmeta, 12)
+    algorithm_type = struct.unpack_from(">I", vbmeta, 28)[0]
+    algorithms = {
+        1: ("sha256", 2048, bytes.fromhex("3031300d060960864801650304020105000420")),
+        2: ("sha256", 4096, bytes.fromhex("3031300d060960864801650304020105000420")),
+        3: ("sha256", 8192, bytes.fromhex("3031300d060960864801650304020105000420")),
+        4: ("sha512", 2048, bytes.fromhex("3051300d060960864801650304020305000440")),
+        5: ("sha512", 4096, bytes.fromhex("3051300d060960864801650304020305000440")),
+        6: ("sha512", 8192, bytes.fromhex("3051300d060960864801650304020305000440")),
+    }
+    if major != 1 or algorithm_type not in algorithms:
+        raise ValueError("stock vbmeta: unsupported AVB version or signature algorithm")
+    hash_name, key_bits, digest_info = algorithms[algorithm_type]
+    auth_base, aux_base = 256, 256 + auth_size
+    if aux_base + aux_size > len(vbmeta):
+        raise ValueError("stock vbmeta: authentication/auxiliary blocks exceed image")
+    hash_off, hash_size, sig_off, sig_size, key_off, key_size = struct.unpack_from(">6Q", vbmeta, 32)
+    if hash_off + hash_size > auth_size or sig_off + sig_size > auth_size:
+        raise ValueError("stock vbmeta: signature/authentication block bounds invalid")
+    if key_off + key_size > aux_size:
+        raise ValueError("stock vbmeta: public key bounds invalid")
+    key_bytes = key_bits // 8
+    expected_hash_size = 32 if hash_name == "sha256" else 64
+    if hash_size != expected_hash_size or sig_size != key_bytes or key_size != 8 + 2 * key_bytes:
+        raise ValueError("stock vbmeta: signature/hash/public-key sizes do not match algorithm")
+    aux_blob = vbmeta[aux_base:aux_base + aux_size]
+    public_key = aux_blob[key_off:key_off + key_size]
+    num_bits, n0inv = struct.unpack_from(">II", public_key, 0)
+    if num_bits != key_bits:
+        raise ValueError("stock vbmeta: embedded RSA key bit count does not match algorithm")
+    modulus = int.from_bytes(public_key[8:8 + key_bytes], "big")
+    rr = int.from_bytes(public_key[8 + key_bytes:8 + 2 * key_bytes], "big")
+    if modulus <= 0 or modulus % 2 == 0:
+        raise ValueError("stock vbmeta: invalid embedded RSA modulus")
+    if n0inv != (-pow(modulus & 0xFFFFFFFF, -1, 2 ** 32)) % (2 ** 32):
+        raise ValueError("stock vbmeta: embedded RSA n0inv is invalid")
+    if rr != pow(2, key_bits * 2, modulus):
+        raise ValueError("stock vbmeta: embedded RSA rr is invalid")
+    stored_hash = vbmeta[auth_base + hash_off:auth_base + hash_off + hash_size]
+    signature = vbmeta[auth_base + sig_off:auth_base + sig_off + sig_size]
+    digest = hashlib.new(hash_name, vbmeta[:256] + aux_blob).digest()
+    if digest != stored_hash:
+        raise ValueError("stock vbmeta: authenticated header/auxiliary digest mismatch")
+    padding_size = key_bytes - len(digest_info) - len(digest) - 3
+    if padding_size < 8:
+        raise ValueError("stock vbmeta: RSA PKCS#1 padding is too short")
+    encoded = b"\0\x01" + b"\xff" * padding_size + b"\0" + digest_info + digest
+    signature_int = int.from_bytes(signature, "big")
+    if signature_int >= modulus or pow(signature_int, 65537, modulus).to_bytes(key_bytes, "big") != encoded:
+        raise ValueError("stock vbmeta: RSA signature does not match embedded public key")
+    return {
+        "algorithm": f"{hash_name.upper()}_RSA{key_bits}",
+        "avb_required_version": f"{major}.{minor}",
+        "embedded_public_key_sha256": sha(public_key),
+        "embedded_signature_valid": True,
+        "device_root_of_trust_verified": False,
+    }
+
+
 def verify_boot_descriptor(vbmeta, stock_boot, candidate_boot=None):
     """Verify the AVB boot hash against stock and optionally a candidate."""
     desc = boot_hash_descriptor(vbmeta)
@@ -50,6 +118,7 @@ def verify_boot_descriptor(vbmeta, stock_boot, candidate_boot=None):
     stock_digest = hashlib.sha256(desc["salt"] + stock_boot[:image_size]).digest()
     if stock_digest != desc["digest"]:
         raise ValueError("stock vbmeta boot hash descriptor does not match the supplied stock boot image")
+    signature_check = verify_vbmeta_signature(vbmeta)
     result = {
         "descriptor_partition": "boot",
         "algorithm": desc["algorithm"],
@@ -59,6 +128,7 @@ def verify_boot_descriptor(vbmeta, stock_boot, candidate_boot=None):
         "stock_boot_digest_matches": True,
         "candidate_digest": None,
         "candidate_digest_matches": False,
+        "vbmeta_signature": signature_check,
     }
     if candidate_boot is not None:
         if image_size > len(candidate_boot):
