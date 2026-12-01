@@ -78,17 +78,17 @@ Therefore, the earlier wording “DTB validation passed” was too broad. What p
 
 The CI audit is being corrected to identify this artifact explicitly as a DTBO overlay and to require overlay-specific structure: hardware-revision metadata, fragment nodes, fixups, symbols, and target compatible strings. The resulting evidence file is `dtbo-overlay-audit.txt`. A successful rerun will validate the overlay structure only.
 
-## Exact stock boot-image baseline — pending
+## Exact stock boot-image baseline — validated offline; hardware status pending
 
-No exact stock BEYE4 `boot.img`, `vendor_boot.img` (if present in the firmware package), base DTB, or stock `dtbo.img` is included in the run #199 compile-only artifact or the repository branch. The current build artifact contains the kernel `Image.gz`, the board DTBO overlay, modules, and static audit evidence only.
+The original user-uploaded `cfg.7z` archive now supplies the stock BEYE4 `boot.img`, embedded base DTB, separate `dtbo.img`, `vbmeta.img`, `vbmeta_system.img`, and `recovery.img`. Their exact structure and selected AVB descriptors are documented in the later section “Exact BEYE4 stock boot-image audit from cfg.7z”. The CI compile-only artifact still does not contain a complete boot image.
 
-Without the exact stock firmware images, this project cannot compare boot-image header version, page size, kernel/ramdisk offsets, cmdline, base-DTB placement, DTBO table metadata, or the stock overlay pairing. These checks remain pending and must not be inferred from the kernel build.
+The offline checks now cover the stock boot header, page size, kernel/ramdisk offsets, embedded DT-table structure, external DTBO metadata, base-DTBO fixup-symbol pairing, and selected AVB descriptors. The static checks do not prove bootloader selection or runtime overlay application.
 
 ## Corrected release status
 
 - Kernel compile and offline ARM64 image/module checks: **passed** in run #199.
-- Samsung board DTBO overlay structural check: corrected CI audit pending rerun.
-- Base DTB / DTBO pairing and exact BEYE4 boot-image metadata: **not yet validated**.
+- Samsung board DTBO overlay structural check: **passed** in later CI runs; the stock payload is byte-identical to the compiled overlay.
+- Base-DTB / DTBO structural pairing and exact BEYE4 boot-image metadata: **validated offline**; no hardware boot test.
 - Physical SM-T225 boot and peripheral testing: **not performed**.
 
 The overall status remains **compile-verified / partially static-preflighted / unverified on hardware**. No bootability or device-readiness claim is made.
@@ -166,7 +166,7 @@ Run #202 output hashes:
 
 The build still reports the three known duplicate-export warnings and the link-time RWX LOAD-segment warning. These remain documented; no attempt was made to suppress them by altering the linker layout.
 
-Run #202 remains compile-only. It does not validate base-DTB/DTBO pairing, exact BEYE4 boot-image metadata, module loading, or actual tablet boot and runtime behavior.
+Run #202 remains compile-only. Later offline analysis of `cfg.7z` validates the stock base-DTBO structure and exact boot-image metadata, but does not validate module loading or actual tablet boot and runtime behavior.
 
 
 ## Forensic root cause of run #201 / #202 Image.gz differences (2026-12-01)
@@ -242,7 +242,7 @@ A size-only calculation using the CI #208 kernel payload and the unchanged stock
 
 ### Remaining boundary
 
-The archive does not contain a full set of AP partition images, and run #208 remains a compile-only build. The exact stock boot layout, kernel release, separate DTBO payload, and selected AVB descriptors are now checked offline. The twelve-entry base-DTB table is identified but is not part of the CI output. No complete boot image, flashable package, hardware boot, or peripheral test is claimed.
+The archive does not contain a full set of AP partition images, and run #208 remains a compile-only build. The exact stock boot layout, single-entry embedded base-DTB table, separate DTBO payload, selected AVB descriptors, and all 45 overlay fixup references to base-DTB symbols are now checked offline. No complete boot image, flashable package, hardware boot, or peripheral test is claimed.
 
 
 ## Stock kernel embedded configuration verified from the uploaded BEYE4 boot image (2026-12-01)
