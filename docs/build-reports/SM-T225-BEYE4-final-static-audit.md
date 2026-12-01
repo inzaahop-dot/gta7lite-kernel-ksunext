@@ -81,4 +81,16 @@ The upstream Linux stable source for tag `v4.19.191` contains `verify_export_sym
 
 Applied to the run #226 symbol-provider audit, this means that if the built-in providers are present in the running kernel export table, loading `mt6359-accdet.ko` should be rejected because it re-exports `accdet_read_audio_res` and `accdet_late_init`; similarly, `mt6359_battery.ko` should be rejected for re-exporting `tpd_get_boot_mode`. Matching CRCs do not override this duplicate-export check. This is a source-level compatibility implication, not proof that Samsung's init scripts attempt to load either module.
 
-**Vendor-source caveat:** the v4.19.191 upstream reference is not by itself proof that Samsung's exact kernel fork kept this function unchanged. Before changing the PMIC config or removing exports, the next CI audit should archive the exact `source/kernel/module.c` implementation from the same source archive used in run #226 and verify the call path into `complete_formation()`. No source or config change is justified yet.
+## Exact Samsung fork confirmation (CI run #7)
+
+The vendor-source caveat above has now been resolved at source level. CI run [#7 — T225 BEYE4 source tree audit](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46710910687) assembled the Samsung OSRC release 13155 base plus the T225 BEYE4 source delta, verified both archive hashes, and inspected the exact Samsung `source/kernel/module.c`.
+
+- Kernel source version: `4.19.191`.
+- `source/kernel/module.c` SHA-256: `5c69ba10b576f0ce314a916877605f62b3ba2f0b1d3c74319800e1fcb338ccbd`.
+- `verify_export_symbols()`: line 2279; logs duplicate exports and returns `-ENOEXEC`.
+- `complete_formation()`: line 3680; calls `verify_export_symbols(mod)` at line 3687 while holding `module_mutex`, before setting `MODULE_STATE_COMING`.
+- All five automated checks passed.
+
+The exact source and its provenance are archived in [run-46710910687-duplicate-export-loader-audit.md](run-46710910687-duplicate-export-loader-audit.md).
+
+This confirms that Samsung's fork retains the duplicate-export rejection path, so the run #226 duplicate providers are a real module-load compatibility risk: if the MT6359 modules are requested while the matching built-in export providers are present, the module loader rejects them with `-ENOEXEC`. It still does not establish that Samsung's vendor image requests or attempts to load these modules. The stock vendor `modules.load`/module metadata remains unverified, so no PMIC config or driver selection was changed.
