@@ -131,3 +131,12 @@ Overall status remains **compile-verified / static-preflighted / unverified on h
 A deeper review found that the first successful audit counted lines beginning with `fragment@` at any indentation level. In the decompiled DTS, this also counts the nine nested fragment records under `__local_fixups__`. The actual overlay contains **61 root-level fragments**, numbered `fragment@0` through `fragment@60`, plus those nine nested local-fixup records.
 
 The audit expression has been tightened to count only one-tab-indented root fragment nodes, check that their identifiers are unique, and report nested local-fixup records separately. Run #202 is validating this corrected count. Until that rerun completes, the earlier run #201 result still establishes the DTBO structure, but its reported fragment total of 71 should not be used.
+
+
+## Image-size delta from the clock-table lifetime adjustment
+
+The run #199 and run #201 artifacts were compared directly. Their captured kernel configs are byte-identical; `Module.symvers` and the generated board DTBO are also byte-identical. The run #201 `System.map` and `Image.gz` differ because the build includes the seven MediaTek clock-table lifetime adjustments listed in `clock-table-lifetime-fix.txt`.
+
+ELF section evidence shows `.rodata` grew from `0x92eb3c` to `0x93243c` (an increase of `0x3900`, 14,592 bytes). The following init section begins one `0x10000` alignment unit later, so the compressed image's decompressed size increased by 65,536 bytes, from 32,583,696 to 32,649,232 bytes. The kernel config did not change. This is a static size comparison, not a runtime memory or stability measurement.
+
+The build still has the previously documented RWX LOAD-segment link-time warning; the ARM64 runtime read-only transition is present in source, but has not been verified on the tablet.
