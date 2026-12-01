@@ -1,199 +1,114 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
-export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+: "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
+ROOT="$GITHUB_WORKSPACE"
+SOURCE="$ROOT/source"
+OUT="$SOURCE/out-stock"
+EVIDENCE="$ROOT/evidence"
+EXPECTED_RELEASE="4.19.191-28847731-abT225XXSBEYE4"
+CROSS_COMPILE="$ROOT/toolchain/bin/aarch64-linux-gnu-"
+CC="$ROOT/toolchain/bin/clang"
+HOSTCC="$CC"
+HOSTCXX="$ROOT/toolchain/bin/clang++"
+
+export PATH="$ROOT/toolchain/bin:$PATH"
 export ANDROID_MAJOR_VERSION=r
-CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
-OUT="$GITHUB_WORKSPACE/source/out-stock"
 
+test -s "$ROOT/T225-stock-config.txt"
+test -x "$SOURCE/scripts/config"
+test -x "$CC"
+test -x "$HOSTCXX"
+mkdir -p "$EVIDENCE"
+
+# Use a clean, separate output directory. Never reuse Module.symvers from
+# the KernelSU-enabled output tree or from an earlier attempt.
+rm -rf "$OUT"
 mkdir -p "$OUT"
-cp T225-stock-config.txt "$OUT/.config"
-# The shared CI source tree has KernelSU Kconfig entries injected for the main build.
-# Explicitly disable them so Kconfig defaults cannot silently turn KSU back on.
-printf '%s\n' '# CONFIG_KSU is not set' '# CONFIG_KSU_MANUAL_HOOK is not set' >> "$OUT/.config"
-make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
+cp "$ROOT/T225-stock-config.txt" "$OUT/.config"
+
+# KSU is integrated into the shared CI source tree, but this control build
+# must use the captured stock configuration with every KSU option disabled.
+"$SOURCE/scripts/config" --file "$OUT/.config" --disable KSU
+"$SOURCE/scripts/config" --file "$OUT/.config" --disable KSU_MANUAL_HOOK
+
+make -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
   CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
   CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
 
-grep -q '^CONFIG_MODVERSIONS=y$' "$OUT/.config"
-grep -q '^CONFIG_MODULES=y$' "$OUT/.config"
-if ! grep -q '^# CONFIG_KSU is not set
-
-expected_release="4.19.191-28847731-abT225XXSBEYE4"
-actual_release="$(make -s -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 kernelrelease)"
-if [ "$actual_release" != "$expected_release" ]; then
-  echo "::error::Stock baseline release mismatch: $actual_release"
+grep -qx '^CONFIG_MODULES=y$' "$OUT/.config"
+grep -qx '^CONFIG_MODVERSIONS=y$' "$OUT/.config"
+grep -qx '^# CONFIG_KSU is not set$' "$OUT/.config"
+if grep -Eq '^CONFIG_KSU=(y|m)$|^CONFIG_KSU_MANUAL_HOOK=(y|m)$' "$OUT/.config"; then
+  echo "::error::KernelSU remains enabled in stock-config control build."
+  grep -E '^CONFIG_KSU(_MANUAL_HOOK)?=' "$OUT/.config" || true
   exit 1
 fi
 
-cp "$OUT/.config" evidence/kernel-config-stock-baseline
+actual_release="$(make -s -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 kernelrelease)"
+if [ "$actual_release" != "$EXPECTED_RELEASE" ]; then
+  echo "::error::Stock-config control release mismatch: $actual_release"
+  exit 1
+fi
+
+cp "$OUT/.config" "$EVIDENCE/kernel-config-stock-baseline"
 {
-  echo "Baseline: captured Samsung T225 BEYE4 stock config"
-  echo "Source: pinned Samsung OSRC 13155 base + T225 BEYE4 delta"
+  echo "Build type: stock-config ABI control build; KernelSU disabled."
+  echo "Source: pinned Samsung OSRC 13155 T220 base + T225 BEYE4 delta."
   echo "Kernel release: $actual_release"
   echo "CONFIG_MODULES=y"
   echo "CONFIG_MODVERSIONS=y"
   echo "CONFIG_KSU is not set"
-  sha256sum T225-stock-config.txt "$OUT/.config"
-} > evidence/stock-baseline-config-audit.txt
+  echo "Source-scope limitation: this uses the workflow-prepared source tree."
+  echo "The shared source tree includes Kconfig syntax/namespace normalization and"
+  echo "the MediaTek clock-table lifetime adjustment; KernelSU hooks are present"
+  echo "but compile-time disabled. This is not a byte-for-byte pristine Samsung build."
+  sha256sum "$ROOT/T225-stock-config.txt" "$OUT/.config"
+} > "$EVIDENCE/stock-baseline-config-audit.txt"
 
-make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
+make -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
   CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-  CLANG_TRIPLE=aarch64-linux-gnu- -j2 2>&1 | tee evidence/stock-baseline-build.log
+  CLANG_TRIPLE=aarch64-linux-gnu- -j2 2>&1 | tee "$EVIDENCE/stock-baseline-build.log"
 
 test -s "$OUT/Module.symvers"
 test -s "$OUT/modules.order"
-cp "$OUT/Module.symvers" evidence/Module.symvers-stock-baseline
-cp "$OUT/modules.order" evidence/modules.order-stock-baseline
+cp "$OUT/Module.symvers" "$EVIDENCE/Module.symvers-stock-baseline"
+cp "$OUT/modules.order" "$EVIDENCE/modules.order-stock-baseline"
 
 python3 - <<'PY'
 from pathlib import Path
 import hashlib
+import re
 
-p = Path("evidence/Module.symvers-stock-baseline")
-rows = [line.split() for line in p.read_text().splitlines() if line.strip()]
-if not rows or any(len(row) < 4 for row in rows):
-    raise SystemExit("FAIL: malformed or empty stock Module.symvers")
+path = Path("evidence/Module.symvers-stock-baseline")
+rows = [line.split() for line in path.read_text().splitlines() if line.strip()]
+if not rows:
+    raise SystemExit("FAIL: stock-config Module.symvers is empty")
+for number, row in enumerate(rows, 1):
+    if len(row) < 4:
+        raise SystemExit(f"FAIL: malformed Module.symvers row {number}: {row!r}")
+    if not re.fullmatch(r"0x[0-9a-fA-F]+", row[0]):
+        raise SystemExit(f"FAIL: invalid CRC in Module.symvers row {number}: {row[0]!r}")
 names = {row[1] for row in rows}
 if "module_layout" not in names:
-    raise SystemExit("FAIL: module_layout missing from stock Module.symvers")
+    raise SystemExit("FAIL: module_layout is missing from stock-config Module.symvers")
+
 providers = {}
 for row in rows:
     providers[row[2]] = providers.get(row[2], 0) + 1
+module_layout_rows = [row for row in rows if row[1] == "module_layout"]
 report = [
-    "PASS: full stock-config kernel build completed",
+    "PASS: stock-config ABI control build completed",
     "PASS: CONFIG_MODVERSIONS=y and CONFIG_MODULES=y",
-    "PASS: KernelSU disabled in baseline config",
+    "PASS: CONFIG_KSU=n and CONFIG_KSU_MANUAL_HOOK is not enabled",
+    "Scope: workflow-prepared Samsung OSRC source tree; not pristine source",
     f"Module.symvers rows: {len(rows)}",
     f"Unique exported symbol names: {len(names)}",
-    f"module_layout row(s): {sum(1 for row in rows if row[1] == 'module_layout')}",
+    f"module_layout row(s): {len(module_layout_rows)}",
+    f"module_layout row(s) detail: {module_layout_rows}",
     f"Providers: {len(providers)}",
-    f"Module.symvers bytes: {p.stat().st_size}",
-    f"Module.symvers SHA-256: {hashlib.sha256(p.read_bytes()).hexdigest()}",
-]
-Path("evidence/stock-baseline-symvers-audit.txt").write_text("\n".join(report) + "\n")
-print("\n".join(report))
-PY
- "$OUT/.config"; then
-  echo "::error::Stock baseline did not preserve the explicit CONFIG_KSU=n request."
-  exit 1
-fi
-if grep -q '^CONFIG_KSU=y
-
-expected_release="4.19.191-28847731-abT225XXSBEYE4"
-actual_release="$(make -s -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 kernelrelease)"
-if [ "$actual_release" != "$expected_release" ]; then
-  echo "::error::Stock baseline release mismatch: $actual_release"
-  exit 1
-fi
-
-cp "$OUT/.config" evidence/kernel-config-stock-baseline
-{
-  echo "Baseline: captured Samsung T225 BEYE4 stock config"
-  echo "Source: pinned Samsung OSRC 13155 base + T225 BEYE4 delta"
-  echo "Kernel release: $actual_release"
-  echo "CONFIG_MODULES=y"
-  echo "CONFIG_MODVERSIONS=y"
-  echo "CONFIG_KSU is not set"
-  sha256sum T225-stock-config.txt "$OUT/.config"
-} > evidence/stock-baseline-config-audit.txt
-
-make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
-  CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-  CLANG_TRIPLE=aarch64-linux-gnu- -j2 2>&1 | tee evidence/stock-baseline-build.log
-
-test -s "$OUT/Module.symvers"
-test -s "$OUT/modules.order"
-cp "$OUT/Module.symvers" evidence/Module.symvers-stock-baseline
-cp "$OUT/modules.order" evidence/modules.order-stock-baseline
-
-python3 - <<'PY'
-from pathlib import Path
-import hashlib
-
-p = Path("evidence/Module.symvers-stock-baseline")
-rows = [line.split() for line in p.read_text().splitlines() if line.strip()]
-if not rows or any(len(row) < 4 for row in rows):
-    raise SystemExit("FAIL: malformed or empty stock Module.symvers")
-names = {row[1] for row in rows}
-if "module_layout" not in names:
-    raise SystemExit("FAIL: module_layout missing from stock Module.symvers")
-providers = {}
-for row in rows:
-    providers[row[2]] = providers.get(row[2], 0) + 1
-report = [
-    "PASS: full stock-config kernel build completed",
-    "PASS: CONFIG_MODVERSIONS=y and CONFIG_MODULES=y",
-    "PASS: KernelSU disabled in baseline config",
-    f"Module.symvers rows: {len(rows)}",
-    f"Unique exported symbol names: {len(names)}",
-    f"module_layout row(s): {sum(1 for row in rows if row[1] == 'module_layout')}",
-    f"Providers: {len(providers)}",
-    f"Module.symvers bytes: {p.stat().st_size}",
-    f"Module.symvers SHA-256: {hashlib.sha256(p.read_bytes()).hexdigest()}",
-]
-Path("evidence/stock-baseline-symvers-audit.txt").write_text("\n".join(report) + "\n")
-print("\n".join(report))
-PY
- "$OUT/.config"; then
-  echo "::error::Stock baseline unexpectedly enables KernelSU."
-  exit 1
-fi
-
-expected_release="4.19.191-28847731-abT225XXSBEYE4"
-actual_release="$(make -s -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 kernelrelease)"
-if [ "$actual_release" != "$expected_release" ]; then
-  echo "::error::Stock baseline release mismatch: $actual_release"
-  exit 1
-fi
-
-cp "$OUT/.config" evidence/kernel-config-stock-baseline
-{
-  echo "Baseline: captured Samsung T225 BEYE4 stock config"
-  echo "Source: pinned Samsung OSRC 13155 base + T225 BEYE4 delta"
-  echo "Kernel release: $actual_release"
-  echo "CONFIG_MODULES=y"
-  echo "CONFIG_MODVERSIONS=y"
-  echo "CONFIG_KSU is not set"
-  sha256sum T225-stock-config.txt "$OUT/.config"
-} > evidence/stock-baseline-config-audit.txt
-
-make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
-  CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-  CLANG_TRIPLE=aarch64-linux-gnu- -j2 2>&1 | tee evidence/stock-baseline-build.log
-
-test -s "$OUT/Module.symvers"
-test -s "$OUT/modules.order"
-cp "$OUT/Module.symvers" evidence/Module.symvers-stock-baseline
-cp "$OUT/modules.order" evidence/modules.order-stock-baseline
-
-python3 - <<'PY'
-from pathlib import Path
-import hashlib
-
-p = Path("evidence/Module.symvers-stock-baseline")
-rows = [line.split() for line in p.read_text().splitlines() if line.strip()]
-if not rows or any(len(row) < 4 for row in rows):
-    raise SystemExit("FAIL: malformed or empty stock Module.symvers")
-names = {row[1] for row in rows}
-if "module_layout" not in names:
-    raise SystemExit("FAIL: module_layout missing from stock Module.symvers")
-providers = {}
-for row in rows:
-    providers[row[2]] = providers.get(row[2], 0) + 1
-report = [
-    "PASS: full stock-config kernel build completed",
-    "PASS: CONFIG_MODVERSIONS=y and CONFIG_MODULES=y",
-    "PASS: KernelSU disabled in baseline config",
-    f"Module.symvers rows: {len(rows)}",
-    f"Unique exported symbol names: {len(names)}",
-    f"module_layout row(s): {sum(1 for row in rows if row[1] == 'module_layout')}",
-    f"Providers: {len(providers)}",
-    f"Module.symvers bytes: {p.stat().st_size}",
-    f"Module.symvers SHA-256: {hashlib.sha256(p.read_bytes()).hexdigest()}",
+    f"Module.symvers bytes: {path.stat().st_size}",
+    f"Module.symvers SHA-256: {hashlib.sha256(path.read_bytes()).hexdigest()}",
 ]
 Path("evidence/stock-baseline-symvers-audit.txt").write_text("\n".join(report) + "\n")
 print("\n".join(report))
