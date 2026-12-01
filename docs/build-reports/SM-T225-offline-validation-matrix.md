@@ -183,3 +183,62 @@ This identifies the embedded CONFIG_IKHEADERS archive and generated compile meta
 
 A reproducibility correction is now being tested in the workflow: derive a fixed build timestamp from the source commit, use fixed build user/host values, and normalize the generated kheaders tar member ordering, mtimes, ownership, and modes before it is embedded. The workflow also adds a post-build audit of the archive and compile.h metadata. Commits `dbed88ea784a1906104a4b0834451dbce761b103` and `d284994b51bfee2fb7b9b402037c648fddc06261` are under CI validation (runs #203 and #204); this correction is not yet considered verified until a successful build and repeat-build comparison confirm matching Image.gz hashes.
 
+
+
+## Exact BEYE4 stock boot-image audit from cfg.7z (2026-12-01)
+
+The user-provided `cfg.7z` archive was extracted and the compressed images were decompressed for offline inspection. This supersedes the earlier “Exact stock boot-image baseline — pending” status above. The archive contains selected firmware images, not the complete AP package.
+
+### Stock boot.img structure
+
+| Field | Verified value |
+|---|---:|
+| Raw boot image size | 33,554,432 bytes (32 MiB) |
+| SHA-256 | `cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6` |
+| Android boot header | v2 |
+| Header size | 1,660 bytes |
+| Page size | 2,048 bytes |
+| Compressed kernel offset / size | 2,048 / 15,842,433 bytes |
+| Compressed ramdisk offset / size | 15,845,376 / 1,480,439 bytes |
+| Embedded DTB-table offset / size | 17,326,080 / 407,377 bytes |
+| Embedded DTB-table address | `0x47880000` |
+
+The stock kernel payload is gzip-compressed. It decompresses to 32,518,160 bytes and contains the release string `4.19.191-28847731-abT225XXSBEYE4`. Its ARM64 Image header contains magic `ARMd`, `text_offset=0x80000`, and `image_size=0x2603000`.
+
+The boot image embeds a separate Android DT table with 12 entries, table version 1. This is the base-DTB table carried inside `boot.img`; it is not the separate `dtbo.img` partition and must not be replaced by the single overlay emitted by the kernel build.
+
+### Separate stock dtbo.img
+
+- Raw size: 41,632 bytes; SHA-256: `e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db`.
+- Android DT table: one entry, table version 0, page size 2,048.
+- Overlay payload: 37,357 bytes at offset 64.
+- The CI board overlay payload from run #208 is byte-for-byte identical to this stock DTBO entry.
+- Payload SHA-256: `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`.
+
+This confirms the separate overlay payload, but does not independently prove the complete twelve-entry base-DTB/overlay pairing at runtime.
+
+### Kernel payload comparison with CI run #208
+
+| Measurement | Stock BEYE4 | CI #208 |
+|---|---:|---:|
+| Kernel payload (gzip) | 15,842,433 bytes | 15,212,888 bytes |
+| Kernel after gzip decompression | 32,518,160 bytes | 32,583,696 bytes |
+| Linux release | `4.19.191-28847731-abT225XXSBEYE4` | `4.19.191-28847731-abT225XXSBEYE4` |
+| ARM64 Image magic | `ARMd` | `ARMd` |
+| Text offset | `0x80000` | `0x80000` |
+| Image size field | `0x2603000` | `0x263c000` |
+
+Run #208 therefore fixes the previous release/vermagic mismatch. Its `Image.gz` SHA-256 is `ced9ba306745d406021575d48ceff3de2d8f1e4449a8fb85dc365c0b3fb4211a`. All nine modules report `vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64`.
+
+A size-only calculation using the CI #208 kernel payload and the unchanged stock ramdisk and embedded base-DTB table gives a final data end at byte 17,104,721 of the 33,554,432-byte boot partition. This is capacity arithmetic only; no new boot image was assembled.
+
+### AVB checks on supplied images
+
+- `vbmeta.img` (7,424 bytes) and `vbmeta_system.img` (3,648 bytes) have valid AVB 1.0 headers and SHA256_RSA4096 signatures. For both, the stored header-plus-auxiliary-block digest matches the recomputed SHA-256 and the signature verifies with the public key embedded in that vbmeta image.
+- The primary vbmeta `boot` hash descriptor matches the first 17,734,160 bytes of the supplied boot image using the descriptor salt and SHA-256.
+- The primary vbmeta `recovery` hash descriptor matches the first 29,616,656 bytes of the supplied recovery image using the descriptor salt and SHA-256.
+- The signatures were verified against embedded keys. This does not independently establish that those keys chain to a Samsung-trusted root. Hashtree descriptors for system/vendor partitions were not verified because those partition images were not included in `cfg.7z`.
+
+### Remaining boundary
+
+The archive does not contain a full set of AP partition images, and run #208 remains a compile-only build. The exact stock boot layout, kernel release, separate DTBO payload, and selected AVB descriptors are now checked offline. The twelve-entry base-DTB table is identified but is not part of the CI output. No complete boot image, flashable package, hardware boot, or peripheral test is claimed.
