@@ -2,7 +2,7 @@
 
 Date: 2026-12-01  
 Target: Samsung Galaxy Tab A7 Lite LTE (SM-T225), T225XXSBEYE4, Linux 4.19.191  
-Baseline build evidence: GitHub Actions run 193, commit `cdf7a28affc713af14c03c3fd195875c84f62b41`
+Latest successful offline evidence: GitHub Actions run 199, commit `77969e782bc99df5f25b8cf74a685b4c21dd61f4` (artifact `15467492099`). Earlier compile and preflight evidence is retained in runs 193 and 198.
 
 ## Purpose and limit
 
@@ -36,21 +36,25 @@ The nine module outputs recorded in build #193 correspond to stock-config module
 
 This establishes that the generated module list is consistent with the captured stock `.config`; it does **not** establish that each module is loaded on every boot or that the stock firmware's module search paths and dependency files match.
 
-## Offline checks to complete
+## Completed offline checks (run #199)
 
-1. **Kernel image:** decompress `Image.gz`; validate the ARM64 Image magic, embedded Linux release, text offset, and image-size header fields.
-2. **DTB:** parse with `dtc`; confirm the Samsung Tab A7 Lite model and MT8768T compatible identifiers; review the board's chosen DTS and included PMIC/clock/regulator nodes.
-3. **Modules:** archive every generated `.ko`; check AArch64 ELF class/machine, exact `vermagic`, module metadata, undefined-symbol set, and hashes.
-4. **Module dependency graph:** run `depmod` against the archived modules and matching `System.map`; inspect `modules.dep`, aliases, and unresolved-symbol reports. Compare the resulting graph with stock module manifests if those are available.
-5. **ABI:** retain the passing stock-vs-build `module_layout` symtypes comparison and MODPOST results; do not infer runtime load success from CRC matches alone.
-6. **KSU:** keep the driver UAPI at version 5 to match the selected Stable Manager APK UAPI 5; verify the exact pinned source commit and build-time feature flags.
-7. **Boot-image metadata:** if an exact stock BEYE4 boot image and its header metadata are available, inspect format, page size, header version, kernel/ramdisk offsets, cmdline, and DTB placement offline. This is inspection only, not a repackaging or flashing step.
+- **Kernel image:** `Image.gz` passes gzip integrity; ARM64 Image magic is present at offset `0x38`; embedded release is `4.19.191`; text offset is `0x80000`; decompressed image size is 32,583,696 bytes.
+- **DTB:** `dtc` successfully decompiles the generated DTB. Its compatible strings identify `Samsung,Tab-A7-Lite EUR OPEN 00` and `Mediatek,MT8768T`.
+- **Modules:** all nine `.ko` files are archived. Every file is ELF64 little-endian AArch64 and has `vermagic=4.19.191 SMP preempt mod_unload modversions aarch64`. The metadata audit reports 452 undefined-symbol references across the modules; all 452 names are present in the build's `Module.symvers` (12,601 exported-symbol entries). This is static symbol-table coverage, not proof of runtime module loading.
+- **Module metadata:** `sdhci-pltfm.ko` declares `depends=sdhci`; the remaining modules have no declared module dependency. `modules.order` and `Module.symvers` are archived. A full `depmod` graph comparison against the stock firmware is still outstanding because no stock module manifest/dependency tree is available in this audit.
+- **ABI:** stock-vs-build `module_layout` symtypes comparison passes; MODPOST succeeds. This does not prove that modules load on the tablet.
+- **KSU:** driver reports UAPI 5, matching the selected KernelSU Next Stable Manager target (3.4.2, build 33355, UAPI 5). Driver source remains pinned to `e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a`.
 
-## Current CI audit-script correction
+Artifact hashes from run #199:
 
-Run #195 compiled the kernel, but its additional image-header preflight step failed because a short-reading `dd` pipeline closed gzip's stdout early under `pipefail` (SIGPIPE). This is an audit-script error, not a kernel compiler error. The check has been changed to decompress the complete gzip stream in Python before validating the ARM64 header and embedded release. The corrected workflow is being rechecked in subsequent CI runs.
+| Output | SHA-256 |
+|---|---|
+| `Image.gz` | `d5225e8f2db4bca2dfc1e6383028bd1e0124fc8b0cfda4f6fc4c69ab652fb9ff` |
+| DTB | `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31` |
 
-Until that rerun completes, image-header, DTB-decompile, and module-archive preflight results are pending. Do not mark those checks as passed based only on the earlier compile result.
+## CI audit-script corrections
+
+The image-header audit was corrected after a `pipefail`/SIGPIPE issue in run #195. The DTB compatible-string check was corrected after run #197 searched for a `model =` property that this DTS does not provide. The module metadata audit was hardened after review identified early-closing `grep -q`/`head` pipelines that could also trigger SIGPIPE. Run #199 completed successfully with all three corrections in place.
 
 ## Checks that cannot be completed without the SM-T225
 
