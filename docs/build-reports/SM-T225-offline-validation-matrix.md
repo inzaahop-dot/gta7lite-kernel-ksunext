@@ -205,7 +205,7 @@ The user-provided `cfg.7z` archive was extracted and the compressed images were 
 
 The stock kernel payload is gzip-compressed. It decompresses to 32,518,160 bytes and contains the release string `4.19.191-28847731-abT225XXSBEYE4`. Its ARM64 Image header contains magic `ARMd`, `text_offset=0x80000`, and `image_size=0x2603000`.
 
-The boot image embeds a separate Android DT table with 12 entries, table version 1. This is the base-DTB table carried inside `boot.img`; it is not the separate `dtbo.img` partition and must not be replaced by the single overlay emitted by the kernel build.
+The boot image embeds an Android DT table with exactly one entry (table version 0): header size 32 bytes, entry size 32 bytes, entry count 1, entry-array offset 32 bytes, and page size 2,048 bytes. The single base-DTB payload is 407,313 bytes at offset 64 relative to the table; the table total size is 407,377 bytes. Its SHA-256 is `9ac06b5fe9af0360edc146519b618fdddd0bb204fed6ccc74188a0a9caf5db52`. The embedded FDT root has `model = "MT6765"` and `compatible = "mediatek,MT6765"`. This base DTB is separate from the external `dtbo.img` overlay emitted by the kernel build.
 
 ### Separate stock dtbo.img
 
@@ -215,7 +215,7 @@ The boot image embeds a separate Android DT table with 12 entries, table version
 - The CI board overlay payload from run #208 is byte-for-byte identical to this stock DTBO entry.
 - Payload SHA-256: `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`.
 
-This confirms the separate overlay payload, but does not independently prove the complete twelve-entry base-DTB/overlay pairing at runtime.
+The stock DTBO table has one entry and version 0. Its entry is 37,357 bytes at offset 64; the table's custom fields are `[0, 32, 0, 0]`, consistent with the overlay's `dtbo-hw_rev = <0>` and `dtbo-hw_rev_end = <0x20>` properties. The overlay's `__fixups__` section names 45 base-tree symbols, and all 45 names exist in the embedded base DTB's `__symbols__` section. This is a static structural compatibility check for the stock base-DTB/DTBO pair; it does not prove bootloader selection or runtime overlay application.
 
 ### Kernel payload comparison with CI run #208
 
