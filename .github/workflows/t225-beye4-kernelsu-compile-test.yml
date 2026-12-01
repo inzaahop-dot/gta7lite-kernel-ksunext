@@ -303,20 +303,22 @@ jobs:
           hx83102j = source / "drivers/input/touchscreen/himax/himax_ic_hx83102j"
           old_oncell = "TOUCHSCREEN_HIMAX_ONCELL"
           new_oncell = "TOUCHSCREEN_HX83102J_ONCELL"
-          rename_count = 0
+          hx83102j_kconfig = hx83102j / "Kconfig"
+          hx_text = hx83102j_kconfig.read_text(encoding="utf-8")
+          rename_count = hx_text.count(old_oncell)
+          if rename_count < 4:
+              raise SystemExit(f"Expected HX83102J Kconfig ONCELL references; found {rename_count}")
+          hx83102j_kconfig.write_text(hx_text.replace(old_oncell, new_oncell), encoding="utf-8", newline="\n")
+          # Also update any C/header references under this driver if present.
           for item in hx83102j.rglob("*"):
-              if not item.is_file():
+              if not item.is_file() or item == hx83102j_kconfig:
                   continue
               try:
                   text = item.read_text(encoding="utf-8")
               except (UnicodeDecodeError, OSError):
                   continue
-              count = text.count(old_oncell)
-              if count:
+              if old_oncell in text:
                   item.write_text(text.replace(old_oncell, new_oncell), encoding="utf-8", newline="\n")
-                  rename_count += count
-          if rename_count < 4:
-              raise SystemExit(f"Expected HX83102J local ONCELL references; renamed only {rename_count}")
 
           # OmniVision O22's bus-choice symbols are private to this driver.
           ov_dir = source / "drivers/input/touchscreen/mediatek/O22/omnivision_tcm"
@@ -352,11 +354,11 @@ jobs:
           def normalize_symbol_type(symbol, expected):
               pattern = re.compile(
                   r"(?m)^([ \t]*config[ \t]+" + re.escape(symbol) +
-                  r"[ \t]*\n)([ \t]*)(bool|tristate)(?=[ \t]*(?:\n|$))"
+                  r"[ \t]*\r?\n)([ \t]*)(bool|tristate)(?=[ \t]*(?:\r?\n|$))"
               )
               found = 0
               changed = 0
-              for path in source.rglob("Kconfig"):
+              for path in source.rglob("Kconfig*"):
                   text = path.read_text(encoding="utf-8", errors="replace")
                   found += len(list(pattern.finditer(text)))
                   updated, count = pattern.subn(
@@ -386,7 +388,7 @@ jobs:
                   raise SystemExit(f"{symbol} must have exactly one Kconfig definition; found {origins}")
           for symbol in ("MTK_QOS_FRAMEWORK", "MTK_CMDQ"):
               types = []
-              for kconfig in source.rglob("Kconfig"):
+              for kconfig in source.rglob("Kconfig*"):
                   lines = kconfig.read_text(errors="replace").splitlines()
                   for index, line in enumerate(lines):
                       if re.match(r"^[ \t]*config[ \t]+" + re.escape(symbol) + r"\b", line):
