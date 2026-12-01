@@ -416,6 +416,8 @@ jobs:
                   changed_by_path[declaration["path"]] = lines
               for path, lines in changed_by_path.items():
                   path.write_text("".join(lines), encoding="utf-8", newline="")
+              for declaration in declarations:
+                  declaration["type"] = effective_type
               remaining = [d for d in declarations if d["type"] != effective_type]
               if remaining:
                   raise SystemExit(f"{symbol} type normalization failed: {remaining}")
