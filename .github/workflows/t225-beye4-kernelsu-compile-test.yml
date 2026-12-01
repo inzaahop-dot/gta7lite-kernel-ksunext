@@ -294,7 +294,7 @@ jobs:
           if touchscreen_root.is_dir():
               for kconfig_path in sorted(touchscreen_root.rglob("Kconfig")):
                   for line_number, line in enumerate(kconfig_path.read_text(errors="replace").splitlines(), 1):
-                      match = re.match(r"^[ \\t]*config[ \\t]+([A-Za-z0-9_]+)\\b", line)
+                      match = re.match(r"^[ \t]*config[ \t]+([A-Za-z0-9_]+)\b", line)
                       if match:
                           definitions.setdefault(match.group(1), []).append(
                               f"{kconfig_path.relative_to(Path('source'))}:{line_number}"
@@ -308,7 +308,7 @@ jobs:
               duplicate_report.append(name + ":")
               duplicate_report.extend("  " + origin for origin in origins)
           Path("evidence/kconfig-duplicate-symbol-definitions.txt").write_text(
-              "\\n".join(duplicate_report) + "\\n"
+              "\n".join(duplicate_report) + "\n"
           )
 
           main = Path("source/init/main.c").read_text()
