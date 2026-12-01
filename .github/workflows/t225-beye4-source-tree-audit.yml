@@ -306,6 +306,15 @@ jobs:
                   out.append(f"{i + 1}: {pg_lines[i]}")
                   previous = i
 
+          out.extend(["", "===== init_clk_scpsys call path / driver lifetime ====="])
+          for path in sorted(root.glob("*.[ch]")):
+              src_lines = path.read_text(errors="replace").splitlines()
+              for i, line in enumerate(src_lines):
+                  if re.search(r"init_clk_scpsys|CLK_OF_DECLARE|platform_driver|\.probe\s*=|module_init|subsys_initcall|arch_initcall", line):
+                      lo, hi = max(0, i - 10), min(len(src_lines), i + 16)
+                      out.append(f"--- {path}:{i + 1} ---")
+                      out.extend(f"{j + 1}: {src_lines[j]}" for j in range(lo, hi))
+
           # Search local MediaTek clock files for the exact power-gate struct
           # declaration and any assignment of a table-element pointer.
           out.extend(["", "===== mtk_power_gate type / retained-pointer scan ====="])
