@@ -7,9 +7,11 @@ on:
       - work/t225-beye4-ksu-compile-test
       - work/t225-beye4-warning-audit
       - work/t225-module-abi-audit
+    paths-ignore:
+      - 'docs/build-reports/**'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   compile-ksu-kernel:
@@ -19,7 +21,7 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v5
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Prepare workflow cache directories
         run: mkdir -p work source evidence toolchain
@@ -790,3 +792,28 @@ jobs:
           path: evidence/
           if-no-files-found: warn
           retention-days: 90
+
+      - name: Permanently archive text evidence in repository
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          archive_dir="docs/build-reports/run-${GITHUB_RUN_ID}"
+          mkdir -p "$archive_dir"
+          # Keep durable, reviewable text evidence only. Kernel images and other
+          # binary build outputs remain temporary Actions artifacts.
+          find evidence -maxdepth 1 -type f \\( -name '*.txt' -o -name '*.log' \\) -exec cp -t "$archive_dir" {} + 2>/dev/null || true
+          printf 'Run: %s\\nCommit: %s\\nBranch: %s\\nConclusion: %s\\n' \\
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \\
+            "$GITHUB_SHA" "$GITHUB_REF_NAME" "${{ job.status }}" > "$archive_dir/run-info.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$archive_dir"
+          if git diff --cached --quiet; then
+            echo "No text evidence to archive."
+          else
+            git commit -m "Archive build evidence for run $GITHUB_RUN_NUMBER"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
