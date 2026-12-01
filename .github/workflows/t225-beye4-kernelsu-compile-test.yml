@@ -267,8 +267,27 @@ jobs:
           # Repair Kconfig namespace/type collisions while retaining the T225 OT8 selection.
           from pathlib import Path
           import re
+          import os
 
           source = Path("source")
+
+          def all_kconfig_paths():
+              paths = []
+              visited = set()
+              for root, dirs, files in os.walk(source, followlinks=True):
+                  real_root = os.path.realpath(root)
+                  if real_root in visited:
+                      dirs[:] = []
+                      continue
+                  visited.add(real_root)
+                  for name in files:
+                      if name.startswith("Kconfig"):
+                          paths.append(Path(root) / name)
+              return sorted(set(paths))
+
+          kconfig_paths = all_kconfig_paths()
+          if not kconfig_paths:
+              raise SystemExit("No Kconfig files found in extracted Samsung source tree")
 
           def remove_config_block(path, symbol):
               text = path.read_text(encoding="utf-8")
@@ -351,32 +370,57 @@ jobs:
           )
 
           # Preserve the Kconfig parser's effective types and eliminate ignored duplicates.
+          type_audit = []
           def normalize_symbol_type(symbol, expected):
-              pattern = re.compile(
-                  r"(?m)^([ \t]*config[ \t]+" + re.escape(symbol) +
-                  r"[ \t]*\r?\n)([ \t]*)(bool|tristate)(?=[ \t]*(?:\r?\n|$))"
-              )
-              found = 0
-              changed = 0
-              for path in source.rglob("Kconfig*"):
-                  text = path.read_text(encoding="utf-8", errors="replace")
-                  found += len(list(pattern.finditer(text)))
-                  updated, count = pattern.subn(
-                      lambda match: match.group(1) + match.group(2) + expected,
-                      text,
-                  )
-                  if count:
-                      path.write_text(updated, encoding="utf-8", newline="\n")
-                      changed += count
-              if found < 2 or changed < 2:
-                  raise SystemExit(f"Expected duplicate Kconfig declarations for {symbol}; found={found}, normalized={changed}")
+              declaration_count = 0
+              changed_count = 0
+              origins = []
+              for path in kconfig_paths:
+                  try:
+                      lines = path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+                  except OSError:
+                      continue
+                  file_changed = False
+                  for index, line in enumerate(lines):
+                      if not re.match(r"^[ \t]*config[ \t]+" + re.escape(symbol) + r"\b", line):
+                          continue
+                      declaration_count += 1
+                      type_index = None
+                      type_match = None
+                      for candidate_index in range(index + 1, min(index + 5, len(lines))):
+                          candidate = lines[candidate_index]
+                          if not candidate.strip() or candidate.lstrip().startswith("#"):
+                              continue
+                          match = re.match(r"^([ \t]*)(bool|tristate)\b", candidate)
+                          if match:
+                              type_index = candidate_index
+                              type_match = match
+                          break
+                      if type_index is None or type_match is None:
+                          raise SystemExit(f"Could not identify bool/tristate type for {symbol} in {path}:{index + 1}")
+                      origins.append(f"{path}:{index + 1}:{type_match.group(2)}")
+                      if type_match.group(2) != expected:
+                          line_ending = "\r\n" if lines[type_index].endswith("\r\n") else "\n" if lines[type_index].endswith("\n") else ""
+                          lines[type_index] = type_match.group(1) + expected + line_ending
+                          file_changed = True
+                          changed_count += 1
+                  if file_changed:
+                      path.write_text("".join(lines), encoding="utf-8", newline="")
+              if declaration_count < 2:
+                  raise SystemExit(f"Expected duplicate Kconfig declarations for {symbol}; found={declaration_count}; origins={origins}")
+              verified_types = []
+              for origin in origins:
+                  verified_types.append(origin.rsplit(":", 1)[-1])
+              if len(set(verified_types)) != 1 or verified_types[0] != expected:
+                  raise SystemExit(f"{symbol} type normalization failed: {origins}")
+              type_audit.append(f"{symbol}: {expected}; declarations={declaration_count}; rewritten={changed_count}")
 
           normalize_symbol_type("MTK_QOS_FRAMEWORK", "tristate")
           normalize_symbol_type("MTK_CMDQ", "bool")
 
           # Assert the choice symbols are each declared once and duplicate types agree.
           definitions = {}
-          for kconfig in source.rglob("Kconfig"):
+          for kconfig in kconfig_paths:
               for line_no, line in enumerate(kconfig.read_text(errors="replace").splitlines(), 1):
                   match = re.match(r"^[ \t]*config[ \t]+([A-Za-z0-9_]+)\b", line)
                   if match:
@@ -388,7 +432,7 @@ jobs:
                   raise SystemExit(f"{symbol} must have exactly one Kconfig definition; found {origins}")
           for symbol in ("MTK_QOS_FRAMEWORK", "MTK_CMDQ"):
               types = []
-              for kconfig in source.rglob("Kconfig*"):
+              for kconfig in kconfig_paths:
                   lines = kconfig.read_text(errors="replace").splitlines()
                   for index, line in enumerate(lines):
                       if re.match(r"^[ \t]*config[ \t]+" + re.escape(symbol) + r"\b", line):
@@ -401,6 +445,8 @@ jobs:
                   raise SystemExit(f"{symbol} type declarations remain inconsistent: {types}")
 
           Path("evidence/kconfig-semantic-repair.txt").write_text(
+              "\n".join(type_audit) + "\n"
+              +
               "PASS: one shared Mediatek Himax ONCELL/INCELL choice remains in hxchipset_ot8/Kconfig.\n"
               "PASS: generic and O22 duplicate choice blocks removed; other variants use shared symbols.\n"
               f"PASS: HX83102J ONCELL symbol namespaced; local references updated ({rename_count}).\n"
