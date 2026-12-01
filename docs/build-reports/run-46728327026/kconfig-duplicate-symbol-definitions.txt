@@ -1,0 +1,306 @@
+Touchscreen Kconfig files scanned: 40
+Symbols defined more than once: 62
+GT1151_CONFIG:
+  drivers/input/touchscreen/GT1151/Kconfig:7
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:9
+GTP_AUTO_UPDATE:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:132
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:133
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:149
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:123
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:124
+GTP_AUTO_UPDATE_CFG:
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:131
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:133
+GTP_CHANGE_X2Y:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:32
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:33
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:39
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:50
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:60
+GTP_CHARGER_DETECT:
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:199
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:179
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:174
+GTP_CHARGER_SWITCH:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:182
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:183
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:209
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:187
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:182
+GTP_COMPATIBLE_MODE:
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:49
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:58
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:68
+GTP_CONFIG:
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:20
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:21
+GTP_CREATE_WR_NODE:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:162
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:163
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:179
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:163
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:157
+GTP_CUSTOM_CFG:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:22
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:23
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:19
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:33
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:34
+GTP_DEBUG_ARRAY_ON:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:192
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:193
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:219
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:195
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:190
+GTP_DEBUG_FUNC_ON:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:202
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:203
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:229
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:203
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:198
+GTP_DEBUG_ON:
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:211
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:206
+GTP_DRIVER_SEND_CFG:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:12
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:12
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:9
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:24
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:25
+GTP_ESD_PROTECT:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:172
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:173
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:189
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:171
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:166
+GTP_FIRMWARE:
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:16
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:17
+GTP_GESTURE_WAKEUP:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:62
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:63
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:79
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:82
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:92
+GTP_HAVE_STYLUS_KEY:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:122
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:123
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:139
+GTP_HAVE_TOUCH_KEY:
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:29
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:41
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:42
+GTP_HEADER_FW_UPDATE:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:142
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:143
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:159
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:139
+GTP_HOTKNOT:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:72
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:73
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:89
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:90
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:100
+GTP_ICS_SLOT_REPORT:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:222
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:223
+GTP_POWER_CTRL_SLEEP:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:212
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:213
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:239
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:219
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:214
+GTP_PROXIMITY:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:102
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:103
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:119
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:107
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:116
+GTP_REQUEST_FW_UPDATE:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:152
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:153
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:147
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:141
+GTP_SUPPORT_I2C_DMA:
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:155
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:149
+GTP_USE_PINCTRL:
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:7
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:9
+GTP_WARP_X_ON:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:42
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:43
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:59
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:66
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:76
+GTP_WARP_Y_ON:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:52
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:53
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:69
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:74
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:84
+GTP_WITH_STYLUS:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:112
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:113
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:129
+HIMAX_SUPPORT_KERNEL_419:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:125
+  drivers/input/touchscreen/mediatek/O8/hxchipset_hx83108b/Kconfig:85
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:112
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:124
+HMX_DB:
+  drivers/input/touchscreen/himax/himax_ic_hx83102/Kconfig:37
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:119
+  drivers/input/touchscreen/mediatek/O8/hxchipset_hx83108b/Kconfig:79
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:106
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:154
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:154
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:118
+HOTKNOT_BLOCK_RW:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:92
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:93
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:109
+  drivers/input/touchscreen/mediatek/GT9157/Kconfig:99
+  drivers/input/touchscreen/mediatek/GT9XX_LM/Kconfig:108
+HOTKNOT_TYPE:
+  drivers/input/touchscreen/mediatek/GT1151/Kconfig:82
+  drivers/input/touchscreen/mediatek/GT5688/Kconfig:83
+  drivers/input/touchscreen/mediatek/GT911/Kconfig:99
+JD_DB:
+  drivers/input/touchscreen/mediatek/M04/jdchipset/Kconfig:35
+  drivers/input/touchscreen/mediatek/jdchipset/Kconfig:35
+TOUCHSCREEN_FTS:
+  drivers/input/touchscreen/mediatek/focaltech_touch/Kconfig:5
+  drivers/input/touchscreen/mediatek/focaltech_touch_ax3565/Kconfig:5
+TOUCHSCREEN_FTS_DIRECTORY:
+  drivers/input/touchscreen/mediatek/focaltech_touch/Kconfig:16
+  drivers/input/touchscreen/mediatek/focaltech_touch_ax3565/Kconfig:12
+TOUCHSCREEN_HIMAX_COMMON:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:4
+  drivers/input/touchscreen/mediatek/O8/hxchipset_hx83108b/Kconfig:14
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:5
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:5
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:5
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:5
+TOUCHSCREEN_HIMAX_DEBUG:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:102
+  drivers/input/touchscreen/mediatek/O8/hxchipset_hx83108b/Kconfig:62
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:89
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:126
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:126
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:101
+TOUCHSCREEN_HIMAX_EMBEDDED_FIRMWARE:
+  drivers/input/touchscreen/himax/himax_ic_hx83102j/Kconfig:47
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:113
+  drivers/input/touchscreen/mediatek/O8/hxchipset_hx83108b/Kconfig:73
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:100
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:145
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:145
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:112
+TOUCHSCREEN_HIMAX_IC_HX83102:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:88
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:75
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:115
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:115
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:93
+TOUCHSCREEN_HIMAX_IC_HX83102J:
+  drivers/input/touchscreen/himax/himax_ic_hx83102j/Kconfig:29
+  drivers/input/touchscreen/mediatek/O8/hxchipset_hx83108b/Kconfig:26
+TOUCHSCREEN_HIMAX_IC_HX83103:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:82
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:69
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:106
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:106
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:87
+TOUCHSCREEN_HIMAX_IC_HX83106:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:70
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:63
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:97
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:97
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:81
+TOUCHSCREEN_HIMAX_IC_HX83111:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:64
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:57
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:88
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:88
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:75
+TOUCHSCREEN_HIMAX_IC_HX83112:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:58
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:51
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:79
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:79
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:69
+TOUCHSCREEN_HIMAX_IC_HX83113:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:52
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:45
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:70
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:70
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:63
+TOUCHSCREEN_HIMAX_IC_HX83121:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:94
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:81
+TOUCHSCREEN_HIMAX_IC_HX83191:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:46
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:39
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:61
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:61
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:57
+TOUCHSCREEN_HIMAX_IC_HX83192:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:40
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:33
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:52
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:52
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:51
+TOUCHSCREEN_HIMAX_IC_HX852xG:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:26
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:19
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:41
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:41
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:37
+TOUCHSCREEN_HIMAX_IC_HX852xH:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:20
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:13
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:31
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:31
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:31
+TOUCHSCREEN_HIMAX_IC_HX852xJ:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:32
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:25
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:43
+TOUCHSCREEN_HIMAX_INSPECT:
+  drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:107
+  drivers/input/touchscreen/mediatek/O8/hxchipset_hx83108b/Kconfig:67
+  drivers/input/touchscreen/mediatek/hxchipset/Kconfig:94
+  drivers/input/touchscreen/mediatek/hxchipset_8789p1_8185p3/Kconfig:135
+  drivers/input/touchscreen/mediatek/hxchipset_hx83102p/Kconfig:135
+  drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:106
+TOUCHSCREEN_JADARD_COMMON:
+  drivers/input/touchscreen/mediatek/M04/jdchipset/Kconfig:17
+  drivers/input/touchscreen/mediatek/O22/jdchipset/Kconfig:23
+  drivers/input/touchscreen/mediatek/jdchipset/Kconfig:17
+TOUCHSCREEN_JADARD_DEBUG:
+  drivers/input/touchscreen/mediatek/M04/jdchipset/Kconfig:23
+  drivers/input/touchscreen/mediatek/O22/jdchipset/Kconfig:29
+  drivers/input/touchscreen/mediatek/jdchipset/Kconfig:23
+TOUCHSCREEN_JADARD_IC_JD9365T:
+  drivers/input/touchscreen/mediatek/M04/jdchipset/Kconfig:11
+  drivers/input/touchscreen/mediatek/jdchipset/Kconfig:11
+TOUCHSCREEN_JADARD_MODULE:
+  drivers/input/touchscreen/mediatek/M04/jdchipset/Kconfig:5
+  drivers/input/touchscreen/mediatek/O22/jdchipset/Kconfig:5
+  drivers/input/touchscreen/mediatek/jdchipset/Kconfig:5
+TOUCHSCREEN_JADARD_SEC:
+  drivers/input/touchscreen/mediatek/M04/jdchipset/Kconfig:42
+  drivers/input/touchscreen/mediatek/O22/jdchipset/Kconfig:42
+  drivers/input/touchscreen/mediatek/jdchipset/Kconfig:42
+TOUCHSCREEN_JADARD_SORTING:
+  drivers/input/touchscreen/mediatek/M04/jdchipset/Kconfig:29
+  drivers/input/touchscreen/mediatek/O22/jdchipset/Kconfig:35
+  drivers/input/touchscreen/mediatek/jdchipset/Kconfig:29
+TOUCHSCREEN_MELFAS_MIP4:
+  drivers/input/touchscreen/Kconfig:576
+  drivers/input/touchscreen/melfas_mip4/Kconfig:7
+TOUCHSCREEN_NT36xxx:
+  drivers/input/touchscreen/nt36525b_i2c/Kconfig:4
+  drivers/input/touchscreen/nt36572_common/Kconfig:7
