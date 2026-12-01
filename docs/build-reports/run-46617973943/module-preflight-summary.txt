@@ -1,0 +1,6 @@
+PASS: 9 ARM64 modules archived
+PASS: every module ELF machine is AArch64
+PASS: every module vermagic matches kernel release 4.19.191
+PASS: CONFIG_MODULES=y and CONFIG_MODVERSIONS=y
+PASS: modules.order and Module.symvers archived
+Note: MODPOST success is in kernel-build.log; runtime module loading is not claimed.
