@@ -84,6 +84,103 @@ jobs:
             echo '=== Source archive build output target ==='
             grep -nE 'Image.gz|Image|dtb|dtbo|modules' source/build_kernel.sh source/arch/arm64/Makefile source/arch/arm64/boot/Makefile 2>/dev/null | head -100 || true
           } > evidence/source-audit.txt
+
+          python3 - <<'PY'
+          import hashlib
+          import re
+          from pathlib import Path
+
+          path = Path("source/kernel/module.c")
+          lines = path.read_text(errors="replace").splitlines()
+          text = "\n".join(lines)
+
+          def extract_function(name):
+              signature = re.compile(
+                  r"^[ \t]*(?:static[ \t]+)?[A-Za-z_][A-Za-z0-9_ \t\*]*?\b"
+                  + re.escape(name) + r"\s*\(",
+                  re.MULTILINE,
+              )
+              for match in signature.finditer(text):
+                  opening = text.find("{", match.start())
+                  closing_paren = text.find(")", match.start())
+                  if opening < 0 or closing_paren < 0 or opening - closing_paren > 500:
+                      continue
+                  header = text[match.start():opening]
+                  if ";" in header:
+                      continue
+                  depth = 0
+                  for pos in range(opening, len(text)):
+                      if text[pos] == "{":
+                          depth += 1
+                      elif text[pos] == "}":
+                          depth -= 1
+                          if depth == 0:
+                              block = text[match.start():pos + 1]
+                              first_line = text.count("\n", 0, match.start()) + 1
+                              return first_line, block
+              return None, None
+
+          def line_number(fragment):
+              index = text.find(fragment)
+              return text.count("\n", 0, index) + 1 if index >= 0 else None
+
+          def emit_function(out, title, name):
+              first, body = extract_function(name)
+              out.append(f"## {title}")
+              if body is None:
+                  out.append(f"NOT FOUND: {name}")
+                  return None
+              out.append(f"Start line: {first}")
+              out.append(body)
+              return (first, body)
+
+          digest = hashlib.sha256(path.read_bytes()).hexdigest()
+          out = [
+              "Samsung vendor-tree module-loader duplicate-export audit",
+              f"Source: {path}",
+              f"SHA256: {digest}",
+              f"Kernel Makefile version: "
+              + ", ".join(
+                  line.strip() for line in Path("source/Makefile").read_text().splitlines()
+                  if re.match(r"^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION) =", line)
+              ),
+              "",
+          ]
+
+          verify = emit_function(out, "verify_export_symbols()", "verify_export_symbols")
+          formation = emit_function(out, "complete_formation()", "complete_formation")
+
+          checks = {
+              "verify_export_symbols_definition_found": verify is not None,
+              "duplicate_export_diagnostic_present": verify is not None and
+                  "exports duplicate symbol" in verify[1],
+              "duplicate_export_rejection_errno_present": verify is not None and
+                  bool(re.search(r"return\s+-ENOEXEC\b", verify[1])),
+              "complete_formation_definition_found": formation is not None,
+              "complete_formation_calls_verify_export_symbols": formation is not None and
+                  bool(re.search(r"\bverify_export_symbols\s*\(", formation[1])),
+          }
+
+          if formation is not None:
+              call = re.search(r"\bverify_export_symbols\s*\(", formation[1])
+              if call:
+                  call_line = formation[0] + formation[1].count("\n", 0, call.start())
+                  out.append(f"Call-site line in complete_formation: {call_line}")
+
+          out.extend(["", "## Automated checks"])
+          for name, passed in checks.items():
+              out.append(f"{'PASS' if passed else 'NOT CONFIRMED'}: {name}")
+          out.append("")
+          out.append(
+              "Interpretation: this records the exact source implementation. "
+              "A missing check is not silently treated as upstream behavior."
+          )
+          Path("evidence/duplicate-export-loader-audit.txt").write_text(
+              "\n".join(out) + "\n"
+          )
+          print("\n".join(out))
+          PY
+
           find source -type f -print0 | sort -z | xargs -0 sha256sum > evidence/source-file-sha256.txt
           {
             echo "Project commit: $GITHUB_SHA"
