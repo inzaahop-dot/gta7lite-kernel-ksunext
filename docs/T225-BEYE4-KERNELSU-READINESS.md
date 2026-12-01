@@ -1,4 +1,4 @@
-# T225 BEYE4 KernelSU build readiness — run 186
+# T225 BEYE4 KernelSU build readiness — run 188
 
 Status: compile-only success; NOT device-validation or installation-ready evidence.
 
@@ -6,24 +6,32 @@ Status: compile-only success; NOT device-validation or installation-ready eviden
 - Target source: Samsung SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.
 - KernelSU Next legacy source is pinned; manager target is Stable 3.4.2 (build 33355), UAPI 5.
 - Kernel compile completed successfully with the pinned AOSP Clang r383902 toolchain.
-- The produced Image.gz passed gzip integrity/decompression checks and contains the ARM64 Image magic (ARMd at offset 0x38).
-- Stock and KernelSU `module_layout` generated type descriptions are byte-identical (114,408 bytes each); the CI gate now fails on a mismatch.
+- The produced `Image.gz` and target DTB were created; their hashes are recorded in the run artifact.
+- Stock and KernelSU `module_layout` generated type descriptions are byte-identical (114,408 bytes each); the CI gate fails on a mismatch.
+- Stock and build configurations now both select `CONFIG_BATTERY_MT6359=m` and `CONFIG_SND_SOC_MT6359_ACCDET=m`; the previous forced-disable discrepancy is corrected.
 - Runtime ARM64 read-only transition is present in the audited source path.
+
+## Warnings requiring investigation
+- Modpost reports three duplicate exports: `tpd_get_boot_mode`, `accdet_read_audio_res`, and `accdet_late_init`. In the current `Module.symvers`, the selected provider is `vmlinux`, while the MT6359 modules also contain exports with those names. This is a real symbol-export collision warning; it is not proof by itself that the tablet will fail, but module symbol resolution and the exact stock behavior must be checked before treating it as harmless.
+- The linker still reports RWX LOAD segments for temporary vmlinux and final vmlinux. The source-level runtime read-only transition check passes, but that does not erase the link-time warning.
+- Kconfig emits warnings for touchscreen choice/default entries. They do not stop this compile, but should be cleaned up and re-audited.
 
 ## Still unverified — do not treat as installable
 - The ABI check covers `module_layout` only. It does not prove compatibility of every vendor kernel module.
-- The available firmware uploads do not include `super.img` or a complete module inventory from `vendor`, `vendor_dlkm`, `system_dlkm`, or `odm`.
-- Stock-vs-build config comparison still reports `CONFIG_BATTERY_MT6359=m` and `CONFIG_SND_SOC_MT6359_ACCDET=m` in the stock config, while both are `n` in this build. The target DTS evidence points to MT6357, but without the target device's actual module inventory/runtime evidence these differences must remain explicitly unresolved rather than being assumed harmless.
+- There is no complete exact-firmware module inventory from `vendor`, `vendor_dlkm`, `system_dlkm`, or `odm`, nor a full comparison of each module's required symbols and CRCs.
 - No assembled boot image, flashable package, AVB validation of a modified image, or real-device boot/runtime test exists.
+- A successful compile does not prove the built kernel will boot on a physical SM-T225.
 
-## Required evidence before any stronger compatibility claim
-1. Obtain the exact target firmware's module inventory and the relevant vendor module binaries (including vermagic and symbol/version data), or equivalent trusted device-side read-only reports.
-2. Compare the complete module ABI requirements against this build's exported symbols and configuration, not just `module_layout`.
-3. Resolve the MT6359 config discrepancy from exact target-device evidence.
-4. Keep device boot, installation, and runtime validation as separate stages; this report does not authorize or describe flashing.
+## Next checks
+1. Inspect the providers and consumers of the three duplicate exports; compare them with the stock kernel behavior. Do not remove exports or disable MT6359 drivers merely to silence warnings.
+2. Resolve the RWX linker warning with evidence from the linker script and final ELF program headers; retain runtime permission checks.
+3. Clean up the touchscreen Kconfig warnings without changing the selected touch driver.
+4. Obtain exact target firmware module inventory and compare vendor module ABI requirements against the build's exported symbols and CRCs.
 
 ## Artifact
-- GitHub Actions run: 186 (compile-only).
+- GitHub Actions run: 188 (compile-only).
 - Artifact: `t225-beye4-kernelsu-compile-only`.
-- Image.gz SHA-256: `f8c224684674b3173ce2911adb4d79af544c9de12e3a77d08c54879f51b06f25`.
-- Artifact retention is time-limited by GitHub Actions; the text evidence archive is committed separately under `docs/build-reports/run-46583514007/`.
+- `Image.gz` SHA-256: `0a10ff448670f669306deab61f071aa3d6e60a20e48d4667ca628e287b080524`.
+- DTB SHA-256: `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`.
+- `Module.symvers` SHA-256: `af527923668484f0ddb501d8fc8b733c8ab74ee9a7718f5f31c179ee47dc1a77`.
+- Artifact retention is time-limited by GitHub Actions; text evidence is archived separately under `docs/build-reports/run-46592736711/`.
