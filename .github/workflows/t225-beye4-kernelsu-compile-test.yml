@@ -583,10 +583,9 @@ jobs:
               text += "\n# KernelSU Next\nCONFIG_KSU=y\nCONFIG_KSU_MANUAL_HOOK=y\n"
           elif "CONFIG_KSU_MANUAL_HOOK=y" not in text:
               text += "\nCONFIG_KSU_MANUAL_HOOK=y\n"
-          # The target configuration selects MT6357, not the parallel MT6359 variants.
-          text += "\n# Target tablet uses the MT6357 audio/power configuration.\n"
-          text += "# CONFIG_BATTERY_MT6359 is not set\n"
-          text += "# CONFIG_SND_SOC_MT6359_ACCDET is not set\n"
+          # Do not force-disable MT6359 modules: the captured stock /proc/config.gz
+          # selects both MT6359 drivers as modules alongside the MT6357 built-ins.
+          # Preserve the source defconfig and let the config audit expose any remaining delta.
           p.write_text(text)
           print("Pinned KernelSU Next manual hooks integrated and statically validated.")
           PY
