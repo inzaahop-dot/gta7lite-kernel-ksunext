@@ -13,6 +13,11 @@ on:
 permissions:
   contents: write
 
+# Serialize branch builds so their evidence commits cannot race each other.
+concurrency:
+  group: t225-beye4-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   compile-ksu-kernel:
     runs-on: ubuntu-24.04
@@ -839,6 +844,10 @@ jobs:
             "Conclusion: ${{ job.status }}" > "$archive_dir/run-info.txt"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Rebase this run's unique evidence directory onto the latest branch tip.
+          # Earlier runs may have archived reports after this run was queued.
+          git fetch origin "$GITHUB_REF_NAME"
+          git reset --mixed "origin/$GITHUB_REF_NAME"
           git add "$archive_dir"
           if git diff --cached --quiet; then
             echo "No text evidence to archive."
