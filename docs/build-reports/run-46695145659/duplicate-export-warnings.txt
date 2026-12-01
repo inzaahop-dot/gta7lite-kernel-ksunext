@@ -1,0 +1,3 @@
+WARNING: drivers/power/supply/mt6359_battery: 'tpd_get_boot_mode' exported twice. Previous export was in vmlinux
+WARNING: sound/soc/codecs/mt6359-accdet: 'accdet_read_audio_res' exported twice. Previous export was in vmlinux
+WARNING: sound/soc/codecs/mt6359-accdet: 'accdet_late_init' exported twice. Previous export was in vmlinux
