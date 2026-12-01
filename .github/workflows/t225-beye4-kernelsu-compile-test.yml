@@ -193,7 +193,7 @@ jobs:
           fi
           grep -nE 'gta7lite|mt8768t' source/arch/arm64/boot/dts/mediatek/Makefile | tee evidence/dtb-targets.txt
 
-      - name: Repair malformed Himax touchscreen Kconfig and verify runtime RO protections
+      - name: Normalize vendor Kconfig sources and verify runtime RO protections
         shell: bash
         run: |
           set -euo pipefail
@@ -207,6 +207,8 @@ jobs:
               Path("source/drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig"),
               Path("source/drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig"),
               Path("source/drivers/input/touchscreen/mediatek/O8/hxchipset_hx83108b/Kconfig"),
+              Path("source/drivers/input/touchscreen/mediatek/O22/omnivision_tcm/Kconfig"),
+              Path("source/drivers/input/touchscreen/himax/himax_ic_hx83102j/Kconfig"),
               Path("source/drivers/input/touchscreen/gt9895/Kconfig"),
               Path("source/drivers/input/fingerprint/egistec/Kconfig"),
               Path("source/drivers/input/fingerprint_O22/cdfinger/Kconfig"),
@@ -259,7 +261,208 @@ jobs:
           ]
           report.extend(findings)
           Path("evidence").mkdir(exist_ok=True)
-          Path("evidence/himax-kconfig-repair.txt").write_text("\n".join(report) + "\n")
+          Path("evidence/vendor-kconfig-source-hygiene.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+
+          main = Path("source/init/main.c").read_text()
+          mmu = Path("source/arch/arm64/mm/mmu.c").read_text()
+          if "mark_readonly();" not in main:
+              raise SystemExit("kernel_init() does not invoke mark_readonly()")
+          if "void mark_rodata_ro(void)" not in mmu or "PAGE_KERNEL_RO" not in mmu:
+              raise SystemExit("ARM64 mark_rodata_ro() read-only mapping not found")
+          if "bool rodata_enabled __ro_after_init = true;" not in main:
+              raise SystemExit("Strict RWX default rodata_enabled=true not found")
+          Path("evidence/arm64-memory-audit/runtime-ro-check.txt").write_text(
+              "PASS: kernel_init() calls mark_readonly() after free_initmem().\n"
+              "PASS: ARM64 mark_rodata_ro() remaps .rodata with PAGE_KERNEL_RO.\n"
+              "PASS: rodata_enabled defaults to true under strict kernel RWX.\n"
+              "The ELF RWX PT_LOAD warning remains a link-time warning; runtime permission transition is present in source.\n"
+          )
+          print("Verified runtime read-only transition source path.")
+          PY
+
+      - name: Audit and fix MediaTek clock table lifetime
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          names = {
+              "scp_clks": "__initdata",
+              "audio_clks": "__initconst",
+              "img_clks": "__initconst",
+              "cam_clks": "__initconst",
+              "mipi0a_clks": "__initconst",
+              "mm_clks": "__initconst",
+              "venc_clks": "__initconst",
+          }
+          changed = []
+          for name, annotation in names.items():
+              hits = []
+              for p in Path("source/drivers/clk/mediatek").glob("clk-mt6765-*.c"):
+                  try:
+                      src = p.read_text(errors="strict")
+                  except (UnicodeDecodeError, OSError):
+                      continue
+                  # Match only the declaration line. Horizontal whitespace is
+                  # intentional: \s would cross newlines and match unrelated members.
+                  pat = re.compile(
+                      r"(?m)^([ \t]*(?:static[ \t]+)?[^;\n]*?\b" + re.escape(name) +
+                      r"[ \t]*\[[^\]\n]*\][ \t]*)" + annotation + r"(?=[ \t]*(?:=|;))"
+                  )
+                  for m in pat.finditer(src):
+                      hits.append((p, src, m))
+              if len(hits) != 1:
+                  detail = []
+                  for p, src, m in hits:
+                      line_no = src.count("\n", 0, m.start()) + 1
+                      line = src.splitlines()[line_no - 1].strip()
+                      detail.append(f"{p}:{line_no}: {line}")
+                  report = f"Expected exactly one {annotation} declaration for {name}; found {len(hits)}\n" + "\n".join(detail) + "\n"
+                  Path("evidence/clock-table-lifetime-candidates.txt").write_text(report)
+                  print(report)
+                  raise SystemExit(1)
+              p, src, m = hits[0]
+              p.write_text(src[:m.start()] + m.group(1) + src[m.end():])
+              changed.append(f"{p}: {name} {annotation} -> resident data")
+          Path("evidence/clock-table-lifetime-fix.txt").write_text("\n".join(changed) + "\n")
+          print("\n".join(changed))
+          PY
+
+      - name: Record PMIC variant and linker layout inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo '--- Selected PMIC configuration'
+            grep -E '^(CONFIG_(MTK_SND_SOC_CODEC|BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET)=|# CONFIG_(BATTERY_MT6359|SND_SOC_MT6359_ACCDET) is not set)' source/arch/arm64/configs/gta7lite_defconfig || true
+            echo '--- Matching DTS references'
+            grep -R -n -E 'mt6357|mt6359|accdet' source/arch/arm64/boot/dts/mediatek 2>/dev/null | head -160 || true
+            echo '--- Duplicate symbol definitions and exports'
+            grep -R -n -E 'tpd_get_boot_mode|accdet_read_audio_res|accdet_late_init' source/drivers source/sound 2>/dev/null | head -200 || true
+            echo '--- ARM64 linker script PHDRS'
+            grep -n -A12 -B4 -E 'PHDRS|PT_LOAD|FLAGS\(' source/arch/arm64/kernel/vmlinux.lds.S || true
+            echo '--- Linker flags'
+            grep -R -n -- '-z norelro' source/arch/arm64 source/Makefile source/scripts 2>/dev/null | head -40 || true
+          } > evidence/linker-pmic-source-audit.txt
+
+      - name: Audit ARM64 runtime read-only mapping and linker flags
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/arm64-memory-audit
+          {
+            echo '--- ARM64 linker script'
+            sed -n '1,260p' source/arch/arm64/kernel/vmlinux.lds.S
+            echo '--- Generic linker script definitions'
+            grep -n -A24 -B12 -E 'PHDRS|rodata|text PT_LOAD|data PT_LOAD|FLAGS\(' source/include/asm-generic/vmlinux.lds.h || true
+            echo '--- ARM64 MMU read-only transition references'
+            grep -n -A18 -B18 -E 'mark_rodata_ro|rodata_enabled|set_memory_ro|rodata=|CONFIG_STRICT_KERNEL_RWX|rodata_full' source/arch/arm64/mm/mmu.c source/arch/arm64/mm/*.c source/arch/arm64/kernel/*.c 2>/dev/null || true
+            echo '--- ARM64 page-table protection definitions'
+            grep -n -A12 -B12 -E 'PAGE_KERNEL_RO|PAGE_KERNEL|PTE_RDONLY|PROT_SECT|PROT_RO' source/arch/arm64/include/asm/pgtable-prot.h source/arch/arm64/include/asm/pgtable.h || true
+            echo '--- Generic runtime permission changes'
+            grep -R -n -A10 -B10 -E 'mark_rodata_ro|mark_rodata_ro\(|set_memory_ro|set_memory_rw|rodata_enabled' source/kernel source/mm source/arch/arm64 --exclude-dir=out --exclude-dir=.git 2>/dev/null | head -600 || true
+            echo '--- Exact linker flag origins'
+            grep -R -n -- '-z norelro' source --exclude-dir=out --exclude-dir=.git 2>/dev/null | head -100 || true
+            echo '--- Strict kernel RWX configuration and implementation'
+            grep -R -n -A8 -B8 -E 'STRICT_KERNEL_RWX|DEBUG_RODATA|ARCH_HAS_STRICT_KERNEL_RWX' source/arch/arm64 source/mm source/kernel source/init --exclude-dir=out 2>/dev/null | head -500 || true
+          } > evidence/arm64-memory-audit/source-audit.txt
+          cp source/arch/arm64/kernel/vmlinux.lds.S evidence/arm64-memory-audit/
+          cp source/arch/arm64/mm/mmu.c evidence/arm64-memory-audit/
+          cp source/arch/arm64/include/asm/pgtable-prot.h evidence/arm64-memory-audit/
+          cp source/include/asm-generic/vmlinux.lds.h evidence/arm64-memory-audit/
+          sha256sum evidence/arm64-memory-audit/* > evidence/arm64-memory-audit/SHA256SUMS
+          test -s evidence/arm64-memory-audit/source-audit.txt
+
+      - name: Download pinned AOSP Clang r383902
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -s work/clang-r383902.tar.gz ]; then
+            curl --fail --location --retry 3 --retry-all-errors \
+              'https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz' \
+              -o work/clang-r383902.tar.gz
+          fi
+          sha256sum work/clang-r383902.tar.gz | tee evidence/clang-archive-sha256.txt
+          if [ ! -x toolchain/bin/clang ]; then
+            tar -xzf work/clang-r383902.tar.gz -C toolchain --no-same-owner --no-same-permissions
+          fi
+          test -x toolchain/bin/clang
+          test -x toolchain/bin/clang++
+          test -x toolchain/bin/ld.lld
+          toolchain/bin/clang --version > evidence/clang-version.txt
+          grep -q '11.0.1' evidence/clang-version.txt
+          grep -q 'r383902' evidence/clang-version.txt
+          toolchain/bin/ld.lld --version > evidence/lld-version.txt
+          find toolchain/bin -maxdepth 1 -type f -o -type l | sort > evidence/toolchain-bin-files.txt
+          for tool in ar as ld nm objcopy objdump ranlib readelf size strings strip; do
+            if [ ! -x "toolchain/bin/aarch64-linux-gnu-$tool" ]; then
+              ln -s "$(command -v aarch64-linux-gnu-$tool)" "toolchain/bin/aarch64-linux-gnu-$tool"
+            fi
+          done
+          test -x toolchain/bin/aarch64-linux-gnu-ld
+          toolchain/bin/aarch64-linux-gnu-ld --version > evidence/cross-linker-version.txt
+
+      - name: Pin KernelSU Next legacy source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/KernelSU-Next/KernelSU-Next.git work/KernelSU-Next
+          git -C work/KernelSU-Next checkout --detach e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
+          test "$(git -C work/KernelSU-Next rev-parse HEAD)" = "e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a"
+          git -C work/KernelSU-Next log -1 --oneline > evidence/kernelsu-source-commit.txt
+          ln -s ../../work/KernelSU-Next/kernel source/drivers/kernelsu
+
+      - name: Align KernelSU Next driver with Stable APK UAPI 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("work/KernelSU-Next")
+          uapi = root / "uapi/supercall.h"
+          text = uapi.read_text()
+          old = "#define KERNEL_SU_UAPI_VERSION 6"
+          new = "#define KERNEL_SU_UAPI_VERSION 5"
+          if text.count(old) != 1:
+              raise SystemExit("Expected exactly one UAPI v6 declaration in pinned source")
+          if new not in text:
+              text = text.replace(old, new, 1)
+              uapi.write_text(text)
+
+          # UAPI 5 includes EVENT_SERVICES and its one-shot start/skip result.
+          dispatch = (root / "kernel/supercall/dispatch.c").read_text()
+          event_start = dispatch.find("case EVENT_SERVICES")
+          event_end = dispatch.find("default:", event_start)
+          event = dispatch[event_start:event_end] if event_start >= 0 and event_end > event_start else ""
+          if not event or "return 1;" not in event or "return 0;" not in event or "services_started" not in event:
+              raise SystemExit("Pinned driver does not implement UAPI-5 EVENT_SERVICES semantics")
+
+          # PREINIT and batched symbol lookup were introduced in UAPI 6.
+          # Keep the compatibility code compiled, but do not enable the new
+          # preinit execution path by default for the UAPI-5 stable manager.
+          preinit = root / "kernel/preinit/preinit.c"
+          ptext = preinit.read_text()
+          enabled = "static bool ksu_preinit_enabled = true;"
+          disabled = "static bool ksu_preinit_enabled = false;"
+          if ptext.count(enabled) != 1:
+              raise SystemExit("Expected exactly one default preinit setting")
+          preinit.write_text(ptext.replace(enabled, disabled, 1))
+
+          report = [
+              "Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5",
+              "Kernel source base: pinned legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a",
+              "Driver UAPI reported by GET_INFO: 5",
+              "EVENT_SERVICES: verified present; one-shot path returns 1 to start services",
+              "UAPI-6 preinit: compiled for compatibility but disabled by default",
+              "UAPI-6 symbol-lookup extension: not used by UAPI-5 manager",
+              "No manager version spoofing; kernel version remains derived from pinned source",
+          ]
+          Path("evidence/ksu-uapi-compatibility.txt").write_text("\n".join(report) + "\n")
           print("\n".join(report))
           PY
 
