@@ -119,8 +119,15 @@ The corrected DTBO check establishes overlay structure and target metadata only.
 - Kernel compile and ARM64 image preflight: **passed**.
 - Nine module ELF/vermagic checks: **passed**.
 - KernelSU Next UAPI 5 compatibility checks: **passed**.
-- Samsung board DTBO overlay structure (71 fragments): **passed**.
+- Samsung board DTBO overlay structure (61 root fragments, plus 9 nested local-fixup records): **passed structurally; precise count correction is being rerun in CI**.
 - Base DTB / DTBO table pairing and exact BEYE4 boot-image metadata: **not validated**.
 - Physical SM-T225 boot, peripheral operation, suspend/resume, thermal and stability testing: **not performed**.
 
 Overall status remains **compile-verified / static-preflighted / unverified on hardware**. No bootability or device-readiness claim is made.
+
+
+## DTBO fragment-count precision correction (2026-12-01)
+
+A deeper review found that the first successful audit counted lines beginning with `fragment@` at any indentation level. In the decompiled DTS, this also counts the nine nested fragment records under `__local_fixups__`. The actual overlay contains **61 root-level fragments**, numbered `fragment@0` through `fragment@60`, plus those nine nested local-fixup records.
+
+The audit expression has been tightened to count only one-tab-indented root fragment nodes, check that their identifiers are unique, and report nested local-fixup records separately. Run #202 is validating this corrected count. Until that rerun completes, the earlier run #201 result still establishes the DTBO structure, but its reported fragment total of 71 should not be used.
