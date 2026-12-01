@@ -445,15 +445,15 @@ jobs:
                   raise SystemExit(f"{symbol} type declarations remain inconsistent: {types}")
 
           Path("evidence/kconfig-semantic-repair.txt").write_text(
-              "\n".join(type_audit) + "\n"
-              +
-              "PASS: one shared Mediatek Himax ONCELL/INCELL choice remains in hxchipset_ot8/Kconfig.\n"
-              "PASS: generic and O22 duplicate choice blocks removed; other variants use shared symbols.\n"
-              f"PASS: HX83102J ONCELL symbol namespaced; local references updated ({rename_count}).\n"
-              f"PASS: OmniVision O22 bus symbols namespaced; references updated ({ov_counts}).\n"
-              "PASS: M04 Chipone selector has one bool definition; ignored child tristate removed.\n"
-              "PASS: MTK_QOS_FRAMEWORK declarations normalized to tristate.\n"
-              "PASS: MTK_CMDQ declarations normalized to bool.\n"
+              "\n".join(type_audit + [
+                  "PASS: one shared Mediatek Himax ONCELL/INCELL choice remains in hxchipset_ot8/Kconfig.",
+                  "PASS: generic and O22 duplicate choice blocks removed; other variants use shared symbols.",
+                  f"PASS: HX83102J ONCELL symbol namespaced; local references updated ({rename_count}).",
+                  f"PASS: OmniVision O22 bus symbols namespaced; references updated ({ov_counts}).",
+                  "PASS: M04 Chipone selector has one bool definition; ignored child tristate removed.",
+                  "PASS: MTK_QOS_FRAMEWORK declarations normalized to tristate.",
+                  "PASS: MTK_CMDQ declarations normalized to bool.",
+              ]) + "\n"
           )
           print(Path("evidence/kconfig-semantic-repair.txt").read_text())
 
