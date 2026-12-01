@@ -817,6 +817,335 @@ jobs:
             echo 'No device operation was performed.'
           } > evidence/manifest.txt
 
+      - name: Archive offline image, DTB, and module preflight
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/modules
+          release="$(cat source/out/include/config/kernel.release)"
+          test -n "$release"
+          printf '%s\n' "$release" > evidence/kernel.release
+          test -s source/out/include/generated/utsrelease.h
+          cp source/out/include/generated/utsrelease.h evidence/utsrelease.h
+          test -s source/out/modules.order
+          cp source/out/modules.order evidence/modules.order
+          test -s source/out/Module.symvers
+          cp source/out/Module.symvers evidence/Module.symvers
+          test -s source/out/arch/arm64/boot/Image.gz
+          test -s source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb
+
+          python3 - <<'PY'
+          import gzip, pathlib, re, struct
+          image = pathlib.Path("source/out/arch/arm64/boot/Image.gz")
+          raw = gzip.decompress(image.read_bytes())
+          if len(raw) < 64 or raw[56:60] != b"ARM\x64":
+              raise SystemExit("FAIL: decompressed kernel does not have the ARM64 Image magic")
+          text_offset = struct.unpack_from("<Q", raw, 8)[0]
+          image_size = struct.unpack_from("<Q", raw, 16)[0]
+          version = re.search(rb"Linux version ([^ ]+)", raw)
+          if not version:
+              raise SystemExit("FAIL: Linux version string not found in Image")
+          release = pathlib.Path("evidence/kernel.release").read_text().strip()
+          image_release = version.group(1).decode("ascii", "replace")
+          if image_release != release:
+              raise SystemExit(f"FAIL: image release {image_release} != kernel.release {release}")
+          pathlib.Path("evidence/image-header-audit.txt").write_text(
+              "PASS: gzip stream decompressed successfully\n"
+              "PASS: ARM64 Image magic at offset 0x38\n"
+              f"Linux release: {image_release}\n"
+              f"Text offset: 0x{text_offset:x}\n"
+              f"Image size field: 0x{image_size:x}\n"
+              f"Decompressed bytes: {len(raw)}\n"
+          )
+
+          dtb_path = pathlib.Path("source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb")
+          blob = dtb_path.read_bytes()
+          if len(blob) < 40:
+              raise SystemExit("FAIL: DTB shorter than FDT header")
+          fields = struct.unpack(">10I", blob[:40])
+          magic, total, off_struct, off_strings, off_rsv, version, last_comp, boot_cpu, size_strings, size_struct = fields
+          if magic != 0xd00dfeed or total > len(blob) or total < 40:
+              raise SystemExit("FAIL: invalid FDT header or total size")
+          if off_struct + size_struct > total or off_strings + size_strings > total:
+              raise SystemExit("FAIL: DTB structure/string block exceeds total size")
+          strings = blob[off_strings:off_strings + size_strings]
+          pos = off_struct
+          end = off_struct + size_struct
+          stack = []
+          root = {}
+          compatibles = []
+          while pos + 4 <= end:
+              token = struct.unpack_from(">I", blob, pos)[0]
+              pos += 4
+              if token == 1:  # FDT_BEGIN_NODE
+                  stop = blob.find(b"\\0", pos, end)
+                  if stop < 0:
+                      raise SystemExit("FAIL: malformed FDT node name")
+                  name = blob[pos:stop].decode("utf-8", "replace")
+                  pos = (stop + 4) & ~3
+                  stack.append(name)
+              elif token == 2:  # FDT_END_NODE
+                  if not stack:
+                      raise SystemExit("FAIL: unbalanced FDT_END_NODE")
+                  stack.pop()
+              elif token == 3:  # FDT_PROP
+                  if pos + 8 > end:
+                      raise SystemExit("FAIL: truncated FDT property")
+                  length, nameoff = struct.unpack_from(">II", blob, pos)
+                  pos += 8
+                  if nameoff >= len(strings) or pos + length > end:
+                      raise SystemExit("FAIL: invalid FDT property bounds")
+                  name_end = strings.find(b"\\0", nameoff)
+                  if name_end < 0:
+                      raise SystemExit("FAIL: invalid FDT property name")
+                  key = strings[nameoff:name_end].decode("ascii", "replace")
+                  value = blob[pos:pos + length]
+                  pos = (pos + length + 3) & ~3
+                  vals = [v.decode("utf-8", "replace") for v in value.split(b"\\0") if v]
+                  if len(stack) == 1:
+                      root[key] = vals
+                  if key == "compatible":
+                      compatibles.extend(vals)
+              elif token == 4:  # FDT_NOP
+                  continue
+              elif token == 9:  # FDT_END
+                  break
+              else:
+                  raise SystemExit(f"FAIL: unknown FDT token {token}")
+          model = " | ".join(root.get("model", []))
+          compatible = " | ".join(root.get("compatible", []))
+          all_compat = " | ".join(compatibles)
+          if "Tab-A7-Lite" not in model:
+              raise SystemExit(f"FAIL: unexpected DTB model: {model!r}")
+          if "MT8768T" not in (model + " " + compatible + " " + all_compat).upper():
+              raise SystemExit("FAIL: MT8768T compatible/model identifier not found in DTB")
+          pathlib.Path("evidence/dtb-header-audit.txt").write_text(
+              "PASS: valid FDT header and bounded structure/string blocks\n"
+              f"Root model: {model}\n"
+              f"Root compatible: {compatible}\n"
+              f"All compatible values: {all_compat}\n"
+              f"FDT version: {version}\n"
+              f"Total DTB bytes: {total}\n"
+          )
+          PY
+
+          find source/out -type f -name '*.ko' -print | sort > evidence/modules-list.txt
+          test -s evidence/modules-list.txt
+          readelf="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf"
+          nm="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm"
+          : > evidence/module-metadata-audit.txt
+          while IFS= read -r module; do
+            rel="${module#source/out/}"
+            dest="evidence/modules/$rel"
+            mkdir -p "$(dirname "$dest")"
+            cp "$module" "$dest"
+            {
+              echo "===== $rel ====="
+              stat -c 'size_bytes=%s' "$module"
+              sha256sum "$module"
+              "$readelf" -h "$module" | grep -E 'Class:|Data:|Machine:'
+              "$readelf" -p .modinfo "$module" 2>/dev/null || true
+              echo "-- undefined symbols (resolved by MODPOST/export table)"
+              "$nm" -u "$module" 2>/dev/null | sed -n '1,120p' || true
+            } >> evidence/module-metadata-audit.txt
+            "$readelf" -h "$module" | grep -q 'Machine:.*AArch64'
+            vermagic="$(strings -a "$module" | sed -n 's/^vermagic=//p' | head -n 1)"
+            case "$vermagic" in
+              "$release "*) ;;
+              *) echo "FAIL: $rel vermagic does not match $release: $vermagic" >&2; exit 1 ;;
+            esac
+          done < evidence/modules-list.txt
+          module_count="$(wc -l < evidence/modules-list.txt | tr -d ' ')"
+          test "$module_count" -gt 0
+          grep -q '^CONFIG_MODULES=y
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="evidence/pmic-linker-dependency-audit.txt"
+          mkdir -p evidence
+          {
+            echo "=== Selected generated configuration ==="
+            grep -E '^(CONFIG_(MTK_SND_SOC_CODEC|BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET)=|# CONFIG_(BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET) is not set)' source/out/.config 2>/dev/null || true
+            echo
+            echo "=== Relevant Kconfig and Makefile definitions ==="
+            for f in source/drivers/power/supply/Kconfig source/drivers/power/supply/Makefile source/sound/soc/codecs/Kconfig source/sound/soc/codecs/Makefile source/drivers/misc/mediatek/accdet/Makefile; do
+              if [ -f "$f" ]; then
+                echo "--- $f"
+                grep -n -A18 -B8 -E 'BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET|mt6357|mt6359' "$f" || true
+              else
+                echo "MISSING: $f"
+              fi
+            done
+            echo
+            echo "=== All PMIC symbol dependency references in Kconfig/Makefiles ==="
+            grep -R -n -A12 -B8 -E 'BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET' source/drivers source/sound --include=Kconfig --include=Makefile 2>/dev/null || true
+            echo
+            echo "=== Exact source linker script ==="
+            if [ -f source/arch/arm64/kernel/vmlinux.lds.S ]; then
+              sed -n '1,300p' source/arch/arm64/kernel/vmlinux.lds.S
+            else
+              echo "MISSING: source/arch/arm64/kernel/vmlinux.lds.S"
+            fi
+            echo
+            echo "=== Generated linker script and final vmlinux command ==="
+            for f in source/out/arch/arm64/kernel/vmlinux.lds source/out/.vmlinux.cmd; do
+              if [ -f "$f" ]; then
+                echo "--- $f"
+                sed -n '1,260p' "$f"
+              else
+                echo "MISSING: $f"
+              fi
+            done
+            echo
+            echo "=== Other generated vmlinux command files ==="
+            find source/out -type f \( -name '.vmlinux.cmd' -o -name 'vmlinux.lds' \) -print 2>/dev/null | sort
+            echo
+            echo "=== Relevant linker flags and PHDR/section rules ==="
+            grep -R -n -A14 -B8 -E 'LDFLAGS_vmlinux|PHDRS|PT_LOAD|rodata.*:|\.rodata|\.data' source/arch/arm64/Makefile source/arch/arm64/kernel/vmlinux.lds.S source/include/asm-generic/vmlinux.lds.h source/Makefile 2>/dev/null || true
+          } > "$report"
+          test -s "$report"
+          echo "PMIC dependency and final linker command audit saved: $report"
+
+      - name: Upload compile-only evidence and kernel outputs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: t225-beye4-kernelsu-compile-only
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Permanently archive text evidence in repository
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive_dir="docs/build-reports/run-${GITHUB_RUN_ID}"
+          mkdir -p "$archive_dir"
+          # Archive text evidence only; kernel binaries remain temporary artifacts.
+          for file in evidence/*.txt evidence/*.log; do
+            if [ -f "$file" ]; then cp "$file" "$archive_dir/"; fi
+          done
+          printf '%s\n' \
+            "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            "Commit: $GITHUB_SHA" \
+            "Branch: $GITHUB_REF_NAME" \
+            "Conclusion: ${{ job.status }}" > "$archive_dir/run-info.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Rebase this run's unique evidence directory onto the latest branch tip.
+          # Earlier runs may have archived reports after this run was queued.
+          git fetch origin "$GITHUB_REF_NAME"
+          git reset --mixed "origin/$GITHUB_REF_NAME"
+          git add "$archive_dir"
+          if git diff --cached --quiet; then
+            echo "No text evidence to archive."
+          else
+            git commit -m "Archive build evidence for run $GITHUB_RUN_NUMBER"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+ source/out/.config
+          grep -q '^CONFIG_MODVERSIONS=y
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="evidence/pmic-linker-dependency-audit.txt"
+          mkdir -p evidence
+          {
+            echo "=== Selected generated configuration ==="
+            grep -E '^(CONFIG_(MTK_SND_SOC_CODEC|BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET)=|# CONFIG_(BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET) is not set)' source/out/.config 2>/dev/null || true
+            echo
+            echo "=== Relevant Kconfig and Makefile definitions ==="
+            for f in source/drivers/power/supply/Kconfig source/drivers/power/supply/Makefile source/sound/soc/codecs/Kconfig source/sound/soc/codecs/Makefile source/drivers/misc/mediatek/accdet/Makefile; do
+              if [ -f "$f" ]; then
+                echo "--- $f"
+                grep -n -A18 -B8 -E 'BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET|mt6357|mt6359' "$f" || true
+              else
+                echo "MISSING: $f"
+              fi
+            done
+            echo
+            echo "=== All PMIC symbol dependency references in Kconfig/Makefiles ==="
+            grep -R -n -A12 -B8 -E 'BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET' source/drivers source/sound --include=Kconfig --include=Makefile 2>/dev/null || true
+            echo
+            echo "=== Exact source linker script ==="
+            if [ -f source/arch/arm64/kernel/vmlinux.lds.S ]; then
+              sed -n '1,300p' source/arch/arm64/kernel/vmlinux.lds.S
+            else
+              echo "MISSING: source/arch/arm64/kernel/vmlinux.lds.S"
+            fi
+            echo
+            echo "=== Generated linker script and final vmlinux command ==="
+            for f in source/out/arch/arm64/kernel/vmlinux.lds source/out/.vmlinux.cmd; do
+              if [ -f "$f" ]; then
+                echo "--- $f"
+                sed -n '1,260p' "$f"
+              else
+                echo "MISSING: $f"
+              fi
+            done
+            echo
+            echo "=== Other generated vmlinux command files ==="
+            find source/out -type f \( -name '.vmlinux.cmd' -o -name 'vmlinux.lds' \) -print 2>/dev/null | sort
+            echo
+            echo "=== Relevant linker flags and PHDR/section rules ==="
+            grep -R -n -A14 -B8 -E 'LDFLAGS_vmlinux|PHDRS|PT_LOAD|rodata.*:|\.rodata|\.data' source/arch/arm64/Makefile source/arch/arm64/kernel/vmlinux.lds.S source/include/asm-generic/vmlinux.lds.h source/Makefile 2>/dev/null || true
+          } > "$report"
+          test -s "$report"
+          echo "PMIC dependency and final linker command audit saved: $report"
+
+      - name: Upload compile-only evidence and kernel outputs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: t225-beye4-kernelsu-compile-only
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Permanently archive text evidence in repository
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive_dir="docs/build-reports/run-${GITHUB_RUN_ID}"
+          mkdir -p "$archive_dir"
+          # Archive text evidence only; kernel binaries remain temporary artifacts.
+          for file in evidence/*.txt evidence/*.log; do
+            if [ -f "$file" ]; then cp "$file" "$archive_dir/"; fi
+          done
+          printf '%s\n' \
+            "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            "Commit: $GITHUB_SHA" \
+            "Branch: $GITHUB_REF_NAME" \
+            "Conclusion: ${{ job.status }}" > "$archive_dir/run-info.txt"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Rebase this run's unique evidence directory onto the latest branch tip.
+          # Earlier runs may have archived reports after this run was queued.
+          git fetch origin "$GITHUB_REF_NAME"
+          git reset --mixed "origin/$GITHUB_REF_NAME"
+          git add "$archive_dir"
+          if git diff --cached --quiet; then
+            echo "No text evidence to archive."
+          else
+            git commit -m "Archive build evidence for run $GITHUB_RUN_NUMBER"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+ source/out/.config
+          {
+            echo "PASS: $module_count ARM64 kernel modules archived"
+            echo "PASS: every module ELF machine is AArch64"
+            echo "PASS: every module vermagic begins with kernel release $release"
+            echo "PASS: CONFIG_MODULES=y and CONFIG_MODVERSIONS=y"
+            echo "PASS: modules.order and Module.symvers archived"
+            echo "Note: MODPOST success is recorded in kernel-build.log; this report does not claim runtime module loading."
+          } > evidence/module-preflight-summary.txt
+          echo "Offline image, DTB, and module preflight passed."
+      
       - name: Archive PMIC dependency and final linker command audit
         if: always()
         shell: bash
