@@ -838,15 +838,37 @@ jobs:
           test -s "$image"
           test -s "$dtb"
           gzip -t "$image"
-          magic="$(gzip -dc "$image" | dd bs=1 skip=56 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')"
-          test "$magic" = "41524d64"
-          image_release="$(gzip -dc "$image" | strings | sed -n 's/^Linux version \([^ ]*\).*/\1/p' | head -n 1)"
-          test "$image_release" = "$release"
-          {
-            echo "PASS: Image.gz gzip integrity"
-            echo "PASS: ARM64 Image magic 41524d64 at offset 0x38"
-            echo "PASS: image release matches kernel.release: $release"
-          } > evidence/image-header-audit.txt
+          python3 - "$image" "$release" <<'PY'
+          import gzip
+          import pathlib
+          import re
+          import struct
+          import sys
+
+          image_path = pathlib.Path(sys.argv[1])
+          expected_release = sys.argv[2]
+          raw = gzip.decompress(image_path.read_bytes())
+          if len(raw) < 64:
+              raise SystemExit("FAIL: decompressed ARM64 Image is shorter than its header")
+          if raw[56:60] != b"ARM\\x64":
+              raise SystemExit("FAIL: ARM64 Image magic mismatch at offset 0x38")
+          match = re.search(rb"Linux version ([^ ]+)", raw)
+          if not match:
+              raise SystemExit("FAIL: Linux release string missing from Image")
+          image_release = match.group(1).decode("ascii", "replace")
+          if image_release != expected_release:
+              raise SystemExit(f"FAIL: image release {image_release} != kernel.release {expected_release}")
+          text_offset = struct.unpack_from("<Q", raw, 8)[0]
+          image_size = struct.unpack_from("<Q", raw, 16)[0]
+          pathlib.Path("evidence/image-header-audit.txt").write_text(
+              "PASS: Image.gz gzip integrity\\n"
+              "PASS: ARM64 Image magic at offset 0x38\\n"
+              f"PASS: image release matches kernel.release: {image_release}\\n"
+              f"Text offset: 0x{text_offset:x}\\n"
+              f"Image size field: 0x{image_size:x}\\n"
+              f"Decompressed bytes: {len(raw)}\\n"
+          )
+          PY
 
           dtc -I dtb -O dts -o evidence/target-dtb.dts "$dtb"
           grep -q 'Samsung,Tab-A7-Lite' evidence/target-dtb.dts
