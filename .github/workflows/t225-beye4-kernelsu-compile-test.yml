@@ -817,6 +817,56 @@ jobs:
             echo 'No device operation was performed.'
           } > evidence/manifest.txt
 
+      - name: Archive PMIC dependency and final linker command audit
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="evidence/pmic-linker-dependency-audit.txt"
+          mkdir -p evidence
+          {
+            echo "=== Selected generated configuration ==="
+            grep -E '^(CONFIG_(MTK_SND_SOC_CODEC|BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET)=|# CONFIG_(BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET) is not set)' source/out/.config 2>/dev/null || true
+            echo
+            echo "=== Relevant Kconfig and Makefile definitions ==="
+            for f in source/drivers/power/supply/Kconfig source/drivers/power/supply/Makefile source/sound/soc/codecs/Kconfig source/sound/soc/codecs/Makefile source/drivers/misc/mediatek/accdet/Makefile; do
+              if [ -f "$f" ]; then
+                echo "--- $f"
+                grep -n -A18 -B8 -E 'BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET|mt6357|mt6359' "$f" || true
+              else
+                echo "MISSING: $f"
+              fi
+            done
+            echo
+            echo "=== All PMIC symbol dependency references in Kconfig/Makefiles ==="
+            grep -R -n -A12 -B8 -E 'BATTERY_MT6357|BATTERY_MT6359|SND_SOC_MT6357_ACCDET|SND_SOC_MT6359_ACCDET' source/drivers source/sound --include=Kconfig --include=Makefile 2>/dev/null || true
+            echo
+            echo "=== Exact source linker script ==="
+            if [ -f source/arch/arm64/kernel/vmlinux.lds.S ]; then
+              sed -n '1,300p' source/arch/arm64/kernel/vmlinux.lds.S
+            else
+              echo "MISSING: source/arch/arm64/kernel/vmlinux.lds.S"
+            fi
+            echo
+            echo "=== Generated linker script and final vmlinux command ==="
+            for f in source/out/arch/arm64/kernel/vmlinux.lds source/out/.vmlinux.cmd; do
+              if [ -f "$f" ]; then
+                echo "--- $f"
+                sed -n '1,260p' "$f"
+              else
+                echo "MISSING: $f"
+              fi
+            done
+            echo
+            echo "=== Other generated vmlinux command files ==="
+            find source/out -type f \( -name '.vmlinux.cmd' -o -name 'vmlinux.lds' \) -print 2>/dev/null | sort
+            echo
+            echo "=== Relevant linker flags and PHDR/section rules ==="
+            grep -R -n -A14 -B8 -E 'LDFLAGS_vmlinux|PHDRS|PT_LOAD|rodata.*:|\.rodata|\.data' source/arch/arm64/Makefile source/arch/arm64/kernel/vmlinux.lds.S source/include/asm-generic/vmlinux.lds.h source/Makefile 2>/dev/null || true
+          } > "$report"
+          test -s "$report"
+          echo "PMIC dependency and final linker command audit saved: $report"
+
       - name: Upload compile-only evidence and kernel outputs
         if: always()
         uses: actions/upload-artifact@v6
