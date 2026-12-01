@@ -151,13 +151,13 @@ jobs:
                        '--mode=u=rw,go=r,a+X -Jcf "$tarfile" -C "$cpio_dir/" . > /dev/null',
           ]
           lines[index:index + 1] = replacement
-          path.write_text("\\n".join(lines) + "\\n")
+          path.write_text("\n".join(lines) + "\n")
           Path("evidence/kheaders-normalization-patch.txt").write_text(
-              "PASS: normalized the CONFIG_IKHEADERS tar archive before embedding it.\\n"
+              "PASS: normalized the CONFIG_IKHEADERS tar archive before embedding it.\n"
               "All staged header paths are sorted; mtimes use SOURCE_DATE_EPOCH; "
-              "owner/group are 0; file/directory modes are normalized.\\n"
-              "Original command: " + original + "\\n"
-              "Replacement: " + replacement[-1].strip() + "\\n"
+              "owner/group are 0; file/directory modes are normalized.\n"
+              "Original command: " + original + "\n"
+              "Replacement: " + replacement[-1].strip() + "\n"
           )
           print("Normalized CONFIG_IKHEADERS archive metadata.")
           PY
