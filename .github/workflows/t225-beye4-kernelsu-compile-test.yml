@@ -1162,21 +1162,9 @@ jobs:
       - name: Build full stock-config ABI baseline
         if: github.ref == 'refs/heads/work/t225-stock-abi-baseline3'
         shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
-          export ANDROID_MAJOR_VERSION=r
-          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
-          OUT="$GITHUB_WORKSPACE/source/out-stock"
-          mkdir -p "$OUT"
-          cp T225-stock-config.txt "$OUT/.config"
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
-            CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          grep -q '^CONFIG_MODVERSIONS=y
+        run: bash scripts/build-stock-abi-baseline.sh
+      - name: Compile LTE BEYE4 kernel with KernelSU Next
+        if: github.ref != 'refs/heads/work/t225-module-abi-audit' && github.ref != 'refs/heads/work/t225-stock-abi-baseline3'
         shell: bash
         run: |
           set -euo pipefail
