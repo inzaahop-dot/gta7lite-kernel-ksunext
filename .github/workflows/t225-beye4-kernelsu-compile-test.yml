@@ -1169,8 +1169,8 @@ jobs:
               f"Archive SHA-256: {digest}",
               f"compile.h SHA-256: {compile_digest}",
           ]
-          Path("evidence/kheaders-reproducibility-audit.txt").write_text("\\n".join(report) + "\\n")
-          print("\\n".join(report))
+          Path("evidence/kheaders-reproducibility-audit.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
           PY
 
       - name: Upload compile-only evidence and kernel outputs
