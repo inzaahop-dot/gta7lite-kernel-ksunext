@@ -885,7 +885,11 @@ jobs:
               "overlay symbols": "__symbols__",
           }
           missing = [label for label, token in required.items() if token not in text]
-          fragments = len(re.findall(r"^\s*fragment@", text, re.MULTILINE))
+          fragment_ids = re.findall(r"^\tfragment@(\d+)\s*\{", text, re.MULTILINE)
+          fragments = len(fragment_ids)
+          if len(set(fragment_ids)) != fragments:
+              raise SystemExit("FAIL: duplicate root fragment identifiers")
+          local_fixup_fragments = len(re.findall(r"^\t\tfragment@\d+\s*\{", text, re.MULTILINE))
           if missing:
               raise SystemExit("FAIL: DTBO audit missing " + ", ".join(missing))
           if fragments < 1:
@@ -893,7 +897,8 @@ jobs:
           Path("evidence/dtbo-overlay-audit.txt").write_text(
               "PASS: compiled device-tree blob decompiles with dtc\n"
               "PASS: identified as Samsung DTBO overlay, not a standalone base DTB\n"
-              f"PASS: {fragments} overlay fragments found\n"
+              f"PASS: {fragments} root overlay fragments found\n"
+              f"PASS: {local_fixup_fragments} nested local-fixup fragment records found\n"
               + "".join(f"PASS: {label}\n" for label in required)
           )
           PY
