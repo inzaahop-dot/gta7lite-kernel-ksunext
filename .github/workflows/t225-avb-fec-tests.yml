@@ -1,0 +1,37 @@
+name: T225 AVB FEC unit tests
+
+on:
+  push:
+    branches:
+      - spec-kit/t225-audit-baseline
+    paths:
+      - "tools/verify_avb_fec_hashtree.py"
+      - "tests/test_verify_avb_fec_hashtree.py"
+      - ".github/workflows/t225-avb-fec-tests.yml"
+  pull_request:
+    branches:
+      - audit/build157-stock-avb-analysis
+    paths:
+      - "tools/verify_avb_fec_hashtree.py"
+      - "tests/test_verify_avb_fec_hashtree.py"
+      - ".github/workflows/t225-avb-fec-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  fec-unit-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile and run AVB FEC tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/verify_avb_fec_hashtree.py tests/test_verify_avb_fec_hashtree.py
+          PYTHONPATH=tools python -m unittest discover -s tests -p "test_verify_avb_fec_hashtree.py" -v
