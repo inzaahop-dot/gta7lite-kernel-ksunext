@@ -87,3 +87,15 @@ This result verifies the PRISM and OPTICS hashtree/FEC data for the exact raw im
 - prove bootloader acceptance, recovery, or device runtime stability.
 
 The modified KernelSU boot candidate remains unauthenticated by the stock boot descriptor. Overall release status remains **HOLD — DO NOT FLASH**.
+
+
+## Synthetic FEC regression tests — 2026-12-01
+
+The decoder now has a CI-backed synthetic end-to-end regression test in addition to the single-codeword tests. It constructs a small protected data-plus-hashtree image, generates the two-root RS parity for each byte position, corrupts 255 symbols in data block 0, and runs the same `rebuild_tree()` path used by the command-line verifier.
+
+Verified in GitHub Actions:
+- [AVB FEC unit-test run #2](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46699893947) — success.
+- [AVB FEC unit-test run #1](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46699880633) — success.
+- Five tests pass: single-symbol correction at data/parity positions, unchanged codeword, invalid codeword length, synthetic block reconstruction with 255 corrected bytes and byte-identical hashtree, and rejection of inconsistent FEC geometry.
+
+**Scope distinction:** these CI tests validate the decoder and full block/tree reconstruction against synthetic test data. They do not download or independently rerun the PRISM and OPTICS raw-image checks in CI. The PRISM/OPTICS values above remain a separate read-only audit result for the exact raw-image hashes and descriptor geometry listed in this report.
