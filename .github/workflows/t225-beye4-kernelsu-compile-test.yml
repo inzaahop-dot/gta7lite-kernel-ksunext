@@ -213,14 +213,14 @@ jobs:
           ]
           findings = []
           present = 0
-          total_crlf = 0
+          total_cr = 0
           total_plus = 0
           total_legacy_prompts = 0
           plus_pattern = re.compile(
-              r"(?m)^([ \\t]*)\\+(?=[ \\t]*(?:config|choice|endchoice|menu|endmenu|if|endif|depends|default|select|imply|prompt|bool|tristate|string|int|hex|range|visible|optional|source|comment|help|def_bool|def_tristate|modules|mainmenu|#)\\b)"
+              r"(?m)^([ \t]*)\+(?=[ \t]*(?:(?:config|choice|endchoice|menu|endmenu|if|endif|depends|default|select|imply|prompt|bool|tristate|string|int|hex|range|visible|optional|source|comment|help|def_bool|def_tristate|modules|mainmenu)\b|#))"
           )
           legacy_prompt = re.compile(
-              r"(?m)^([ \\t]*(?:bool|tristate|string|int|hex|prompt)[ \\t]+)'([^'\\r\\n]*)'(?=[ \\t]*(?:if[ \\t]+.*)?$)"
+              r"(?m)^([ \t]*(?:bool|tristate|string|int|hex|prompt)[ \t]+)'(.*)'([ \t]*(?:if[ \t]+.*)?$)"
           )
           for path in targets:
               if not path.is_file():
@@ -228,20 +228,20 @@ jobs:
                   continue
               present += 1
               raw = path.read_bytes()
-              text = raw.decode("utf-8")
-              cr_count = raw.count(b"\\r")
-              text = text.replace("\\r\\n", "\\n").replace("\\r", "\\n")
-              text, plus_count = plus_pattern.subn(r"\\1", text)
-              text, prompt_count = legacy_prompt.subn(r'\\1"\\2"', text)
-              if re.search(r"(?m)^[ \\t]*\\+(?:config|choice|endchoice)\\b", text):
+              original = raw.decode("utf-8")
+              text = original.replace("\r\n", "\n").replace("\r", "\n")
+              cr_count = raw.count(b"\r")
+              text, plus_count = plus_pattern.subn(r"\1", text)
+              text, prompt_count = legacy_prompt.subn(r'\1"\2"\3', text)
+              if re.search(r"(?m)^[ \t]*\+(?:config|choice|endchoice)\b", text):
                   raise SystemExit(f"Unrepaired patch marker remains in {path}")
-              if "\\r" in text:
+              if "\r" in text:
                   raise SystemExit(f"Carriage return remains in {path}")
               if legacy_prompt.search(text):
                   raise SystemExit(f"Legacy single-quoted Kconfig prompt remains in {path}")
-              if text != raw.decode("utf-8"):
-                  path.write_text(text, encoding="utf-8", newline="\\n")
-              total_crlf += cr_count
+              if text != original:
+                  path.write_text(text, encoding="utf-8", newline="\n")
+              total_cr += cr_count
               total_plus += plus_count
               total_legacy_prompts += prompt_count
               findings.append(
@@ -253,15 +253,15 @@ jobs:
           report = [
               "Vendor Kconfig source hygiene:",
               f"Files inspected: {present}",
-              f"Carriage-return characters normalized: {total_crlf}",
+              f"Carriage-return characters normalized: {total_cr}",
               f"Stray unified-diff prefixes removed: {total_plus}",
               f"Legacy single-quoted prompts converted: {total_legacy_prompts}",
           ]
           report.extend(findings)
           Path("evidence").mkdir(exist_ok=True)
-          Path("evidence/himax-kconfig-repair.txt").write_text("\\n".join(report) + "\\n")
-          print("\\n".join(report))
-          PY
+          Path("evidence/himax-kconfig-repair.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+          PYY
 
       - name: Integrate pinned KernelSU Next manual hooks
         shell: bash
