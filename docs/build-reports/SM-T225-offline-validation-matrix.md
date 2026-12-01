@@ -167,3 +167,19 @@ Run #202 output hashes:
 The build still reports the three known duplicate-export warnings and the link-time RWX LOAD-segment warning. These remain documented; no attempt was made to suppress them by altering the linker layout.
 
 Run #202 remains compile-only. It does not validate base-DTB/DTBO pairing, exact BEYE4 boot-image metadata, module loading, or actual tablet boot and runtime behavior.
+
+
+## Forensic root cause of run #201 / #202 Image.gz differences (2026-12-01)
+
+The embedded XZ stream in the decompressed ARM64 Image was extracted and inspected directly for both artifacts. This isolates the reproducibility issue rather than inferring it from section sizes alone.
+
+- The embedded XZ stream starts at the same image offset, `0x11541d8`, in both builds.
+- Its compressed size is 3,524,908 bytes in run #201 and 3,525,640 bytes in run #202 (a 732-byte difference). Both decompress to the same 31,252,480-byte tar archive containing 8,795 entries.
+- All 8,795 tar entries have different modification times between runs. Run #201 entries span 2026-12-01 08:52:09–08:52:14 UTC; run #202 entries span 09:37:31–09:37:36 UTC. Both archives use the runner's uid/gid 1001.
+- The member-name sets and order are identical. The only differing file payload is `./include/generated/compile.h`: its UTS_VERSION embeds the build time, and LINUX_COMPILE_HOST embeds the ephemeral runner hostname/IP. The file is 395 bytes in #201 and 394 bytes in #202.
+- The stock config has `CONFIG_IKHEADERS=y`, and both build logs explicitly show `GEN kernel/kheaders_data.tar.xz`. The workflow previously did not set stable `KBUILD_BUILD_TIMESTAMP`, `KBUILD_BUILD_USER`, or `KBUILD_BUILD_HOST`.
+
+This identifies the embedded CONFIG_IKHEADERS archive and generated compile metadata as the source of the observed non-reproducibility. The +0x300 (.rodata) size delta is consistent with the changed compressed archive size plus section alignment. No evidence points to a changed kernel configuration, source archive, compiler, DTBO, or Module.symvers between #201 and #202.
+
+A reproducibility correction is now being tested in the workflow: derive a fixed build timestamp from the source commit, use fixed build user/host values, and normalize the generated kheaders tar member ordering, mtimes, ownership, and modes before it is embedded. The workflow also adds a post-build audit of the archive and compile.h metadata. Commits `dbed88ea784a1906104a4b0834451dbce761b103` and `d284994b51bfee2fb7b9b402037c648fddc06261` are under CI validation (runs #203 and #204); this correction is not yet considered verified until a successful build and repeat-build comparison confirm matching Image.gz hashes.
+
