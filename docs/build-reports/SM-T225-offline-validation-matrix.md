@@ -92,3 +92,35 @@ Without the exact stock firmware images, this project cannot compare boot-image 
 - Physical SM-T225 boot and peripheral testing: **not performed**.
 
 The overall status remains **compile-verified / partially static-preflighted / unverified on hardware**. No bootability or device-readiness claim is made.
+
+
+## Corrected DTBO audit and full CI result (run #201, 2026-12-01)
+
+Run #201 completed successfully on commit `5ec635313c5f40304375558f19ea179b32819c59`. The corrected audit decompiled the generated board blob and confirmed it is a Samsung DTBO overlay, not a standalone base DTB. It found **71 overlay fragments** and verified the Samsung board compatible, MT8768T compatible, `dtbo-hw_rev` metadata, `__fixups__`, and `__symbols__`.
+
+Run #200 failed only in the first version of this post-build audit: its fragment-count expression did not match the decompiler's tab-indented `fragment@N` lines. The kernel compile and evidence upload had completed. Run #201 corrected the expression and passed the full workflow; this is an audit-script correction, not a kernel-source regression.
+
+Run #201 also completed the compile-only image and module preflight. The generated `Image.gz` passed gzip integrity and ARM64 image-header checks, with release `4.19.191`, text offset `0x80000`, and decompressed size 32,649,232 bytes. All nine archived modules passed the existing AArch64/vermagic checks. This still does not demonstrate that modules load on the tablet.
+
+Run #201 output hashes:
+
+| Output | SHA-256 |
+|---|---|
+| `Image.gz` | `7ac90a695ba9fd6f2bf26796d8fb8294394cdf5c583e3d14f0e80bcbb64fa382` |
+| Board DTBO overlay | `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31` |
+| `Module.symvers` | `af527923668484f0ddb501d8fc8b733c8ab74ee9a7718f5f31c179ee47dc1a77` |
+
+The DTBO hash and `Module.symvers` hash match the previously inspected run #199 outputs; the kernel image hash differs. The run #201 manifest continues to identify this as **compile-only** and confirms that no device operation or flashable package was produced.
+
+The corrected DTBO check establishes overlay structure and target metadata only. It still cannot establish which base DTB or stock DTBO table the exact BEYE4 firmware pairs with this overlay. The exact stock AP images and physical tablet validation remain outstanding.
+
+## Updated status after run #201
+
+- Kernel compile and ARM64 image preflight: **passed**.
+- Nine module ELF/vermagic checks: **passed**.
+- KernelSU Next UAPI 5 compatibility checks: **passed**.
+- Samsung board DTBO overlay structure (71 fragments): **passed**.
+- Base DTB / DTBO table pairing and exact BEYE4 boot-image metadata: **not validated**.
+- Physical SM-T225 boot, peripheral operation, suspend/resume, thermal and stability testing: **not performed**.
+
+Overall status remains **compile-verified / static-preflighted / unverified on hardware**. No bootability or device-readiness claim is made.
