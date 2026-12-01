@@ -850,7 +850,7 @@ jobs:
           raw = gzip.decompress(image_path.read_bytes())
           if len(raw) < 64:
               raise SystemExit("FAIL: decompressed ARM64 Image is shorter than its header")
-          if raw[56:60] != b"ARM\\x64":
+          if raw[56:60] != b"ARM\x64":
               raise SystemExit("FAIL: ARM64 Image magic mismatch at offset 0x38")
           match = re.search(rb"Linux version ([^ ]+)", raw)
           if not match:
@@ -861,12 +861,12 @@ jobs:
           text_offset = struct.unpack_from("<Q", raw, 8)[0]
           image_size = struct.unpack_from("<Q", raw, 16)[0]
           pathlib.Path("evidence/image-header-audit.txt").write_text(
-              "PASS: Image.gz gzip integrity\\n"
-              "PASS: ARM64 Image magic at offset 0x38\\n"
-              f"PASS: image release matches kernel.release: {image_release}\\n"
-              f"Text offset: 0x{text_offset:x}\\n"
-              f"Image size field: 0x{image_size:x}\\n"
-              f"Decompressed bytes: {len(raw)}\\n"
+              "PASS: Image.gz gzip integrity\n"
+              "PASS: ARM64 Image magic at offset 0x38\n"
+              f"PASS: image release matches kernel.release: {image_release}\n"
+              f"Text offset: 0x{text_offset:x}\n"
+              f"Image size field: 0x{image_size:x}\n"
+              f"Decompressed bytes: {len(raw)}\n"
           )
           PY
 
