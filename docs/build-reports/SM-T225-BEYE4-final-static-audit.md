@@ -94,3 +94,15 @@ The vendor-source caveat above has now been resolved at source level. CI run [#7
 The exact source and its provenance are archived in [run-46710910687-duplicate-export-loader-audit.md](run-46710910687-duplicate-export-loader-audit.md).
 
 This confirms that Samsung's fork retains the duplicate-export rejection path, so the run #226 duplicate providers are a real module-load compatibility risk: if the MT6359 modules are requested while the matching built-in export providers are present, the module loader rejects them with `-ENOEXEC`. It still does not establish that Samsung's vendor image requests or attempts to load these modules. The stock vendor `modules.load`/module metadata remains unverified, so no PMIC config or driver selection was changed.
+
+
+## Stock firmware archive inventory — vendor partition unavailable
+
+The already-uploaded `Ap.7z` and `Download.7z` archives were re-materialized and inspected, including the nested TAR.MD5 member lists.
+
+- `Ap.7z` contains 11 AP images, including boot, DTBO, recovery, vbmeta and firmware blobs, but no `super.img`, `vendor.img`, `vendor_boot.img`, `system.img`, `product.img` or `odm.img`.
+- `Download.7z` contains BL, CP, CSC and HOME_CSC packages. Their nested contents contain bootloader/modem or CSC/cache/optics/OMR files, but no vendor or super partition.
+- No `modules.load`, `modules.dep` or `modules.alias` was found in the supplied archive inventories.
+- Archive SHA-256 values and the complete member lists are documented in [the stock-vendor archive inventory](run-46710910687-stock-vendor-archive-inventory.md).
+
+The missing evidence is specifically the stock BEYE4 `super.img.lz4` (or an extracted `vendor.img`) from the matching AP package. Until it is available, the stock module-load policy cannot be established. This does not prove the MT6359 modules are unused; it leaves the exact runtime relevance of the confirmed duplicate-export collision unresolved. No PMIC config or driver was changed.
