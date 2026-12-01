@@ -261,7 +261,7 @@ jobs:
           Path("evidence").mkdir(exist_ok=True)
           Path("evidence/himax-kconfig-repair.txt").write_text("\n".join(report) + "\n")
           print("\n".join(report))
-          PYY
+          PY
 
       - name: Integrate pinned KernelSU Next manual hooks
         shell: bash
