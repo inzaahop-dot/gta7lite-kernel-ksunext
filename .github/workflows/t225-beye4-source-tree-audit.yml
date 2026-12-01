@@ -190,6 +190,107 @@ jobs:
             echo 'No KernelSU changes, kernel build, package, signing, publishing, or device operation is performed by this audit.'
           } > evidence/manifest.txt
 
+      - name: Audit MediaTek clock table lifetime against exact Samsung 4.19 source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("source/drivers/clk/mediatek")
+          candidates = [
+              root / "clk-mtk.h",
+              root / "clk-mtk.c",
+              root / "clk-gate.c",
+              root / "clk-gate.h",
+          ]
+          candidates += sorted(root.glob("clk-mt6765-*.c"))
+          out = [
+              "Exact Samsung OSRC 13155 + T225 BEYE4 clock-table lifetime audit",
+              "Kernel release: 4.19.191",
+              "Question: does the registration path retain a pointer to each static mtk_gate table,",
+              "or copy its scalar fields into separately allocated gate state?",
+              "",
+          ]
+
+          def balanced_block(text, start):
+              opening = text.find("{", start)
+              if opening < 0:
+                  return None
+              depth = 0
+              for pos in range(opening, len(text)):
+                  if text[pos] == "{":
+                      depth += 1
+                  elif text[pos] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          return text[start:pos + 1]
+              return None
+
+          all_text = {}
+          for path in candidates:
+              if not path.is_file():
+                  continue
+              text = path.read_text(errors="replace")
+              all_text[path.name] = text
+              out.append(f"===== {path} =====")
+              for line_no, line in enumerate(text.splitlines(), 1):
+                  if re.search(r"struct\\s+mtk_clk_gate|mtk_clk_register_gate|mtk_clk_register_gates|"
+                               r"(scp_clks|audio_clks|img_clks|cam_clks|mipi0a_clks|mm_clks|venc_clks)",
+                               line):
+                      out.append(f"{line_no}: {line.rstrip()}")
+
+              # Preserve focused context around storage and registration implementation.
+              for name in ("mtk_clk_gate", "mtk_clk_register_gate", "mtk_clk_register_gates"):
+                  match = re.search(
+                      r"(?:struct\\s+)?"+re.escape(name)+r"\\s*(?:\\([^;]*?\\))?\\s*\\{",
+                      text, re.S
+                  )
+                  if match:
+                      block = balanced_block(text, match.start())
+                      if block:
+                          out.append(f"--- block {name} ---")
+                          out.extend(f"    {line}" for line in block.splitlines())
+
+          joined = "\\n".join(all_text.values())
+          struct_blocks = []
+          for text in all_text.values():
+              for match in re.finditer(r"struct\\s+mtk_clk_gate\\s*\\{", text):
+                  block = balanced_block(text, match.start())
+                  if block:
+                      struct_blocks.append(block)
+
+          struct_retains_table_pointer = any(
+              re.search(r"(?:const\\s+)?struct\\s+mtk_gate\\s*\\*\\s*\\w+", block)
+              for block in struct_blocks
+          )
+          assigned_table_pointer = bool(re.search(
+              r"\\b\\w+->\\w+\\s*=\\s*(?:&\\s*)?gate\\b|"
+              r"\\b\\w+->\\w+\\s*=\\s*(?:&\\s*)?gates\\s*\\[",
+              joined
+          ))
+          copies_scalar_fields = all(
+              token in joined for token in ("set_ofs", "clr_ofs", "sta_ofs", "bit")
+          )
+          out += [
+              "",
+              "===== Automated structural indicators =====",
+              f"mtk_clk_gate struct blocks found: {len(struct_blocks)}",
+              f"Struct contains mtk_gate pointer member: {struct_retains_table_pointer}",
+              f"Registration code assigns table pointer into allocated state: {assigned_table_pointer}",
+              f"Registration sources contain scalar gate fields: {copies_scalar_fields}",
+              "",
+              "Interpretation rule:",
+              "- A retained pointer means table storage must outlive registration.",
+              "- Scalar field copies into allocated clk state do not require the table itself to remain resident.",
+              "- These indicators are source-pattern checks; review the captured exact function bodies before changing annotations.",
+          ]
+          Path("evidence/clock-table-lifetime-audit.txt").write_text("\\n".join(out) + "\\n")
+          print("\\n".join(out))
+          PY
+          test -s evidence/clock-table-lifetime-audit.txt
+
       - name: Upload assembled source audit evidence
         uses: actions/upload-artifact@v4
         with:
