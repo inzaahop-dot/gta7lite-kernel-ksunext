@@ -288,6 +288,38 @@ jobs:
           kconfig_paths = all_kconfig_paths()
           if not kconfig_paths:
               raise SystemExit("No Kconfig files found in extracted Samsung source tree")
+          # Samsung's touchscreen parent sourced the complete MediaTek Kconfig
+          # tree twice: once before INPUT_TOUCHSCREEN and again inside it. Keep
+          # the guarded inclusion only, avoiding duplicate choice parsing.
+          touchscreen_parent = source / "drivers/input/touchscreen/Kconfig"
+          parent_lines = touchscreen_parent.read_text(encoding="utf-8").splitlines(keepends=True)
+          mediatek_source = 'source "drivers/input/touchscreen/mediatek/Kconfig"'
+          source_indices = [
+              index for index, line in enumerate(parent_lines)
+              if line.strip() == mediatek_source
+          ]
+          input_if_indices = [
+              index for index, line in enumerate(parent_lines)
+              if line.strip() == "if INPUT_TOUCHSCREEN"
+          ]
+          if len(source_indices) != 2 or len(input_if_indices) != 1:
+              raise SystemExit(
+                  f"Expected two MediaTek Kconfig includes and one INPUT_TOUCHSCREEN guard; "
+                  f"found includes={source_indices}, guards={input_if_indices}"
+              )
+          if not source_indices[0] < input_if_indices[0] < source_indices[1]:
+              raise SystemExit(
+                  f"Unexpected MediaTek Kconfig include order: {source_indices}, guard={input_if_indices}"
+              )
+          removed_parent_include = parent_lines.pop(source_indices[0])
+          touchscreen_parent.write_text("".join(parent_lines), encoding="utf-8", newline="")
+          Path("evidence/touchscreen-kconfig-include-repair.txt").write_text(
+              "PASS: removed duplicate unguarded MediaTek Kconfig include before INPUT_TOUCHSCREEN.\n"
+              "PASS: retained the single include inside if INPUT_TOUCHSCREEN.\n"
+              "This prevents duplicate choice parsing for OT8 Himax and O22 OmniVision.\n"
+              "Removed line: " + removed_parent_include
+          )
+          print(Path("evidence/touchscreen-kconfig-include-repair.txt").read_text())
 
           def remove_config_block(path, symbol):
               text = path.read_text(encoding="utf-8")
