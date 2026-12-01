@@ -40,7 +40,7 @@ jobs:
           fi
           for script in "${scripts[@]}"; do
             bash -n "$script"
-            printf 'PASS: bash syntax %s\\n' "$script"
+            printf 'PASS: bash syntax %s\n' "$script"
           done
 
       - name: Prepare workflow cache directories
@@ -1080,8 +1080,8 @@ jobs:
               raise SystemExit("FAIL: stock config or generated build config is empty")
           if stock_conflicts or build_conflicts:
               raise SystemExit(
-                  "FAIL: conflicting duplicate config entries found:\\n"
-                  + "\\n".join(stock_conflicts + build_conflicts)
+                  "FAIL: conflicting duplicate config entries found:\n"
+                  + "\n".join(stock_conflicts + build_conflicts)
               )
 
           diffs = [
@@ -1141,8 +1141,8 @@ jobs:
               report.append(f"SHA256 {name}: {hashlib.sha256(path.read_bytes()).hexdigest()}")
 
           output = Path("evidence/stock-vs-build-config-diff.txt")
-          output.write_text("\\n".join(report) + "\\n")
-          print("\\n".join(report[:100]))
+          output.write_text("\n".join(report) + "\n")
+          print("\n".join(report[:100]))
           print(f"Full report written; lines={len(report)}")
           PY
           test -s evidence/stock-vs-build-config-diff.txt
