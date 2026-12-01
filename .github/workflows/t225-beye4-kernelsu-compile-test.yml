@@ -885,16 +885,16 @@ jobs:
               "overlay symbols": "__symbols__",
           }
           missing = [label for label, token in required.items() if token not in text]
-          fragments = len(re.findall(r"^\\s*fragment@", text, re.MULTILINE))
+          fragments = len(re.findall(r"^\s*fragment@", text, re.MULTILINE))
           if missing:
               raise SystemExit("FAIL: DTBO audit missing " + ", ".join(missing))
           if fragments < 1:
               raise SystemExit("FAIL: no fragment@ nodes found; expected an overlay")
           Path("evidence/dtbo-overlay-audit.txt").write_text(
-              "PASS: compiled device-tree blob decompiles with dtc\\n"
-              "PASS: identified as Samsung DTBO overlay, not a standalone base DTB\\n"
-              f"PASS: {fragments} overlay fragments found\\n"
-              + "".join(f"PASS: {label}\\n" for label in required)
+              "PASS: compiled device-tree blob decompiles with dtc\n"
+              "PASS: identified as Samsung DTBO overlay, not a standalone base DTB\n"
+              f"PASS: {fragments} overlay fragments found\n"
+              + "".join(f"PASS: {label}\n" for label in required)
           )
           PY
 
