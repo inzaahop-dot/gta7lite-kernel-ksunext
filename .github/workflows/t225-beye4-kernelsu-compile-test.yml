@@ -870,14 +870,33 @@ jobs:
           )
           PY
 
-          dtc -I dtb -O dts -o evidence/target-dtb.dts "$dtb"
-          grep -q 'Samsung,Tab-A7-Lite' evidence/target-dtb.dts
-          grep -qi 'MT8768T' evidence/target-dtb.dts
-          {
-            echo "PASS: DTB decompiles with dtc"
-            grep -im1 'compatible =' evidence/target-dtb.dts
-            grep -im1 'MT8768T' evidence/target-dtb.dts
-          } > evidence/dtb-header-audit.txt
+          # This Samsung board-specific .dtb is a DTBO overlay, not a standalone base DTB.
+          dtc -I dtb -O dts -o evidence/target-dtbo.dts "$dtb"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          text = Path("evidence/target-dtbo.dts").read_text()
+          required = {
+              "Samsung board compatible": "Samsung,Tab-A7-Lite",
+              "MT8768T compatible": "MT8768T",
+              "DTBO hardware revision metadata": "dtbo-hw_rev",
+              "overlay fixups": "__fixups__",
+              "overlay symbols": "__symbols__",
+          }
+          missing = [label for label, token in required.items() if token not in text]
+          fragments = len(re.findall(r"^\\s*fragment@", text, re.MULTILINE))
+          if missing:
+              raise SystemExit("FAIL: DTBO audit missing " + ", ".join(missing))
+          if fragments < 1:
+              raise SystemExit("FAIL: no fragment@ nodes found; expected an overlay")
+          Path("evidence/dtbo-overlay-audit.txt").write_text(
+              "PASS: compiled device-tree blob decompiles with dtc\\n"
+              "PASS: identified as Samsung DTBO overlay, not a standalone base DTB\\n"
+              f"PASS: {fragments} overlay fragments found\\n"
+              + "".join(f"PASS: {label}\\n" for label in required)
+          )
+          PY
 
           find source/out -type f -name '*.ko' -print | sort > evidence/modules-list.txt
           test -s evidence/modules-list.txt
