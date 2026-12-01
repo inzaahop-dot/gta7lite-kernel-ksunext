@@ -1,0 +1,1143 @@
+make: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'
+make[1]: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-stock'
+  UPD     include/config/kernel.release
+  GEN     ./Makefile
+  WRAP    arch/arm64/include/generated/uapi/asm/errno.h
+  WRAP    arch/arm64/include/generated/uapi/asm/ioctl.h
+  WRAP    arch/arm64/include/generated/uapi/asm/ioctls.h
+  WRAP    arch/arm64/include/generated/uapi/asm/ipcbuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/kvm_para.h
+  WRAP    arch/arm64/include/generated/uapi/asm/mman.h
+  WRAP    arch/arm64/include/generated/uapi/asm/msgbuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/poll.h
+  WRAP    arch/arm64/include/generated/uapi/asm/resource.h
+  WRAP    arch/arm64/include/generated/uapi/asm/sembuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/shmbuf.h
+  WRAP    arch/arm64/include/generated/uapi/asm/socket.h
+  WRAP    arch/arm64/include/generated/uapi/asm/sockios.h
+  UPD     include/generated/uapi/linux/version.h
+  WRAP    arch/arm64/include/generated/uapi/asm/swab.h
+  WRAP    arch/arm64/include/generated/uapi/asm/termbits.h
+  WRAP    arch/arm64/include/generated/uapi/asm/termios.h
+  WRAP    arch/arm64/include/generated/uapi/asm/types.h
+  UPD     include/generated/utsrelease.h
+../security/samsung/defex_lsm/Makefile:29: [DEFEX] INTEGRITY_ENABLE
+../security/samsung/defex_lsm/Makefile:155: [DEFEX] DEBUG_ENABLE
+$GED: CONFIG_MTK_PLATFORM is ["mt6765"]
+[GPU_DEBUG] MTK_GPU_VERSION 2 = doma
+[GPU_DEBUG] MTK_PLATFORM = mt6765
+../sound/soc/mediatek/Makefile:69: "Warning Just for Test CONFIG_HQ_PROJECT_OT8 is y"
+../sound/soc/mediatek/Makefile:70: "Warning Just for Test MTK_TARGET_PROJECT is "
+../sound/soc/mediatek/Makefile:73: "Warning Just for Test CONFIG_HQ_PROJECT_OT8 is y"
+../sound/soc/mediatek/Makefile:74: "Warning Just for Test MTK_TARGET_PROJECT is "
+../drivers/misc/mediatek/base/power/qos/Makefile:45: extraneous text after 'else' directive
+..
+FDVT: Drv use 4.0 folder
+..
+  Using .. as source for kernel
+../drivers/misc/mediatek/ccu/src/Makefile:33: CCU_MAKE_FILE_CALLED
+../drivers/misc/mediatek/ccu/src/1.2/Makefile:28: CCU_INC=../drivers/misc/mediatek/ccu/src/mt6765/ccu_ext_interface
+  WRAP    arch/arm64/include/generated/asm/bugs.h
+  WRAP    arch/arm64/include/generated/asm/delay.h
+  WRAP    arch/arm64/include/generated/asm/div64.h
+  WRAP    arch/arm64/include/generated/asm/dma.h
+  WRAP    arch/arm64/include/generated/asm/dma-contiguous.h
+  WRAP    arch/arm64/include/generated/asm/early_ioremap.h
+  WRAP    arch/arm64/include/generated/asm/emergency-restart.h
+  WRAP    arch/arm64/include/generated/asm/hw_irq.h
+  WRAP    arch/arm64/include/generated/asm/irq_regs.h
+  WRAP    arch/arm64/include/generated/asm/kdebug.h
+  WRAP    arch/arm64/include/generated/asm/kmap_types.h
+  WRAP    arch/arm64/include/generated/asm/local.h
+  WRAP    arch/arm64/include/generated/asm/local64.h
+  WRAP    arch/arm64/include/generated/asm/mcs_spinlock.h
+  WRAP    arch/arm64/include/generated/asm/mm-arch-hooks.h
+  WRAP    arch/arm64/include/generated/asm/msi.h
+  WRAP    arch/arm64/include/generated/asm/preempt.h
+  WRAP    arch/arm64/include/generated/asm/qrwlock.h
+  WRAP    arch/arm64/include/generated/asm/qspinlock.h
+  WRAP    arch/arm64/include/generated/asm/rwsem.h
+  WRAP    arch/arm64/include/generated/asm/segment.h
+  WRAP    arch/arm64/include/generated/asm/serial.h
+  WRAP    arch/arm64/include/generated/asm/set_memory.h
+  WRAP    arch/arm64/include/generated/asm/sizes.h
+  WRAP    arch/arm64/include/generated/asm/switch_to.h
+  WRAP    arch/arm64/include/generated/asm/trace_clock.h
+  WRAP    arch/arm64/include/generated/asm/unaligned.h
+  WRAP    arch/arm64/include/generated/asm/user.h
+  WRAP    arch/arm64/include/generated/asm/vga.h
+  WRAP    arch/arm64/include/generated/asm/xor.h
+  HOSTCC  scripts/dtc/dtc.o
+CONFIG_MTK_PLATFORM_CCCI := mt6765
+CONFIG_MTK_PLATFORM_CCCI := "mt6765"
+MTK_PLATFORM_CCCI := mt6765
+  HOSTCC  scripts/dtc/flattree.o
+************  drivers/trusty/mtee-kree mk ************
+imgsensor drv by common ../common/v1/hi846_sjc_mipi_raw/ ../common/v1/gc8054_hlt_mipi_raw/ ../common/v1/hi846_txd_mipi_raw/ ../common/v1/gc8054_cxt_mipi_raw/ ../common/v1/sc800cs_ly_mipi_raw/ ../common/v1/s5k4h7_hlt_mipi_raw/ ../common/v1/gc02m1_sjc_mipi_raw/ ../common/v1/gc02m1sub_cxt_mipi_raw/ ../common/v1/ov02b10_jk_mipi_raw/
+  HOSTCC  scripts/dtc/fstree.o
+  HOSTCC  scripts/dtc/data.o
+  HOSTCC  scripts/dtc/livetree.o
+M4U platform folder:"mt6765"
+M4U version:2.0
+  HOSTCC  scripts/dtc/treesource.o
+  HOSTCC  scripts/dtc/srcpos.o
+TCORE_UT_TESTS_SUPPORT = n
+TCORE_PROFILING_SUPPORT = n
+TCORE_PROFILING_AUTO_DUMP = n
+TCORE_MEMORY_LEAK_DETECTION_SUPPORT = n
+  HOSTCC  scripts/dtc/checks.o
+shaohua
+
+y
+  HOSTCC  scripts/dtc/util.o
+  LEX     scripts/dtc/dtc-lexer.lex.c
+  YACC    scripts/dtc/dtc-parser.tab.h
+  YACC    scripts/dtc/dtc-parser.tab.c
+ION:enable mtk ion
+  HOSTCC  scripts/dtc/yamltree.o
+  HOSTCC  scripts/dtc/dtc-lexer.lex.o
+  HOSTCC  scripts/dtc/dtc-parser.tab.o
+  HOSTCC  scripts/genksyms/genksyms.o
+  HOSTLD  scripts/dtc/dtc
+  CC      scripts/mod/empty.o
+  HOSTCC  scripts/mod/mk_elfconfig
+  YACC    scripts/genksyms/parse.tab.c
+  CC      scripts/mod/devicetable-offsets.s
+  MKELF   scripts/mod/elfconfig.h
+  HOSTCC  scripts/mod/modpost.o
+  LEX     scripts/genksyms/lex.lex.c
+  YACC    scripts/genksyms/parse.tab.h
+  HOSTCC  scripts/genksyms/parse.tab.o
+  HOSTCC  scripts/genksyms/lex.lex.o
+  UPD     scripts/mod/devicetable-offsets.h
+  HOSTCC  scripts/mod/sumversion.o
+  HOSTLD  scripts/genksyms/genksyms
+  HOSTCC  scripts/selinux/genheaders/genheaders
+  HOSTCC  scripts/mod/file2alias.o
+  HOSTCC  scripts/selinux/mdp/mdp
+  HOSTCC  scripts/bin2c
+  HOSTCC  scripts/kallsyms
+  HOSTLD  scripts/mod/modpost
+  HOSTCC  scripts/recordmcount
+  HOSTCC  scripts/sortextable
+  HOSTCC  scripts/asn1_compiler
+  CC      kernel/bounds.s
+  UPD     include/generated/timeconst.h
+  UPD     include/generated/bounds.h
+  CC      arch/arm64/kernel/asm-offsets.s
+  HOSTCC  scripts/extract-cert
+../scripts/extract-cert.c:46:14: warning: 'ERR_get_error_line' is deprecated [-Wdeprecated-declarations]
+        while ((e = ERR_get_error_line(&file, &line))) {
+                    ^
+/usr/include/openssl/err.h:422:1: note: 'ERR_get_error_line' has been explicitly marked deprecated here
+OSSL_DEPRECATEDIN_3_0
+^
+/usr/include/openssl/macros.h:182:49: note: expanded from macro 'OSSL_DEPRECATEDIN_3_0'
+#   define OSSL_DEPRECATEDIN_3_0                OSSL_DEPRECATED(3.0)
+                                                ^
+/usr/include/openssl/macros.h:62:52: note: expanded from macro 'OSSL_DEPRECATED'
+#     define OSSL_DEPRECATED(since) __attribute__((deprecated))
+                                                   ^
+../scripts/extract-cert.c:59:9: warning: 'ERR_get_error_line' is deprecated [-Wdeprecated-declarations]
+        while (ERR_get_error_line(&file, &line)) {}
+               ^
+/usr/include/openssl/err.h:422:1: note: 'ERR_get_error_line' has been explicitly marked deprecated here
+OSSL_DEPRECATEDIN_3_0
+^
+/usr/include/openssl/macros.h:182:49: note: expanded from macro 'OSSL_DEPRECATEDIN_3_0'
+#   define OSSL_DEPRECATEDIN_3_0                OSSL_DEPRECATED(3.0)
+                                                ^
+/usr/include/openssl/macros.h:62:52: note: expanded from macro 'OSSL_DEPRECATED'
+#     define OSSL_DEPRECATED(since) __attribute__((deprecated))
+                                                   ^
+../scripts/extract-cert.c:124:3: warning: 'ENGINE_load_builtin_engines' is deprecated [-Wdeprecated-declarations]
+                ENGINE_load_builtin_engines();
+                ^
+/usr/include/openssl/engine.h:358:1: note: 'ENGINE_load_builtin_engines' has been explicitly marked deprecated here
+OSSL_DEPRECATEDIN_3_0 void ENGINE_load_builtin_engines(void);
+^
+/usr/include/openssl/macros.h:182:49: note: expanded from macro 'OSSL_DEPRECATEDIN_3_0'
+#   define OSSL_DEPRECATEDIN_3_0                OSSL_DEPRECATED(3.0)
+                                                ^
+/usr/include/openssl/macros.h:62:52: note: expanded from macro 'OSSL_DEPRECATED'
+#     define OSSL_DEPRECATED(since) __attribute__((deprecated))
+                                                   ^
+../scripts/extract-cert.c:126:7: warning: 'ENGINE_by_id' is deprecated [-Wdeprecated-declarations]
+                e = ENGINE_by_id("pkcs11");
+                    ^
+/usr/include/openssl/engine.h:336:1: note: 'ENGINE_by_id' has been explicitly marked deprecated here
+OSSL_DEPRECATEDIN_3_0 ENGINE *ENGINE_by_id(const char *id);
+^
+/usr/include/openssl/macros.h:182:49: note: expanded from macro 'OSSL_DEPRECATEDIN_3_0'
+#   define OSSL_DEPRECATEDIN_3_0                OSSL_DEPRECATED(3.0)
+                                                ^
+/usr/include/openssl/macros.h:62:52: note: expanded from macro 'OSSL_DEPRECATED'
+#     define OSSL_DEPRECATED(since) __attribute__((deprecated))
+                                                   ^
+../scripts/extract-cert.c:128:7: warning: 'ENGINE_init' is deprecated [-Wdeprecated-declarations]
+                if (ENGINE_init(e))
+                    ^
+/usr/include/openssl/engine.h:620:1: note: 'ENGINE_init' has been explicitly marked deprecated here
+OSSL_DEPRECATEDIN_3_0 int ENGINE_init(ENGINE *e);
+^
+/usr/include/openssl/macros.h:182:49: note: expanded from macro 'OSSL_DEPRECATEDIN_3_0'
+#   define OSSL_DEPRECATEDIN_3_0                OSSL_DEPRECATED(3.0)
+                                                ^
+/usr/include/openssl/macros.h:62:52: note: expanded from macro 'OSSL_DEPRECATED'
+#     define OSSL_DEPRECATED(since) __attribute__((deprecated))
+                                                   ^
+../scripts/extract-cert.c:133:9: warning: 'ENGINE_ctrl_cmd_string' is deprecated [-Wdeprecated-declarations]
+                        ERR(!ENGINE_ctrl_cmd_string(e, "PIN", key_pass, 0), "Set PKCS#11 PIN");
+                             ^
+/usr/include/openssl/engine.h:478:1: note: 'ENGINE_ctrl_cmd_string' has been explicitly marked deprecated here
+OSSL_DEPRECATEDIN_3_0
+^
+/usr/include/openssl/macros.h:182:49: note: expanded from macro 'OSSL_DEPRECATEDIN_3_0'
+#   define OSSL_DEPRECATEDIN_3_0                OSSL_DEPRECATED(3.0)
+                                                ^
+/usr/include/openssl/macros.h:62:52: note: expanded from macro 'OSSL_DEPRECATED'
+#     define OSSL_DEPRECATED(since) __attribute__((deprecated))
+                                                   ^
+../scripts/extract-cert.c:134:3: warning: 'ENGINE_ctrl_cmd' is deprecated [-Wdeprecated-declarations]
+                ENGINE_ctrl_cmd(e, "LOAD_CERT_CTRL", 0, &parms, NULL, 1);
+                ^
+/usr/include/openssl/engine.h:450:1: note: 'ENGINE_ctrl_cmd' has been explicitly marked deprecated here
+OSSL_DEPRECATEDIN_3_0 int ENGINE_ctrl_cmd(ENGINE *e, const char *cmd_name,
+^
+/usr/include/openssl/macros.h:182:49: note: expanded from macro 'OSSL_DEPRECATEDIN_3_0'
+#   define OSSL_DEPRECATEDIN_3_0                OSSL_DEPRECATED(3.0)
+                                                ^
+/usr/include/openssl/macros.h:62:52: note: expanded from macro 'OSSL_DEPRECATED'
+#     define OSSL_DEPRECATED(since) __attribute__((deprecated))
+                                                   ^
+7 warnings generated.
+  UPD     include/generated/asm-offsets.h
+  CALL    ../scripts/checksyscalls.sh
+  LDS     arch/arm64/kernel/vdso/vdso.lds
+  CC      arch/arm64/kernel/vdso/vgettimeofday.o
+  AS      arch/arm64/kernel/vdso/note.o
+  AS      arch/arm64/kernel/vdso/sigreturn.o
+  LD      arch/arm64/kernel/vdso/vdso.so.dbg
+  VDSOSYM include/generated/vdso-offsets.h
+  CHK     include/generated/compile.h
+  HOSTCC  usr/gen_init_cpio
+  UPD     include/generated/compile.h
+  CC      init/main.o
+  GEN     usr/initramfs_data.cpio
+  AS      usr/initramfs_data.o
+  AR      usr/built-in.a
+  CC      init/version.o
+  CC      init/do_mounts.o
+  CC      arch/arm64/kernel/probes/kprobes.o
+  CC      arch/arm64/kernel/probes/decode-insn.o
+  CC      init/do_mounts_rd.o
+  AS      arch/arm64/kernel/probes/kprobes_trampoline.o
+  CC      arch/arm64/kernel/probes/simulate-insn.o
+  CC      init/do_mounts_initrd.o
+  CC      arch/arm64/kernel/probes/uprobes.o
+  AR      arch/arm64/kernel/probes/built-in.a
+  OBJCOPY arch/arm64/kernel/vdso/vdso.so
+  AS      arch/arm64/kernel/vdso/vdso.o
+  AR      arch/arm64/kernel/vdso/built-in.a
+  CC      arch/arm64/kernel/debug-monitors.o
+  CC      init/initramfs.o
+  AS      arch/arm64/kernel/entry.o
+  CC      arch/arm64/kernel/irq.o
+  CC      init/calibrate.o
+  CC      init/init_task.o
+  CC      arch/arm64/kernel/fpsimd.o
+  AR      init/built-in.a
+  CC      arch/arm64/mm/dma-mapping.o
+  AS      arch/arm64/kernel/entry-fpsimd.o
+  CC      arch/arm64/mm/extable.o
+  CC      arch/arm64/kernel/process.o
+  CC      arch/arm64/mm/fault.o
+  CC      arch/arm64/kernel/ptrace.o
+  CC      arch/arm64/mm/init.o
+  CC      arch/arm64/kernel/setup.o
+  AS      arch/arm64/mm/cache.o
+  CC      arch/arm64/mm/copypage.o
+  CC      arch/arm64/mm/flush.o
+  CC      arch/arm64/kernel/signal.o
+  CC      arch/arm64/mm/ioremap.o
+  CC      arch/arm64/mm/mmap.o
+  CC      arch/arm64/mm/pgd.o
+  CC      arch/arm64/kernel/sys.o
+  CC      arch/arm64/mm/mmu.o
+  CC      arch/arm64/kernel/stacktrace.o
+  CC      arch/arm64/kernel/time.o
+  CC      arch/arm64/mm/context.o
+  CC      arch/arm64/kernel/traps.o
+  AS      arch/arm64/mm/proc.o
+  CC      arch/arm64/mm/pageattr.o
+  AR      arch/arm64/mm/built-in.a
+  CC      arch/arm64/net/bpf_jit_comp.o
+  CC      arch/arm64/kernel/io.o
+  CC      arch/arm64/kernel/vdso.o
+  AS      arch/arm64/kernel/hyp-stub.o
+  CC      arch/arm64/kernel/psci.o
+  AR      arch/arm64/net/built-in.a
+  CC      arch/arm64/crypto/sha2-ce-glue.o
+  CC      arch/arm64/kernel/cpu_ops.o
+  AS      arch/arm64/crypto/sha2-ce-core.o
+  AS      arch/arm64/crypto/aes-ce-core.o
+  CC      arch/arm64/crypto/aes-ce-glue.o
+  CC      arch/arm64/kernel/insn.o
+  CC      arch/arm64/crypto/aes-glue-ce.o
+  CC      arch/arm64/kernel/return_address.o
+  AS      arch/arm64/crypto/aes-ce.o
+  CC      arch/arm64/crypto/sha256-glue.o
+  CC      arch/arm64/kernel/cpuinfo.o
+  CC      arch/arm64/kernel/cpu_errata.o
+  SHIPPED arch/arm64/crypto/sha256-core.S
+  AS      arch/arm64/crypto/aes-cipher-core.o
+  CC      arch/arm64/crypto/aes-cipher-glue.o
+  AS      arch/arm64/crypto/sha256-core.o
+  AR      arch/arm64/crypto/built-in.a
+  CC      arch/arm64/kernel/cpufeature.o
+  CC      arch/arm64/kernel/alternative.o
+  CC      arch/arm64/kernel/cacheinfo.o
+  CC      kernel/bpf/core.o
+  CC      arch/arm64/kernel/smp.o
+  CC      arch/arm64/kernel/smp_spin_table.o
+  CC      kernel/bpf/syscall.o
+  CC      arch/arm64/kernel/topology.o
+  AS      arch/arm64/kernel/smccc-call.o
+  CC      arch/arm64/kernel/syscall.o
+  CC      arch/arm64/kernel/sys32.o
+  CC      arch/arm64/kernel/signal32.o
+  CC      kernel/bpf/verifier.o
+  CC      arch/arm64/kernel/sys_compat.o
+  AS      arch/arm64/kernel/sigreturn32.o
+  AS      arch/arm64/kernel/kuser32.o
+  CC      arch/arm64/kernel/ftrace.o
+  AS      arch/arm64/kernel/entry-ftrace.o
+  CC      arch/arm64/kernel/arm64ksyms.o
+  CC      arch/arm64/kernel/module.o
+  CC      kernel/bpf/inode.o
+  CC      arch/arm64/kernel/module-plts.o
+  CC      arch/arm64/kernel/perf_regs.o
+  CC      arch/arm64/kernel/perf_callchain.o
+  CC      kernel/bpf/helpers.o
+  CC      arch/arm64/kernel/perf_event.o
+  CC      kernel/bpf/tnum.o
+  CC      kernel/bpf/hashtab.o
+  CC      arch/arm64/kernel/hw_breakpoint.o
+  AS      arch/arm64/kernel/sleep.o
+  CC      arch/arm64/kernel/suspend.o
+  CC      kernel/bpf/arraymap.o
+  CC      arch/arm64/kernel/cpuidle.o
+  CC      arch/arm64/kernel/armv8_deprecated.o
+  CC      kernel/bpf/percpu_freelist.o
+  CC      kernel/bpf/bpf_lru_list.o
+  CC      arch/arm64/kernel/paravirt.o
+  CC      kernel/bpf/lpm_trie.o
+  CC      arch/arm64/kernel/ssbd.o
+  AS      arch/arm64/kernel/head.o
+  LDS     arch/arm64/kernel/vmlinux.lds
+  AR      arch/arm64/kernel/built-in.a
+  CC      kernel/bpf/map_in_map.o
+  CC      certs/system_keyring.o
+  CC      kernel/bpf/local_storage.o
+  EXTRACT_CERTS   
+  AS      certs/system_certificates.o
+  AR      certs/built-in.a
+  CC      mm/filemap.o
+  CC      kernel/bpf/disasm.o
+  CC      kernel/bpf/btf.o
+  CC      kernel/bpf/devmap.o
+  CC      mm/mempool.o
+  CC      kernel/bpf/cpumap.o
+  CC      mm/oom_kill.o
+  CC      kernel/bpf/offload.o
+  CC      mm/fadvise.o
+  CC      kernel/bpf/stackmap.o
+  CC      mm/maccess.o
+  CC      mm/page_alloc.o
+  CC      kernel/bpf/cgroup.o
+  CC      kernel/bpf/reuseport_array.o
+  AR      kernel/bpf/built-in.a
+  CC      kernel/cgroup/cgroup.o
+  CC      mm/page-writeback.o
+  CC      mm/readahead.o
+  CC      kernel/cgroup/rstat.o
+  CC      mm/swap.o
+  CC      kernel/cgroup/namespace.o
+  CC      kernel/cgroup/cgroup-v1.o
+  CC      mm/truncate.o
+  CC      kernel/cgroup/freezer.o
+  CC      kernel/cgroup/legacy_freezer.o
+  CC      mm/vmscan.o
+  CC      kernel/cgroup/cpuset.o
+  AR      kernel/cgroup/built-in.a
+  CC      kernel/dma/mapping.o
+  CC      kernel/dma/contiguous.o
+  CC      mm/shmem.o
+  CC      kernel/dma/coherent.o
+  CC      kernel/dma/removed.o
+  CC      mm/util.o
+  CC      kernel/dma/direct.o
+  CC      kernel/dma/swiotlb.o
+  CC      mm/mmzone.o
+  CC      mm/vmstat.o
+  AR      kernel/dma/built-in.a
+  CC      kernel/events/core.o
+  CC      mm/backing-dev.o
+  CC      mm/mm_init.o
+  CC      mm/mmu_context.o
+  CC      mm/percpu.o
+  CC      kernel/events/ring_buffer.o
+  CC      kernel/events/callchain.o
+  CC      mm/slab_common.o
+  CC      kernel/events/hw_breakpoint.o
+  CC      kernel/events/uprobes.o
+  CC      mm/compaction.o
+  AR      kernel/events/built-in.a
+  CC      kernel/irq/irqdesc.o
+  CC      mm/vmacache.o
+  CC      kernel/irq/handle.o
+  CC      mm/interval_tree.o
+  CC      kernel/irq/manage.o
+  CC      mm/list_lru.o
+  CC      kernel/irq/spurious.o
+  CC      mm/workingset.o
+  CC      kernel/irq/resend.o
+  CC      kernel/irq/chip.o
+  CC      mm/debug.o
+  CC      kernel/irq/dummychip.o
+  CC      mm/gup.o
+  CC      kernel/irq/devres.o
+  CC      kernel/irq/generic-chip.o
+  CC      mm/highmem.o
+  CC      mm/memory.o
+  CC      kernel/irq/autoprobe.o
+  CC      kernel/irq/irqdomain.o
+  CC      kernel/irq/proc.o
+  CC      kernel/irq/cpuhotplug.o
+  CC      mm/mincore.o
+  CC      kernel/irq/pm.o
+  CC      mm/mlock.o
+  CC      kernel/irq/msi.o
+  CC      kernel/irq/affinity.o
+  CC      mm/mmap.o
+  AR      kernel/irq/built-in.a
+  AR      kernel/livepatch/built-in.a
+  CC      kernel/locking/mutex.o
+  CC      kernel/locking/semaphore.o
+  CC      kernel/locking/rwsem.o
+  CC      mm/mprotect.o
+  CC      kernel/locking/percpu-rwsem.o
+  CC      mm/mremap.o
+  CC      kernel/locking/spinlock.o
+  CC      kernel/locking/osq_lock.o
+  CC      mm/msync.o
+  CC      kernel/locking/qspinlock.o
+  CC      kernel/locking/rtmutex.o
+  CC      mm/page_vma_mapped.o
+  CC      mm/pagewalk.o
+  CC      kernel/locking/rwsem-xadd.o
+  CC      mm/pgtable-generic.o
+  CC      kernel/locking/qrwlock.o
+  CC      mm/rmap.o
+  AR      kernel/locking/built-in.a
+  CC      kernel/power/qos.o
+../kernel/power/qos.c:477:13: warning: unused function 'pm_qos_irq_release' [-Wunused-function]
+static void pm_qos_irq_release(struct kref *ref)
+            ^
+../kernel/power/qos.c:495:13: warning: unused function 'pm_qos_irq_notify' [-Wunused-function]
+static void pm_qos_irq_notify(struct irq_affinity_notify *notify,
+            ^
+2 warnings generated.
+  CC      kernel/power/main.o
+  CC      mm/vmalloc.o
+  CC      kernel/power/process.o
+  CC      kernel/power/suspend.o
+  CC      mm/process_vm_access.o
+  CC      mm/showmem_extra.o
+  CC      kernel/power/wakelock.o
+  CC      mm/init-mm.o
+  CC      mm/nobootmem.o
+  CC      kernel/power/poweroff.o
+  CC      kernel/power/energy_model.o
+  CC      mm/madvise.o
+  CC      kernel/power/wakeup_reason.o
+  CC      mm/memblock.o
+  AR      kernel/power/built-in.a
+  CC      kernel/printk/printk.o
+  CC      mm/page_io.o
+  CC      mm/swap_state.o
+  CC      kernel/printk/printk_safe.o
+  AR      kernel/printk/built-in.a
+  CC      kernel/rcu/update.o
+  CC      mm/swapfile.o
+  CC      kernel/rcu/sync.o
+  CC      kernel/rcu/srcutree.o
+  CC      kernel/rcu/tree.o
+  CC      mm/swap_slots.o
+  CC      mm/dmapool.o
+  CC      mm/sparse.o
+  CC      mm/sparse-vmemmap.o
+  CC      kernel/rcu/rcu_segcblist.o
+  AR      kernel/rcu/built-in.a
+  CC      kernel/sched/extension/eas_plus.o
+  CC      mm/slub.o
+  CC      kernel/sched/extension/debug.o
+  CC      kernel/sched/extension/tuning.o
+  CC      mm/migrate.o
+  CC      kernel/sched/extension/debug_aee.o
+  CC      mm/page_counter.o
+  AR      kernel/sched/extension/built-in.a
+  CC      kernel/sched/core.o
+  CC      mm/memcontrol.o
+  CC      mm/vmpressure.o
+  CC      mm/swap_cgroup.o
+  CC      mm/page_isolation.o
+  CC      kernel/sched/loadavg.o
+  CC      mm/zsmalloc.o
+  CC      kernel/sched/clock.o
+  CC      mm/early_ioremap.o
+  CC      mm/cma.o
+  CC      kernel/sched/cputime.o
+  CC      mm/frame_vector.o
+  CC      kernel/sched/idle.o
+  CC      mm/usercopy.o
+  CC      mm/memfd.o
+  CC      kernel/sched/fair.o
+  CC      mm/io_record.o
+../kernel/sched/fair.c:7716:22: warning: unused variable 'rd' [-Wunused-variable]
+        struct root_domain *rd = cpu_rq(smp_processor_id())->rd;
+                            ^
+  AR      mm/built-in.a
+  CC      kernel/sched/rt.o
+  CC      fs/configfs/inode.o
+  CC      fs/configfs/file.o
+  CC      fs/configfs/dir.o
+  CC      fs/configfs/symlink.o
+1 warning generated.
+  CC      kernel/sched/deadline.o
+  CC      fs/configfs/mount.o
+  CC      fs/configfs/item.o
+  AR      fs/configfs/built-in.a
+  CC      fs/crypto/crypto.o
+  CC      kernel/sched/wait.o
+  CC      fs/crypto/fname.o
+  CC      fs/crypto/hkdf.o
+  CC      kernel/sched/wait_bit.o
+  CC      fs/crypto/hooks.o
+  CC      fs/crypto/keyring.o
+  CC      kernel/sched/swait.o
+  CC      fs/crypto/keysetup.o
+  CC      kernel/sched/completion.o
+  CC      fs/crypto/keysetup_v1.o
+  CC      fs/crypto/policy.o
+  CC      kernel/sched/stubs.o
+  CC      fs/crypto/bio.o
+  CC      kernel/sched/cpupri.o
+  CC      fs/crypto/inline_crypt.o
+  CC      kernel/sched/cpudeadline.o
+  AR      fs/crypto/built-in.a
+  CC      fs/devpts/inode.o
+  CC      kernel/sched/topology.o
+  AR      fs/devpts/built-in.a
+  CC      fs/erofs/super.o
+  CC      fs/erofs/inode.o
+  CC      kernel/sched/stop_task.o
+  CC      fs/erofs/data.o
+  CC      kernel/sched/pelt.o
+  CC      fs/erofs/namei.o
+  CC      fs/erofs/dir.o
+  CC      kernel/sched/autogroup.o
+  CC      fs/erofs/utils.o
+  CC      fs/erofs/xattr.o
+  CC      kernel/sched/stats.o
+  CC      fs/erofs/decompressor.o
+  CC      fs/erofs/zmap.o
+  CC      kernel/sched/debug.o
+  CC      fs/erofs/zdata.o
+  CC      kernel/sched/tune.o
+  AR      fs/erofs/built-in.a
+  AR      fs/exofs/built-in.a
+  CC      fs/exportfs/expfs.o
+  AR      fs/exportfs/built-in.a
+  CC      fs/ext4/balloc.o
+  CC      kernel/sched/cpuacct.o
+  CC      fs/ext4/bitmap.o
+  CC      kernel/sched/cpufreq.o
+  CC      fs/ext4/block_validity.o
+  CC      fs/ext4/dir.o
+  CC      kernel/sched/cpufreq_schedutil.o
+  CC      fs/ext4/ext4_jbd2.o
+  CC      fs/ext4/extents.o
+  CC      kernel/sched/membarrier.o
+  CC      kernel/sched/isolation.o
+  CC      kernel/sched/psi.o
+  CC      fs/ext4/extents_status.o
+  AR      kernel/sched/built-in.a
+  CC      kernel/time/time.o
+  CC      fs/ext4/file.o
+  CC      kernel/time/timer.o
+  CC      fs/ext4/fsmap.o
+  CC      fs/ext4/fsync.o
+  CC      kernel/time/hrtimer.o
+  CC      fs/ext4/hash.o
+  CC      fs/ext4/ialloc.o
+  CC      kernel/time/timekeeping.o
+  CC      fs/ext4/indirect.o
+  CC      kernel/time/ntp.o
+  CC      kernel/time/clocksource.o
+  CC      fs/ext4/inline.o
+  CC      kernel/time/jiffies.o
+  CC      kernel/time/timer_list.o
+  CC      fs/ext4/inode.o
+  CC      kernel/time/timeconv.o
+  CC      kernel/time/timecounter.o
+  CC      kernel/time/alarmtimer.o
+  CC      kernel/time/posix-timers.o
+  CC      kernel/time/posix-cpu-timers.o
+  CC      fs/ext4/ioctl.o
+  CC      kernel/time/posix-clock.o
+  CC      kernel/time/itimer.o
+  CC      fs/ext4/mballoc.o
+  CC      kernel/time/clockevents.o
+  CC      kernel/time/tick-common.o
+  CC      kernel/time/tick-broadcast.o
+  CC      kernel/time/tick-broadcast-hrtimer.o
+  CC      fs/ext4/migrate.o
+  CC      kernel/time/sched_clock.o
+  CC      kernel/time/tick-oneshot.o
+  CC      fs/ext4/mmp.o
+  CC      kernel/time/tick-sched.o
+  CC      fs/ext4/move_extent.o
+  CC      kernel/time/vsyscall.o
+  CC      fs/ext4/namei.o
+  CC      kernel/time/timer_list_aee.o
+  AR      kernel/time/built-in.a
+  CC      kernel/trace/trace_clock.o
+  CC      kernel/trace/ftrace.o
+  CC      fs/ext4/page-io.o
+  CC      fs/ext4/readpage.o
+  CC      fs/ext4/resize.o
+  CC      kernel/trace/ring_buffer.o
+  CC      fs/ext4/super.o
+  CC      kernel/trace/trace.o
+  CC      kernel/trace/trace_output.o
+  CC      kernel/trace/trace_seq.o
+  CC      fs/ext4/symlink.o
+  CC      kernel/trace/trace_stat.o
+  CC      fs/ext4/sysfs.o
+  CC      kernel/trace/trace_printk.o
+  CC      fs/ext4/xattr.o
+  CC      kernel/trace/trace_sched_switch.o
+  CC      kernel/trace/trace_functions.o
+  CC      fs/ext4/xattr_trusted.o
+  CC      kernel/trace/trace_nop.o
+  CC      fs/ext4/xattr_user.o
+  CC      kernel/trace/trace_functions_graph.o
+  CC      fs/ext4/acl.o
+  CC      kernel/trace/blktrace.o
+  CC      fs/ext4/xattr_security.o
+  CC      fs/ext4/verity.o
+  CC      kernel/trace/trace_events.o
+  AR      fs/ext4/built-in.a
+  CC      fs/f2fs/dir.o
+  CC      fs/f2fs/file.o
+  CC      kernel/trace/trace_export.o
+  CC      kernel/trace/trace_event_perf.o
+  CC      kernel/trace/trace_events_filter.o
+  CC      kernel/trace/trace_events_trigger.o
+  CC      fs/f2fs/inode.o
+  CC      kernel/trace/bpf_trace.o
+  CC      fs/f2fs/namei.o
+  CC      kernel/trace/trace_kprobe.o
+  CC      fs/f2fs/hash.o
+  CC      kernel/trace/power-traces.o
+  CC      fs/f2fs/super.o
+  CC      kernel/trace/rpm-traces.o
+  CC      kernel/trace/trace_probe.o
+  CC      kernel/trace/trace_uprobe.o
+  CC      fs/f2fs/inline.o
+  CC      kernel/trace/mtk_trace.o
+  CC [M]  kernel/trace/trace_mmstat.o
+  CC      fs/f2fs/checkpoint.o
+  AR      kernel/trace/built-in.a
+  CHK     kernel/kheaders_data.tar.xz
+  GEN     kernel/kheaders_data.tar.xz
+  CC      fs/f2fs/gc.o
+  CC      fs/f2fs/data.o
+  CC      fs/f2fs/node.o
+  CC      fs/f2fs/segment.o
+  CC      fs/f2fs/recovery.o
+  CC      fs/f2fs/shrinker.o
+  CC      fs/f2fs/extent_cache.o
+  CC      fs/f2fs/sysfs.o
+  CC      fs/f2fs/debug.o
+  CC      fs/f2fs/xattr.o
+  CC      fs/f2fs/acl.o
+  CC      fs/f2fs/verity.o
+  CC      fs/f2fs/compress.o
+  AR      fs/f2fs/built-in.a
+  CC      fs/fat/cache.o
+  CC      fs/fat/dir.o
+  CC      fs/fat/fatent.o
+  CC      fs/fat/file.o
+  CC      fs/fat/inode.o
+  CC      fs/fat/misc.o
+  CC      fs/fat/nfs.o
+  CC      fs/fat/namei_vfat.o
+  CC      fs/fat/namei_msdos.o
+  AR      fs/fat/built-in.a
+  CC      fs/fuse/dev.o
+  CC      kernel/fork.o
+  CC      fs/fuse/dir.o
+  CC      fs/fuse/file.o
+  CC      kernel/exec_domain.o
+  CC      kernel/panic.o
+  CC      kernel/cpu.o
+  CC      fs/fuse/inode.o
+  CC      kernel/exit.o
+  CC      fs/fuse/control.o
+  CC      fs/fuse/xattr.o
+  CC      fs/fuse/acl.o
+  CC      fs/fuse/passthrough.o
+  CC      kernel/softirq.o
+  AR      fs/fuse/built-in.a
+  CC      fs/incfs/data_mgmt.o
+  CC      fs/incfs/format.o
+  CC      kernel/resource.o
+  CC      fs/incfs/integrity.o
+  CC      fs/incfs/main.o
+  CC      kernel/sysctl.o
+  CC      fs/incfs/vfs.o
+  AR      fs/incfs/built-in.a
+  CC      fs/jbd2/transaction.o
+  CC      kernel/sysctl_binary.o
+  CC      kernel/capability.o
+  CC      fs/jbd2/commit.o
+  CC      kernel/ptrace.o
+  CC      fs/jbd2/recovery.o
+  CC      kernel/user.o
+  CC      fs/jbd2/checkpoint.o
+  CC      kernel/signal.o
+  CC      fs/jbd2/revoke.o
+  CC      fs/jbd2/journal.o
+  CC      kernel/sys.o
+  AR      fs/jbd2/built-in.a
+  CC      fs/kernfs/mount.o
+  CC      fs/kernfs/inode.o
+  CC      fs/kernfs/dir.o
+  CC      kernel/umh.o
+  CC      fs/kernfs/file.o
+  CC      kernel/workqueue.o
+  CC      fs/kernfs/symlink.o
+  AR      fs/kernfs/built-in.a
+  CC      fs/nls/nls_base.o
+  CC      fs/nls/nls_cp437.o
+  CC      fs/nls/nls_cp737.o
+  CC      fs/nls/nls_cp775.o
+  CC      fs/nls/nls_cp850.o
+  CC      fs/nls/nls_cp852.o
+  CC      fs/nls/nls_cp855.o
+  CC      kernel/pid.o
+  CC      fs/nls/nls_cp857.o
+  CC      fs/nls/nls_cp860.o
+  CC      fs/nls/nls_cp861.o
+  CC      fs/nls/nls_cp862.o
+  CC      kernel/task_work.o
+  CC      fs/nls/nls_cp863.o
+  CC      fs/nls/nls_cp864.o
+  CC      kernel/extable.o
+  CC      fs/nls/nls_cp865.o
+  CC      fs/nls/nls_cp866.o
+  CC      kernel/params.o
+  CC      fs/nls/nls_cp869.o
+  CC      fs/nls/nls_cp874.o
+  CC      fs/nls/nls_cp932.o
+  CC      kernel/kthread.o
+  CC      fs/nls/nls_euc-jp.o
+  CC      fs/nls/nls_cp936.o
+  CC      fs/nls/nls_cp949.o
+  CC      kernel/sys_ni.o
+  CC      fs/nls/nls_cp950.o
+  CC      kernel/nsproxy.o
+  CC      fs/nls/nls_cp1250.o
+  CC      kernel/notifier.o
+  CC      fs/nls/nls_cp1251.o
+  CC      fs/nls/nls_ascii.o
+  CC      fs/nls/nls_iso8859-1.o
+  CC      kernel/ksysfs.o
+  CC      fs/nls/nls_iso8859-2.o
+  CC      fs/nls/nls_iso8859-3.o
+  CC      fs/nls/nls_iso8859-4.o
+  CC      kernel/cred.o
+  CC      fs/nls/nls_iso8859-5.o
+  CC      fs/nls/nls_iso8859-6.o
+  CC      fs/nls/nls_iso8859-7.o
+  CC      kernel/reboot.o
+  CC      fs/nls/nls_cp1255.o
+  CC      fs/nls/nls_iso8859-9.o
+  CC      fs/nls/nls_iso8859-13.o
+  CC      fs/nls/nls_iso8859-14.o
+  CC      kernel/async.o
+  CC      fs/nls/nls_iso8859-15.o
+  CC      fs/nls/nls_koi8-r.o
+  CC      kernel/range.o
+  CC      fs/nls/nls_koi8-u.o
+  CC      kernel/smpboot.o
+  CC      fs/nls/nls_koi8-ru.o
+  CC      fs/nls/nls_utf8.o
+  CC      kernel/ucount.o
+  CC      fs/nls/mac-celtic.o
+  CC      kernel/kmod.o
+  CC      fs/nls/mac-centeuro.o
+  CC      fs/nls/mac-croatian.o
+  CC      fs/nls/mac-cyrillic.o
+  CC      fs/nls/mac-gaelic.o
+  CC      kernel/groups.o
+  CC      fs/nls/mac-greek.o
+  CC      fs/nls/mac-iceland.o
+  CC      fs/nls/mac-inuit.o
+  CC      kernel/freezer.o
+  CC      fs/nls/mac-romanian.o
+  CC      fs/nls/mac-roman.o
+  CC      fs/nls/mac-turkish.o
+  AR      fs/nls/built-in.a
+  AR      fs/notify/dnotify/built-in.a
+  CC      kernel/profile.o
+  AR      fs/notify/fanotify/built-in.a
+  CC      fs/notify/inotify/inotify_fsnotify.o
+  CC      fs/notify/inotify/inotify_user.o
+  CC      kernel/stacktrace.o
+  AR      fs/notify/inotify/built-in.a
+  CC      fs/notify/fsnotify.o
+  CC      kernel/futex.o
+  CC      fs/notify/notification.o
+  CC      fs/notify/group.o
+  CC      fs/notify/mark.o
+  CC      kernel/smp.o
+  CC      fs/notify/fdinfo.o
+  CC      kernel/uid16.o
+  AR      fs/notify/built-in.a
+  CC      fs/ntfs/aops.o
+  CC      kernel/module.o
+  CC      fs/ntfs/attrib.o
+  CC      fs/ntfs/collate.o
+  CC      fs/ntfs/compress.o
+  CC      fs/ntfs/debug.o
+  CC      kernel/kallsyms.o
+  CC      fs/ntfs/dir.o
+  CC      fs/ntfs/file.o
+  CC      kernel/compat.o
+  CC      fs/ntfs/index.o
+  CC      fs/ntfs/inode.o
+  CC      kernel/utsname.o
+  CC      kernel/pid_namespace.o
+  CC      fs/ntfs/mft.o
+  GZIP    kernel/config_data.gz
+  CC      kernel/kheaders.o
+  CC      fs/ntfs/mst.o
+  CC      kernel/stop_machine.o
+  CC      fs/ntfs/namei.o
+  CC      fs/ntfs/runlist.o
+  CC      kernel/audit.o
+  CC      fs/ntfs/super.o
+  CC      fs/ntfs/sysctl.o
+  CC      kernel/auditfilter.o
+  CC      fs/ntfs/unistr.o
+  CC      fs/ntfs/upcase.o
+  AR      fs/ntfs/built-in.a
+  CC      fs/overlayfs/super.o
+  CC      kernel/auditsc.o
+  CC      fs/overlayfs/namei.o
+  CC      fs/overlayfs/util.o
+  CC      kernel/audit_watch.o
+  CC      fs/overlayfs/inode.o
+  CC      kernel/audit_fsnotify.o
+  CC      fs/overlayfs/file.o
+  CC      kernel/audit_tree.o
+  CC      fs/overlayfs/dir.o
+  CC      kernel/kprobes.o
+  CC      fs/overlayfs/readdir.o
+  CC      fs/overlayfs/copy_up.o
+  CC      kernel/seccomp.o
+  CC      fs/overlayfs/export.o
+  AR      fs/overlayfs/built-in.a
+  CC      fs/proc/task_mmu.o
+  CC      kernel/utsname_sysctl.o
+  CC      kernel/taskstats.o
+  CC      kernel/tsacct.o
+  CC      fs/proc/inode.o
+  CC      kernel/tracepoint.o
+  CC      fs/proc/root.o
+  CC      fs/proc/base.o
+  CC      kernel/irq_work.o
+  CC      kernel/cpu_pm.o
+  CC      kernel/iomem.o
+  CC      fs/proc/generic.o
+  UPD     kernel/config_data.h
+  CC      kernel/configs.o
+  AR      kernel/built-in.a
+  CC      fs/pstore/inode.o
+  CC      fs/proc/array.o
+  CC      fs/pstore/platform.o
+  CC      fs/proc/fd.o
+  CC      fs/pstore/pmsg.o
+  CC      fs/proc/proc_tty.o
+  CC      fs/pstore/ram.o
+  CC      fs/proc/cmdline.o
+  CC      fs/proc/consoles.o
+  CC      fs/pstore/ram_core.o
+  CC      fs/proc/cpuinfo.o
+  AR      fs/pstore/built-in.a
+  CC      fs/proc/devices.o
+  AR      ipc/built-in.a
+  CC      security/integrity/iint.o
+  CC      fs/proc/interrupts.o
+  CC      security/integrity/integrity_audit.o
+  CC      fs/proc/loadavg.o
+  CC      security/integrity/digsig.o
+  CC      fs/proc/meminfo.o
+  CC      security/integrity/digsig_asymmetric.o
+  CC      fs/proc/stat.o
+  AR      security/integrity/built-in.a
+  CC      security/keys/gc.o
+  CC      fs/proc/uptime.o
+  CC      security/keys/key.o
+  CC      fs/proc/util.o
+  CC      fs/proc/version.o
+  CC      fs/proc/softirqs.o
+  CC      fs/proc/namespaces.o
+  CC      security/keys/keyring.o
+  CC      fs/proc/self.o
+  CC      fs/proc/thread_self.o
+  CC      security/keys/keyctl.o
+  CC      fs/proc/fslog.o
+  CC      security/keys/permission.o
+  CC      fs/proc/proc_sysctl.o
+  CC      security/keys/process_keys.o
+  CC      fs/proc/proc_net.o
+  CC      security/keys/request_key.o
+  CC      security/keys/request_key_auth.o
+  CC      fs/proc/kmsg.o
+  CC      fs/proc/page.o
+  CC      security/keys/user_defined.o
+  AR      fs/proc/built-in.a
+  CC      fs/quota/dquot.o
+  CC      security/keys/compat.o
+  CC      security/keys/proc.o
+  CC      security/keys/sysctl.o
+  AR      security/keys/built-in.a
+../security/samsung/defex_lsm/Makefile:29: [DEFEX] INTEGRITY_ENABLE
+../security/samsung/defex_lsm/Makefile:155: [DEFEX] DEBUG_ENABLE
+  HOSTCC  security/samsung/defex_lsm/pack_rules
+  CC      fs/quota/quota_v2.o
+  MAKEKEY ../security/samsung/defex_lsm/cert/x509_five_eng.der
+  MAKEKEY ../security/samsung/defex_lsm/cert/x509_five_user.der
+  CC      security/samsung/defex_lsm/core/defex_common.o
+  CC      fs/quota/quota_tree.o
+  CC      security/samsung/defex_lsm/core/defex_lsm.o
+  CC      security/samsung/defex_lsm/core/defex_main.o
+  CC      fs/quota/quota.o
+  CC      security/samsung/defex_lsm/core/defex_get_mode.o
+  CC      security/samsung/defex_lsm/core/defex_tailer.o
+  CC      security/samsung/defex_lsm/catch_engine/defex_catch_list.o
+  CC      fs/quota/kqid.o
+  CC      security/samsung/defex_lsm/catch_engine/defex_ht.o
+  AR      fs/quota/built-in.a
+  CC      fs/ramfs/inode.o
+  CC      security/samsung/defex_lsm/defex_rules.o
+  CC      security/samsung/defex_lsm/catch_engine/defex_catch_list_compat.o
+  CC      security/samsung/defex_lsm/feature_privilege_escalation_detection/defex_priv.o
+  CC      fs/ramfs/file-mmu.o
+  CC      security/samsung/defex_lsm/feature_safeplace/defex_safeplace.o
+  AR      fs/ramfs/built-in.a
+  CC      fs/sdcardfs/dentry.o
+  CC      security/samsung/defex_lsm/feature_safeplace/defex_integrity.o
+  CC      fs/sdcardfs/file.o
+  CC      security/samsung/defex_lsm/feature_immutable/defex_immutable.o
+  CC      security/samsung/defex_lsm/catch_engine/defex_caches.o
+  CC      fs/sdcardfs/inode.o
+  AS      security/samsung/defex_lsm/cert/defex_cert.o
+  CC      security/samsung/defex_lsm/cert/defex_sign.o
+  CC      fs/sdcardfs/main.o
+  CC      security/samsung/defex_lsm/debug/defex_debug.o
+  CC      security/samsung/defex_lsm/core/defex_sysfs.o
+  PACK    ../security/samsung/defex_lsm/defex_rules.c
+  CC      security/samsung/defex_lsm/core/defex_rules_proc.o
+  CC      fs/sdcardfs/super.o
+  CC      fs/sdcardfs/lookup.o
+  AR      security/samsung/defex_lsm/built-in.a
+  GEN     security/selinux/flask.h security/selinux/av_permissions.h
+  CC      security/selinux/avc.o
+  CC      fs/sdcardfs/mmap.o
+  CC      fs/sdcardfs/packagelist.o
+  CC      security/selinux/hooks.o
+  CC      fs/sdcardfs/derived_perm.o
+  AR      fs/sdcardfs/built-in.a
+  CC      fs/sdfat/sdfat.o
+  CC      security/selinux/selinuxfs.o
+  CC      security/selinux/netlink.o
+  CC      fs/sdfat/core.o
+  CC      security/selinux/nlmsgtab.o
+  CC      security/selinux/netif.o
+  CC      fs/sdfat/core_fat.o
+  CC      security/selinux/netnode.o
+  CC      fs/sdfat/core_exfat.o
+  CC      security/selinux/netport.o
+  CC      fs/sdfat/api.o
+  CC      security/selinux/ibpkey.o
+  CC      fs/sdfat/blkdev.o
+  CC      security/selinux/exports.o
+  CC      fs/sdfat/fatent.o
+  CC      security/selinux/ss/ebitmap.o
+  CC      fs/sdfat/amap_smart.o
+  CC      security/selinux/ss/hashtab.o
+  CC      security/selinux/ss/symtab.o
+  CC      fs/sdfat/cache.o
+  CC      security/selinux/ss/sidtab.o
+  CC      fs/sdfat/dfr.o
+  CC      security/selinux/ss/avtab.o
+  CC      fs/sdfat/nls.o
+  CC      fs/sdfat/misc.o
+  CC      security/selinux/ss/policydb.o
+  CC      fs/sdfat/mpage.o
+  CC      fs/sdfat/extent.o
+  CC      security/selinux/ss/services.o
+  CC      fs/sdfat/statistics.o
+  AR      fs/sdfat/built-in.a
+  CC      fs/sysfs/file.o
+  CC      fs/sysfs/dir.o
+  CC      security/selinux/ss/conditional.o
+  CC      fs/sysfs/symlink.o
+  CC      security/selinux/ss/mls.o
+  CC      fs/sysfs/mount.o
+  CC      fs/sysfs/group.o
+  CC      security/selinux/ss/status.o
+  AR      fs/sysfs/built-in.a
+  CC      fs/tracefs/inode.o
+  AR      fs/tracefs/built-in.a
+  SHIPPED fs/unicode/utf8data.h
+  CC      fs/unicode/utf8-core.o
+  AR      security/selinux/built-in.a
+  CC      security/commoncap.o
+  CC      fs/unicode/utf8-norm.o
+  CC      security/min_addr.o
+  AR      fs/unicode/built-in.a
+  CC      fs/verity/enable.o
+  CC      security/security.o
+  CC      fs/verity/hash_algs.o
+  CC      fs/verity/init.o
+  CC      fs/verity/measure.o
+  CC      fs/verity/open.o
+  CC      security/lsm_audit.o
+  CC      fs/verity/verify.o
+  AR      security/built-in.a
+  CC      fs/open.o
+  CC      fs/verity/signature.o
+  AR      fs/verity/built-in.a
+  CC      crypto/asymmetric_keys/asymmetric_type.o
+  CC      fs/read_write.o
+../fs/read_write.c:603:2: error: implicit declaration of function 'ksu_handle_sys_read' [-Werror,-Wimplicit-function-declaration]
+        ksu_handle_sys_read(fd);
+        ^
+1 error generated.
+make[2]: *** [../scripts/Makefile.build:333: fs/read_write.o] Error 1
+make[1]: *** [/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/Makefile:1193: fs] Error 2
+make[1]: *** Waiting for unfinished jobs....
+  CC      crypto/asymmetric_keys/restrict.o
+  CC      crypto/asymmetric_keys/signature.o
+  CC      crypto/asymmetric_keys/public_key.o
+  CC      crypto/api.o
+  ASN.1   crypto/asymmetric_keys/x509.asn1.c
+  ASN.1   crypto/asymmetric_keys/x509_akid.asn1.c
+  CC      crypto/asymmetric_keys/x509_public_key.o
+  ASN.1   crypto/asymmetric_keys/pkcs7.asn1.c
+  CC      crypto/asymmetric_keys/pkcs7_trust.o
+  CC      crypto/cipher.o
+  CC      crypto/asymmetric_keys/pkcs7_verify.o
+  CC      crypto/compress.o
+  CC      crypto/asymmetric_keys/x509.asn1.o
+  CC      crypto/asymmetric_keys/x509_akid.asn1.o
+  CC      crypto/asymmetric_keys/x509_cert_parser.o
+  CC      crypto/asymmetric_keys/pkcs7.asn1.o
+  CC      crypto/asymmetric_keys/pkcs7_parser.o
+  CC      crypto/memneq.o
+  AR      crypto/asymmetric_keys/built-in.a
+  CC      crypto/crypto_wq.o
+  CC      crypto/crypto_engine.o
+  CC      crypto/algapi.o
+  CC      crypto/scatterwalk.o
+  CC      crypto/proc.o
+  CC      crypto/aead.o
+  CC      crypto/ablkcipher.o
+  CC      crypto/blkcipher.o
+  CC      crypto/skcipher.o
+  CC      crypto/seqiv.o
+  CC      crypto/echainiv.o
+  CC      crypto/ahash.o
+  CC      crypto/shash.o
+  CC      crypto/akcipher.o
+  CC      crypto/kpp.o
+  ASN.1   crypto/rsapubkey.asn1.c
+  ASN.1   crypto/rsaprivkey.asn1.c
+  CC      crypto/rsa.o
+  CC      crypto/rsa_helper.o
+  CC      crypto/rsa-pkcs1pad.o
+  CC      crypto/acompress.o
+  CC      crypto/scompress.o
+  CC      crypto/algboss.o
+  CC      crypto/testmgr.o
+  CC      crypto/crypto_user.o
+  CC      crypto/cmac.o
+  CC      crypto/hmac.o
+  CC      crypto/xcbc.o
+  CC      crypto/crypto_null.o
+  CC      crypto/md5.o
+  CC      crypto/sha1_generic.o
+  CC      crypto/sha256_generic.o
+  CC      crypto/sha512_generic.o
+  CC      crypto/gf128mul.o
+  CC      crypto/ecb.o
+  CC      crypto/cbc.o
+  CC      crypto/cts.o
+  CC      crypto/xts.o
+  CC      crypto/ctr.o
+  CC      crypto/adiantum.o
+  CC      crypto/nhpoly1305.o
+  CC      crypto/gcm.o
+  CC      crypto/ccm.o
+  CC      crypto/chacha20poly1305.o
+  CC      crypto/cryptd.o
+  CC      crypto/des_generic.o
+  CC      crypto/blowfish_generic.o
+  CC      crypto/blowfish_common.o
+  CC      crypto/twofish_generic.o
+  CC      crypto/twofish_common.o
+  CC      crypto/aes_generic.o
+  CC      crypto/arc4.o
+  CC      crypto/chacha_generic.o
+  CC      crypto/poly1305_generic.o
+  CC      crypto/deflate.o
+  CC      crypto/crc32c_generic.o
+  CC      crypto/crc32_generic.o
+  CC      crypto/authenc.o
+  CC      crypto/authencesn.o
+  CC      crypto/lzo.o
+  CC      crypto/lz4.o
+  CC      crypto/rng.o
+  CC      crypto/ansi_cprng.o
+  CC      crypto/drbg.o
+  CC      crypto/jitterentropy.o
+  CC      crypto/jitterentropy-kcapi.o
+  CC      crypto/ghash-generic.o
+  CC      crypto/zstd.o
+  CC      crypto/ecc.o
+  CC      crypto/ecdh.o
+  CC      crypto/ecdh_helper.o
+  CC      crypto/hash_info.o
+  CC      crypto/simd.o
+  CC      crypto/rsapubkey.asn1.o
+  CC      crypto/rsaprivkey.asn1.o
+  AR      crypto/built-in.a
+make[1]: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-stock'
+make: *** [Makefile:146: sub-make] Error 2
+make: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'
