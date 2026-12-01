@@ -735,9 +735,15 @@ jobs:
           make -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
           test -s source/out/kernel/module.symtypes
           cp source/out/kernel/module.symtypes evidence/module-kernelsu-config.symtypes
-          diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff || true
+          if ! diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff; then
+            echo '::error::module_layout symbol types differ between stock and KernelSU configurations.'
+            cat evidence/module-symtypes.diff
+            exit 1
+          fi
+          test ! -s evidence/module-symtypes.diff
           {
             echo 'module_layout symbol-type comparison'
+            echo 'PASS: stock and KernelSU module_layout symbol types are byte-identical.'
             echo 'Both configurations compiled kernel/module.o with KBUILD_SYMTYPES=1.'
             sha256sum evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes
             wc -c evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes evidence/module-symtypes.diff
