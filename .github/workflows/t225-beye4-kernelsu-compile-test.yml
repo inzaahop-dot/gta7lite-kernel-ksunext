@@ -277,6 +277,40 @@ jobs:
                   destination.parent.mkdir(parents=True, exist_ok=True)
                   destination.write_bytes(source_path.read_bytes())
 
+          # Capture touchscreen parent menus and Makefiles, plus all touchscreen
+          # Kconfig definitions, to identify duplicated choice symbols by origin.
+          touchscreen_root = Path("source/drivers/input/touchscreen")
+          capture_paths = set(diagnostic_paths)
+          if touchscreen_root.is_dir():
+              capture_paths.update(touchscreen_root.rglob("Kconfig"))
+              capture_paths.update(touchscreen_root.rglob("Makefile"))
+          for source_path in sorted(capture_paths):
+              if source_path.is_file():
+                  destination = Path("evidence/kconfig-source") / source_path.relative_to("source")
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  destination.write_bytes(source_path.read_bytes())
+
+          definitions = {}
+          if touchscreen_root.is_dir():
+              for kconfig_path in sorted(touchscreen_root.rglob("Kconfig")):
+                  for line_number, line in enumerate(kconfig_path.read_text(errors="replace").splitlines(), 1):
+                      match = re.match(r"^[ \\t]*config[ \\t]+([A-Za-z0-9_]+)\\b", line)
+                      if match:
+                          definitions.setdefault(match.group(1), []).append(
+                              f"{kconfig_path.relative_to(Path('source'))}:{line_number}"
+                          )
+          duplicates = {name: origins for name, origins in definitions.items() if len(origins) > 1}
+          duplicate_report = [
+              f"Touchscreen Kconfig files scanned: {len(list(touchscreen_root.rglob('Kconfig')))}",
+              f"Symbols defined more than once: {len(duplicates)}",
+          ]
+          for name, origins in sorted(duplicates.items()):
+              duplicate_report.append(name + ":")
+              duplicate_report.extend("  " + origin for origin in origins)
+          Path("evidence/kconfig-duplicate-symbol-definitions.txt").write_text(
+              "\\n".join(duplicate_report) + "\\n"
+          )
+
           main = Path("source/init/main.c").read_text()
           mmu = Path("source/arch/arm64/mm/mmu.c").read_text()
           if "mark_readonly();" not in main:
