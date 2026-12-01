@@ -1,0 +1,20 @@
+make: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'
+make[1]: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out'
+  HOSTCC  scripts/basic/fixdep
+  GEN     ./Makefile
+  HOSTCC  scripts/kconfig/conf.o
+  YACC    scripts/kconfig/zconf.tab.c
+  LEX     scripts/kconfig/zconf.lex.c
+  HOSTCC  scripts/kconfig/zconf.tab.o
+  HOSTLD  scripts/kconfig/conf
+drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:17:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:23:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/O22/omnivision_tcm/Kconfig:19:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/O22/omnivision_tcm/Kconfig:22:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:14:warning: choice default symbol 'TOUCHSCREEN_HIMAX_INCELL' is not contained in the choice
+drivers/input/touchscreen/mediatek/O22/omnivision_tcm/Kconfig:16:warning: choice default symbol 'TOUCHSCREEN_OMNIVISION_TCM_O22_SPI' is not contained in the choice
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out'
+make: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'
