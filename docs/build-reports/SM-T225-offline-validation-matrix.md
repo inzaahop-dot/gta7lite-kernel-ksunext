@@ -158,7 +158,7 @@ The kernel build and static preflight also passed. The artifact contains all nin
 Run #202 output hashes:
 | Output | SHA-256 |
 |---|---|
-| `Image.gz` | `b43b576288b416eb2e2a034f7f492cbadc02e92e5` |
+| `Image.gz` | `b43b576288b416eb2e2a034b126c7d41b579ddbd4c0655fec8fc485afca0c9df` |
 | Board DTBO overlay | `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31` |
 | `Module.symvers` | `af527923668484f0ddb501d8fc8b733c8ab74ee9a7718f5f31c179ee47dc1a77` |
 
