@@ -140,3 +140,30 @@ The run #199 and run #201 artifacts were compared directly. Their captured kerne
 ELF section evidence shows `.rodata` grew from `0x92eb3c` to `0x93243c` (an increase of `0x3900`, 14,592 bytes). The following init section begins one `0x10000` alignment unit later, so the compressed image's decompressed size increased by 65,536 bytes, from 32,583,696 to 32,649,232 bytes. The kernel config did not change. This is a static size comparison, not a runtime memory or stability measurement.
 
 The build still has the previously documented RWX LOAD-segment link-time warning; the ARM64 runtime read-only transition is present in source, but has not been verified on the tablet.
+
+
+## Corrected DTBO audit: CI run #202 completed successfully (2026-12-01)
+
+Run #202 completed with **success** on workflow commit `0270e7098a1ae2398bf8a2f7f492cbadc02e92e5`. Artifact: `t225-beye4-kernelsu-compile-only` (ID `15471512674`).
+
+The corrected DTBO audit passed:
+- 61 root-level overlay fragments, IDs 0–60;
+- 9 nested records under `__local_fixups__`, counted separately;
+- Samsung board compatible and MT8768T compatible;
+- `dtbo-hw_rev`, `__fixups__`, and `__symbols__` present;
+- successful decompilation with `dtc`.
+
+The kernel build and static preflight also passed. The artifact contains all nine expected `.ko` files; all are AArch64 ELF and all report `vermagic=4.19.191 SMP preempt mod_unload modversions aarch64`. KernelSU UAPI 5 checks passed. The image passed gzip integrity and ARM64 header checks: release `4.19.191`, text offset `0x80000`, decompressed length 32,649,232 bytes. The seven MediaTek clock-table lifetime changes were applied and recorded.
+
+Run #202 output hashes:
+| Output | SHA-256 |
+|---|---|
+| `Image.gz` | `b43b576288b416eb2e2a034f7f492cbadc02e92e5` |
+| Board DTBO overlay | `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31` |
+| `Module.symvers` | `af527923668484f0ddb501d8fc8b733c8ab74ee9a7718f5f31c179ee47dc1a77` |
+
+**Reproducibility note:** Run #201 and #202 have identical kernel config, source-archive hashes, toolchain version, DTBO hash, and `Module.symvers` hash, but their `Image.gz` and `System.map` hashes differ. Both decompressed images have the same length. Section-map comparison shows a `0x300` change in `.rodata` and corresponding layout changes; the exact cause of the binary differences has not yet been isolated. Therefore, bit-for-bit reproducibility is **not established**. Do not treat either image hash as a canonical release hash until this is explained.
+
+The build still reports the three known duplicate-export warnings and the link-time RWX LOAD-segment warning. These remain documented; no attempt was made to suppress them by altering the linker layout.
+
+Run #202 remains compile-only. It does not validate base-DTB/DTBO pairing, exact BEYE4 boot-image metadata, module loading, or actual tablet boot and runtime behavior.
