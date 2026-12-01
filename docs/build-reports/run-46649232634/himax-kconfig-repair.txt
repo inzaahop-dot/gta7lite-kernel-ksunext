@@ -1,0 +1,12 @@
+Vendor Kconfig source hygiene:
+Files inspected: 7
+Carriage-return characters normalized: 299
+Stray unified-diff prefixes removed: 76
+Legacy single-quoted prompts converted: 0
+source/drivers/input/touchscreen/mediatek/hxchipset/Kconfig: normalized 0 CR characters; removed 21 diff prefixes; converted 0 legacy prompts
+source/drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig: normalized 128 CR characters; removed 20 diff prefixes; converted 0 legacy prompts
+source/drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig: normalized 147 CR characters; removed 23 diff prefixes; converted 0 legacy prompts
+source/drivers/input/touchscreen/mediatek/O8/hxchipset_hx83108b/Kconfig: normalized 0 CR characters; removed 12 diff prefixes; converted 0 legacy prompts
+source/drivers/input/touchscreen/gt9895/Kconfig: normalized 8 CR characters; removed 0 diff prefixes; converted 0 legacy prompts
+source/drivers/input/fingerprint/egistec/Kconfig: normalized 8 CR characters; removed 0 diff prefixes; converted 0 legacy prompts
+source/drivers/input/fingerprint_O22/cdfinger/Kconfig: normalized 8 CR characters; removed 0 diff prefixes; converted 0 legacy prompts
