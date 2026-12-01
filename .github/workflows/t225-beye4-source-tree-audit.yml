@@ -294,7 +294,7 @@ jobs:
               out.extend(["", "===== scp power-gate table and registration context ====="])
               hits = [
                   i for i, line in enumerate(pg_lines)
-                  if re.search(r"scp_clks|struct\\s+mtk_power_gate|mtk_power_gate|register.*gate|clk_register", line)
+                  if re.search(r"scp_clks|struct\s+mtk_power_gate|mtk_power_gate|register.*gate|clk_register", line)
               ]
               selected = set()
               for i in hits:
@@ -311,13 +311,13 @@ jobs:
           out.extend(["", "===== mtk_power_gate type / retained-pointer scan ====="])
           for path in sorted(root.glob("*.[ch]")):
               source_text = path.read_text(errors="replace")
-              for match in re.finditer(r"struct\\s+mtk_power_gate\\s*\\{", source_text):
+              for match in re.finditer(r"struct\s+mtk_power_gate\s*\{", source_text):
                   block = balanced_block(source_text, match.start())
                   if block:
                       out.append(f"--- {path}: struct mtk_power_gate ---")
                       out.extend(f"    {line}" for line in block.splitlines())
               for line_no, line in enumerate(source_text.splitlines(), 1):
-                  if "scp_clks" in line or re.search(r"\\w+->\\w+\\s*=\\s*(?:&\\s*)?pg\\b", line):
+                  if "scp_clks" in line or re.search(r"\w+->\w+\s*=\s*(?:&\s*)?pg\b", line):
                       out.append(f"{path}:{line_no}: {line.rstrip()}")
 
           Path("evidence/clock-table-lifetime-audit.txt").write_text("\n".join(out) + "\n")
