@@ -243,3 +243,31 @@ A size-only calculation using the CI #208 kernel payload and the unchanged stock
 ### Remaining boundary
 
 The archive does not contain a full set of AP partition images, and run #208 remains a compile-only build. The exact stock boot layout, kernel release, separate DTBO payload, and selected AVB descriptors are now checked offline. The twelve-entry base-DTB table is identified but is not part of the CI output. No complete boot image, flashable package, hardware boot, or peripheral test is claimed.
+
+
+## Stock kernel embedded configuration verified from the uploaded BEYE4 boot image (2026-12-01)
+
+The stock kernel payload contains the standard `IKCFG_ST` / `IKCFG_ED` markers. Its embedded gzip configuration was extracted from the kernel inside the user-provided `boot.img` and decompressed independently.
+
+- `IKCFG_ST` begins at kernel offset 17,937,528.
+- `IKCFG_ED` ends the compressed configuration at kernel offset 17,973,420.
+- Extracted configuration size: 158,701 bytes.
+- Git blob SHA-1 of the extracted config: `b1c9ccf88b12c75d20f5d65807d111806ec07c1d`.
+
+The repository's former `T225-stock-config.txt` was 317,402 bytes and consisted of two concatenated copies of this configuration (with one trailing-space/newline discrepancy at the join). It has now been replaced by the exact single configuration extracted from the stock BEYE4 kernel. This removes 4,756 duplicate config entries from the baseline without changing the unique option values.
+
+Confirmed stock settings include:
+- `CONFIG_LOCALVERSION=""` and `CONFIG_LOCALVERSION_AUTO=y`;
+- `CONFIG_MODULES=y`, `CONFIG_MODVERSIONS=y`, and `CONFIG_IKHEADERS=y`;
+- `CONFIG_BATTERY_MT6357=y`, `CONFIG_BATTERY_MT6359=m`;
+- `CONFIG_SND_SOC_MT6357_ACCDET=y`, `CONFIG_SND_SOC_MT6359_ACCDET=m`.
+
+The previous successful run #212 had already parsed the duplicated file into 4,757 unique options with no conflicting duplicate values; its nine config differences were the six KernelSU options plus three toolchain metadata entries. The cleaned single-copy baseline is now the canonical source for the next CI validation.
+
+## Vendor Kconfig cleanup results (run #212)
+
+The workflow now normalizes malformed line endings and removes stray leading unified-diff markers in nine vendor Kconfig files. Run #212 passed the full build and all offline preflight stages.
+
+Compared with run #208, Kconfig parser warning lines fell from 453 to 140. The 243 unsupported-character apostrophe warnings and 70 unsupported-character plus warnings disappeared. The remaining warning set still includes touchscreen choice-membership/default warnings, some symbol type redefinitions, MediaTek GPU integer-to-pointer warnings, PMIC macro redefinitions, duplicate exports, and the RWX linker warning. These are retained as open findings rather than silenced or changed without source/runtime evidence.
+
+Run #212 is compile-only: it does not prove a successful SM-T225 boot or runtime hardware behavior.
