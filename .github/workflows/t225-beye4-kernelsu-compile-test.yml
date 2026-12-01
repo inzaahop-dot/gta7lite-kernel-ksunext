@@ -146,7 +146,7 @@ jobs:
           original = lines[index]
           replacement = [
               indent + 'find "$cpio_dir" -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} +',
-              indent + 'tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" '
+              indent + 'LC_ALL=C tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" '
                        '--owner=0 --group=0 --numeric-owner '
                        '--mode=u=rw,go=r,a+X -Jcf "$tarfile" -C "$cpio_dir/" . > /dev/null',
           ]
@@ -1082,8 +1082,9 @@ jobs:
               raise SystemExit(f"FAIL: {len(bad_mtime)} kheaders entries have non-deterministic mtimes")
           if bad_owner:
               raise SystemExit(f"FAIL: {len(bad_owner)} kheaders entries have non-normalized ownership")
-          if names != sorted(names):
-              raise SystemExit("FAIL: kheaders tar entries are not sorted by name")
+          normalized_names = [name.removeprefix("./") for name in names if name not in (".", "./")]
+          if normalized_names != sorted(normalized_names):
+              raise SystemExit("FAIL: kheaders tar entries are not sorted by bytewise name")
           required = [
               f'UTS_VERSION "#1 SMP PREEMPT {expected_timestamp}"',
               f'LINUX_COMPILE_BY "{expected_user}"',
