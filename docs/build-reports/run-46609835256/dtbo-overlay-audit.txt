@@ -1,0 +1,8 @@
+PASS: compiled device-tree blob decompiles with dtc
+PASS: identified as Samsung DTBO overlay, not a standalone base DTB
+PASS: 71 overlay fragments found
+PASS: Samsung board compatible
+PASS: MT8768T compatible
+PASS: DTBO hardware revision metadata
+PASS: overlay fixups
+PASS: overlay symbols
