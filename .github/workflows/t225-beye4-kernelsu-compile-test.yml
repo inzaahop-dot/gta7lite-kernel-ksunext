@@ -264,6 +264,19 @@ jobs:
           Path("evidence/vendor-kconfig-source-hygiene.txt").write_text("\n".join(report) + "\n")
           print("\n".join(report))
 
+          # Preserve the exact post-cleanup Kconfig inputs that still produce semantic
+          # choice/type warnings, so the next audit can fix syntax rather than guess.
+          diagnostic_paths = targets + [
+              Path("source/drivers/input/touchscreen/mediatek/M04/chipone/Kconfig"),
+              Path("source/drivers/misc/mediatek/base/power/Kconfig"),
+              Path("source/drivers/soc/mediatek/Kconfig"),
+          ]
+          for source_path in diagnostic_paths:
+              if source_path.is_file():
+                  destination = Path("evidence/kconfig-source") / source_path.relative_to("source")
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  destination.write_bytes(source_path.read_bytes())
+
           main = Path("source/init/main.c").read_text()
           mmu = Path("source/arch/arm64/mm/mmu.c").read_text()
           if "mark_readonly();" not in main:
