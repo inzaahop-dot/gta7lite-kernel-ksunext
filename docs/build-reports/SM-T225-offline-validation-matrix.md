@@ -271,3 +271,13 @@ The workflow now normalizes malformed line endings and removes stray leading uni
 Compared with run #208, Kconfig parser warning lines fell from 453 to 140. The 243 unsupported-character apostrophe warnings and 70 unsupported-character plus warnings disappeared. The remaining warning set still includes touchscreen choice-membership/default warnings, some symbol type redefinitions, MediaTek GPU integer-to-pointer warnings, PMIC macro redefinitions, duplicate exports, and the RWX linker warning. These are retained as open findings rather than silenced or changed without source/runtime evidence.
 
 Run #212 is compile-only: it does not prove a successful SM-T225 boot or runtime hardware behavior.
+
+
+## Same-commit reproducibility check (run #212, attempt 2)
+
+Run #212 was rerun on the exact same workflow head `bc625c93adce424c5789a514fdc82c718b3f0fbe`. Both successful attempts produced byte-identical:
+- `Image.gz`: `ca5f0b45813535cf850dbf97c216f28b8c4f2710be90c385c63588708650e77d`;
+- `Module.symvers`: `af527923668484f0ddb501d8fc8b733c8ab74ee9a7718f5f31c179ee47dc1a77`;
+- Samsung board DTBO overlay: `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`.
+
+The complete `Image.gz` files also compare byte-for-byte identical. This establishes same-commit reproducibility for the pinned runner/toolchain/workflow environment. It does not imply that different commit SHAs produce the same image, because the deterministic build timestamp is derived from the source commit timestamp.
