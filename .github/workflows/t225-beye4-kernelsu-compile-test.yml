@@ -371,20 +371,16 @@ jobs:
 
           # Preserve the Kconfig parser's effective types and eliminate ignored duplicates.
           type_audit = []
-          def normalize_symbol_type(symbol, expected):
-              declaration_count = 0
-              changed_count = 0
-              origins = []
+          def normalize_symbol_type(symbol):
+              declarations = []
               for path in kconfig_paths:
                   try:
                       lines = path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
                   except OSError:
                       continue
-                  file_changed = False
                   for index, line in enumerate(lines):
                       if not re.match(r"^[ \t]*config[ \t]+" + re.escape(symbol) + r"\b", line):
                           continue
-                      declaration_count += 1
                       type_index = None
                       type_match = None
                       for candidate_index in range(index + 1, min(index + 5, len(lines))):
@@ -398,25 +394,38 @@ jobs:
                           break
                       if type_index is None or type_match is None:
                           raise SystemExit(f"Could not identify bool/tristate type for {symbol} in {path}:{index + 1}")
-                      origins.append(f"{path}:{index + 1}:{type_match.group(2)}")
-                      if type_match.group(2) != expected:
-                          line_ending = "\r\n" if lines[type_index].endswith("\r\n") else "\n" if lines[type_index].endswith("\n") else ""
-                          lines[type_index] = type_match.group(1) + expected + line_ending
-                          file_changed = True
-                          changed_count += 1
-                  if file_changed:
-                      path.write_text("".join(lines), encoding="utf-8", newline="")
-              if declaration_count < 2:
-                  raise SystemExit(f"Expected duplicate Kconfig declarations for {symbol}; found={declaration_count}; origins={origins}")
-              verified_types = []
-              for origin in origins:
-                  verified_types.append(origin.rsplit(":", 1)[-1])
-              if len(set(verified_types)) != 1 or verified_types[0] != expected:
-                  raise SystemExit(f"{symbol} type normalization failed: {origins}")
-              type_audit.append(f"{symbol}: {expected}; declarations={declaration_count}; rewritten={changed_count}")
+                      declarations.append({
+                          "path": path, "line": index + 1, "type_index": type_index,
+                          "indent": type_match.group(1), "type": type_match.group(2),
+                          "lines": lines,
+                      })
+              if len(declarations) < 2:
+                  raise SystemExit(f"Expected duplicate Kconfig declarations for {symbol}; found={len(declarations)}")
+              # Preserve the type of the first declaration in sorted source order.
+              # Kconfig ignores later type redefinitions; normalize those later
+              # declarations to the effective first type without changing semantics.
+              effective_type = declarations[0]["type"]
+              changed_by_path = {}
+              for declaration in declarations[1:]:
+                  if declaration["type"] == effective_type:
+                      continue
+                  lines = declaration["lines"]
+                  old_line = lines[declaration["type_index"]]
+                  line_ending = "\r\n" if old_line.endswith("\r\n") else "\n" if old_line.endswith("\n") else ""
+                  lines[declaration["type_index"]] = declaration["indent"] + effective_type + line_ending
+                  changed_by_path[declaration["path"]] = lines
+              for path, lines in changed_by_path.items():
+                  path.write_text("".join(lines), encoding="utf-8", newline="")
+              remaining = [d for d in declarations if d["type"] != effective_type]
+              if remaining:
+                  raise SystemExit(f"{symbol} type normalization failed: {remaining}")
+              type_audit.append(
+                  f"{symbol}: preserved first-declaration type {effective_type}; "
+                  f"declarations={len(declarations)}; rewritten={len(changed_by_path)} files"
+              )
 
-          normalize_symbol_type("MTK_QOS_FRAMEWORK", "tristate")
-          normalize_symbol_type("MTK_CMDQ", "bool")
+          normalize_symbol_type("MTK_QOS_FRAMEWORK")
+          normalize_symbol_type("MTK_CMDQ")
 
           # Assert the choice symbols are each declared once and duplicate types agree.
           definitions = {}
@@ -436,11 +445,13 @@ jobs:
                   lines = kconfig.read_text(errors="replace").splitlines()
                   for index, line in enumerate(lines):
                       if re.match(r"^[ \t]*config[ \t]+" + re.escape(symbol) + r"\b", line):
-                          for candidate in lines[index + 1:index + 4]:
+                          for candidate in lines[index + 1:index + 5]:
+                              if not candidate.strip() or candidate.lstrip().startswith("#"):
+                                  continue
                               match = re.match(r"^[ \t]*(bool|tristate)\b", candidate)
                               if match:
                                   types.append(match.group(1))
-                                  break
+                              break
               if not types or len(set(types)) != 1:
                   raise SystemExit(f"{symbol} type declarations remain inconsistent: {types}")
 
@@ -451,8 +462,7 @@ jobs:
                   f"PASS: HX83102J ONCELL symbol namespaced; local references updated ({rename_count}).",
                   f"PASS: OmniVision O22 bus symbols namespaced; references updated ({ov_counts}).",
                   "PASS: M04 Chipone selector has one bool definition; ignored child tristate removed.",
-                  "PASS: MTK_QOS_FRAMEWORK declarations normalized to tristate.",
-                  "PASS: MTK_CMDQ declarations normalized to bool.",
+                  "PASS: duplicate MTK_QOS_FRAMEWORK and MTK_CMDQ declarations retain first-declaration effective types.",
               ]) + "\n"
           )
           print(Path("evidence/kconfig-semantic-repair.txt").read_text())
@@ -1343,7 +1353,11 @@ jobs:
             done
             echo
             echo "=== Other generated vmlinux command files ==="
-            find source/out -type f \( -name '.vmlinux.cmd' -o -name 'vmlinux.lds' \) -print 2>/dev/null | sort
+            if [ -d source/out ]; then
+              find source/out -type f \( -name '.vmlinux.cmd' -o -name 'vmlinux.lds' \) -print 2>/dev/null | sort || true
+            else
+              echo "Build output absent: configuration failed before compilation."
+            fi
             echo
             echo "=== Relevant linker flags and PHDR/section rules ==="
             grep -R -n -A14 -B8 -E 'LDFLAGS_vmlinux|PHDRS|PT_LOAD|rodata.*:|\.rodata|\.data' source/arch/arm64/Makefile source/arch/arm64/kernel/vmlinux.lds.S source/include/asm-generic/vmlinux.lds.h source/Makefile 2>/dev/null || true
