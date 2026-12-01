@@ -889,8 +889,10 @@ jobs:
             dest="evidence/modules/$rel"
             mkdir -p "$(dirname "$dest")"
             cp "$module" "$dest"
-            "$readelf" -h "$module" | grep -q 'Machine:.*AArch64'
-            vermagic="$(strings -a "$module" | sed -n 's/^vermagic=//p' | head -n 1)"
+            elf_header="$("$readelf" -h "$module")"
+            grep -q 'Machine:.*AArch64' <<< "$elf_header"
+            module_strings="$(strings -a "$module")"
+            vermagic="$(sed -n 's/^vermagic=//p' <<< "$module_strings" | sed -n '1p')"
             case "$vermagic" in
               "$release "*) ;;
               *) echo "FAIL: $rel vermagic mismatch: $vermagic" >&2; exit 1 ;;
@@ -899,7 +901,7 @@ jobs:
               echo "===== $rel ====="
               stat -c 'size_bytes=%s' "$module"
               sha256sum "$module"
-              "$readelf" -h "$module" | grep -E 'Class:|Data:|Machine:'
+              grep -E 'Class:|Data:|Machine:' <<< "$elf_header"
               "$readelf" -p .modinfo "$module" 2>/dev/null || true
               echo "-- undefined symbols (checked by MODPOST)"
               "$nm" -u "$module" 2>/dev/null | sed -n '1,120p' || true
