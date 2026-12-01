@@ -236,7 +236,7 @@ jobs:
               all_text[path.name] = text
               out.append(f"===== {path} =====")
               for line_no, line in enumerate(text.splitlines(), 1):
-                  if re.search(r"struct\\s+mtk_clk_gate|mtk_clk_register_gate|mtk_clk_register_gates|"
+                  if re.search(r"struct\s+mtk_clk_gate|mtk_clk_register_gate|mtk_clk_register_gates|"
                                r"(scp_clks|audio_clks|img_clks|cam_clks|mipi0a_clks|mm_clks|venc_clks)",
                                line):
                       out.append(f"{line_no}: {line.rstrip()}")
@@ -244,7 +244,7 @@ jobs:
               # Preserve focused context around storage and registration implementation.
               for name in ("mtk_clk_gate", "mtk_clk_register_gate", "mtk_clk_register_gates"):
                   match = re.search(
-                      r"(?:struct\\s+)?"+re.escape(name)+r"\\s*(?:\\([^;]*?\\))?\\s*\\{",
+                      r"(?:struct\s+)?"+re.escape(name)+r"\s*(?:\([^;]*?\))?\s*\{",
                       text, re.S
                   )
                   if match:
@@ -253,21 +253,21 @@ jobs:
                           out.append(f"--- block {name} ---")
                           out.extend(f"    {line}" for line in block.splitlines())
 
-          joined = "\\n".join(all_text.values())
+          joined = "\n".join(all_text.values())
           struct_blocks = []
           for text in all_text.values():
-              for match in re.finditer(r"struct\\s+mtk_clk_gate\\s*\\{", text):
+              for match in re.finditer(r"struct\s+mtk_clk_gate\s*\{", text):
                   block = balanced_block(text, match.start())
                   if block:
                       struct_blocks.append(block)
 
           struct_retains_table_pointer = any(
-              re.search(r"(?:const\\s+)?struct\\s+mtk_gate\\s*\\*\\s*\\w+", block)
+              re.search(r"(?:const\s+)?struct\s+mtk_gate\s*\*\s*\w+", block)
               for block in struct_blocks
           )
           assigned_table_pointer = bool(re.search(
-              r"\\b\\w+->\\w+\\s*=\\s*(?:&\\s*)?gate\\b|"
-              r"\\b\\w+->\\w+\\s*=\\s*(?:&\\s*)?gates\\s*\\[",
+              r"\b\w+->\w+\s*=\s*(?:&\s*)?gate\b|"
+              r"\b\w+->\w+\s*=\s*(?:&\s*)?gates\s*\[",
               joined
           ))
           copies_scalar_fields = all(
@@ -286,8 +286,8 @@ jobs:
               "- Scalar field copies into allocated clk state do not require the table itself to remain resident.",
               "- These indicators are source-pattern checks; review the captured exact function bodies before changing annotations.",
           ]
-          Path("evidence/clock-table-lifetime-audit.txt").write_text("\\n".join(out) + "\\n")
-          print("\\n".join(out))
+          Path("evidence/clock-table-lifetime-audit.txt").write_text("\n".join(out) + "\n")
+          print("\n".join(out))
           PY
           test -s evidence/clock-table-lifetime-audit.txt
 
