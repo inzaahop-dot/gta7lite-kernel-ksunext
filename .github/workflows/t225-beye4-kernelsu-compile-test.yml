@@ -106,6 +106,62 @@ jobs:
           grep -q 'mt8768t_gta7lite_eur_open_00.dtb' source/arch/arm64/boot/dts/mediatek/Makefile
           test -f source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts
 
+      - name: Set reproducible kernel build metadata and normalize embedded kheaders archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_date_epoch="$(git show -s --format=%ct "$GITHUB_SHA")"
+          timestamp="$(date -u -d "@${source_date_epoch}" '+%a %b %-d %T UTC %Y')"
+          {
+            echo "SOURCE_DATE_EPOCH=${source_date_epoch}"
+            echo "KBUILD_BUILD_TIMESTAMP=${timestamp}"
+            echo "KBUILD_BUILD_USER=kernel-builder"
+            echo "KBUILD_BUILD_HOST=sm-t225-ci"
+          } >> "$GITHUB_ENV"
+          {
+            echo "SOURCE_DATE_EPOCH=${source_date_epoch}"
+            echo "KBUILD_BUILD_TIMESTAMP=${timestamp}"
+            echo "KBUILD_BUILD_USER=kernel-builder"
+            echo "KBUILD_BUILD_HOST=sm-t225-ci"
+          } | tee evidence/reproducible-build-metadata.txt
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("source/kernel/gen_kheaders.sh")
+          if not path.is_file():
+              raise SystemExit("FAIL: CONFIG_IKHEADERS source script is missing")
+          lines = path.read_text().splitlines()
+          matches = [
+              i for i, line in enumerate(lines)
+              if "tar" in line and "-Jcf" in line and "$tarfile" in line and "$cpio_dir" in line
+          ]
+          if len(matches) != 1:
+              raise SystemExit(
+                  f"FAIL: expected one kheaders tar creation command; found {len(matches)}"
+              )
+          index = matches[0]
+          indent = re.match(r"^[ \\t]*", lines[index]).group(0)
+          original = lines[index]
+          replacement = [
+              indent + 'find "$cpio_dir" -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} +',
+              indent + 'tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" '
+                       '--owner=0 --group=0 --numeric-owner '
+                       '--mode=u=rw,go=r,a+X -Jcf "$tarfile" -C "$cpio_dir/" . > /dev/null',
+          ]
+          lines[index:index + 1] = replacement
+          path.write_text("\\n".join(lines) + "\\n")
+          Path("evidence/kheaders-normalization-patch.txt").write_text(
+              "PASS: normalized the CONFIG_IKHEADERS tar archive before embedding it.\\n"
+              "All staged header paths are sorted; mtimes use SOURCE_DATE_EPOCH; "
+              "owner/group are 0; file/directory modes are normalized.\\n"
+              "Original command: " + original + "\\n"
+              "Replacement: " + replacement[-1].strip() + "\\n"
+          )
+          print("Normalized CONFIG_IKHEADERS archive metadata.")
+          PY
+
       - name: Record Samsung OSRC archive provenance
         if: github.ref == 'refs/heads/work/t225-module-abi-audit'
         shell: bash
@@ -993,6 +1049,68 @@ jobs:
           } > "$report"
           test -s "$report"
           echo "PMIC dependency and final linker command audit saved: $report"
+
+      - name: Audit deterministic embedded kernel headers archive
+        if: ${{ success() }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import os
+          import tarfile
+
+          archive = Path("source/out/kernel/kheaders_data.tar.xz")
+          if not archive.is_file() or archive.stat().st_size == 0:
+              raise SystemExit("FAIL: generated kernel/kheaders_data.tar.xz is missing")
+          epoch = int(os.environ["SOURCE_DATE_EPOCH"])
+          expected_user = os.environ["KBUILD_BUILD_USER"]
+          expected_host = os.environ["KBUILD_BUILD_HOST"]
+          expected_timestamp = os.environ["KBUILD_BUILD_TIMESTAMP"]
+
+          with tarfile.open(archive, "r:xz") as tf:
+              members = tf.getmembers()
+              names = [m.name for m in members]
+              bad_mtime = [m.name for m in members if m.mtime != epoch]
+              bad_owner = [m.name for m in members if m.uid != 0 or m.gid != 0]
+              compile_member = tf.extractfile("./include/generated/compile.h")
+              if compile_member is None:
+                  raise SystemExit("FAIL: embedded include/generated/compile.h is missing")
+              compile_text = compile_member.read().decode("utf-8", "replace")
+          if bad_mtime:
+              raise SystemExit(f"FAIL: {len(bad_mtime)} kheaders entries have non-deterministic mtimes")
+          if bad_owner:
+              raise SystemExit(f"FAIL: {len(bad_owner)} kheaders entries have non-normalized ownership")
+          if names != sorted(names):
+              raise SystemExit("FAIL: kheaders tar entries are not sorted by name")
+          required = [
+              f'UTS_VERSION "#1 SMP PREEMPT {expected_timestamp}"',
+              f'LINUX_COMPILE_BY "{expected_user}"',
+              f'LINUX_COMPILE_HOST "{expected_host}"',
+          ]
+          missing = [s for s in required if s not in compile_text]
+          if missing:
+              raise SystemExit("FAIL: compile.h does not contain deterministic metadata: " + "; ".join(missing))
+
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          compile_digest = hashlib.sha256(compile_text.encode()).hexdigest()
+          report = [
+              "PASS: embedded CONFIG_IKHEADERS archive exists",
+              f"Entries: {len(members)}",
+              f"All entry mtimes normalized to SOURCE_DATE_EPOCH={epoch}",
+              "All entry uid/gid values normalized to 0",
+              "Tar entries sorted by name",
+              f"compile.h uses KBUILD_BUILD_TIMESTAMP={expected_timestamp}",
+              f"compile.h uses KBUILD_BUILD_USER={expected_user}",
+              f"compile.h uses KBUILD_BUILD_HOST={expected_host}",
+              f"Archive bytes: {archive.stat().st_size}",
+              f"Archive SHA-256: {digest}",
+              f"compile.h SHA-256: {compile_digest}",
+          ]
+          Path("evidence/kheaders-reproducibility-audit.txt").write_text("\\n".join(report) + "\\n")
+          print("\\n".join(report))
+          PY
 
       - name: Upload compile-only evidence and kernel outputs
         if: always()
