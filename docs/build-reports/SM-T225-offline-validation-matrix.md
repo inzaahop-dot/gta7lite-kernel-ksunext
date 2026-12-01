@@ -68,3 +68,27 @@ The image-header audit was corrected after a `pipefail`/SIGPIPE issue in run #19
 ## Release gate
 
 Before describing the build as device-tested, all offline checks above must pass and the exact stock firmware baseline must be matched. Even then, without a physical SM-T225 test, the honest status remains **static-preflighted / unverified on hardware**, not boot-tested or ready for use.
+
+
+## Important DTBO clarification (2026-12-01)
+
+A deeper inspection of the run #199 artifact's decompiled `mt8768t_gta7lite_eur_open_00.dtb` shows that this board-specific blob is a **device-tree overlay (DTBO)**, not a standalone base DTB. Its structure contains `fragment@...` nodes, `__fixups__`, `__local_fixups__`, `__symbols__`, and `dtbo-hw_rev` metadata. The compatible strings identify the Samsung Tab A7 Lite / MT8768T target, but they do not prove that the matching base device tree is present or correctly paired.
+
+Therefore, the earlier wording “DTB validation passed” was too broad. What passed in run #199 was decompilation and compatible-string detection of the overlay blob. It did **not** validate the base DTB, the complete DTBO/base-tree pairing, or the stock BEYE4 boot image.
+
+The CI audit is being corrected to identify this artifact explicitly as a DTBO overlay and to require overlay-specific structure: hardware-revision metadata, fragment nodes, fixups, symbols, and target compatible strings. The resulting evidence file is `dtbo-overlay-audit.txt`. A successful rerun will validate the overlay structure only.
+
+## Exact stock boot-image baseline — pending
+
+No exact stock BEYE4 `boot.img`, `vendor_boot.img` (if present in the firmware package), base DTB, or stock `dtbo.img` is included in the run #199 compile-only artifact or the repository branch. The current build artifact contains the kernel `Image.gz`, the board DTBO overlay, modules, and static audit evidence only.
+
+Without the exact stock firmware images, this project cannot compare boot-image header version, page size, kernel/ramdisk offsets, cmdline, base-DTB placement, DTBO table metadata, or the stock overlay pairing. These checks remain pending and must not be inferred from the kernel build.
+
+## Corrected release status
+
+- Kernel compile and offline ARM64 image/module checks: **passed** in run #199.
+- Samsung board DTBO overlay structural check: corrected CI audit pending rerun.
+- Base DTB / DTBO pairing and exact BEYE4 boot-image metadata: **not yet validated**.
+- Physical SM-T225 boot and peripheral testing: **not performed**.
+
+The overall status remains **compile-verified / partially static-preflighted / unverified on hardware**. No bootability or device-readiness claim is made.
