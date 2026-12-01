@@ -238,6 +238,7 @@ A size-only calculation using the CI #208 kernel payload and the unchanged stock
 - The primary vbmeta `boot` hash descriptor matches the first 17,734,160 bytes of the supplied boot image using the descriptor salt and SHA-256.
 - The primary vbmeta `recovery` hash descriptor matches the first 29,616,656 bytes of the supplied recovery image using the descriptor salt and SHA-256.
 - The signatures were verified against embedded keys. This does not independently establish that those keys chain to a Samsung-trusted root. Hashtree descriptors for system/vendor partitions were not verified because those partition images were not included in `cfg.7z`.
+- The existing `vbmeta.img` authenticates the stock `boot.img` bytes only. The CI kernel is not a complete boot image, and no new vbmeta signed with a trusted key is generated; successful verification of the supplied stock images does not mean a modified boot image would pass AVB.
 
 ### Remaining boundary
 
