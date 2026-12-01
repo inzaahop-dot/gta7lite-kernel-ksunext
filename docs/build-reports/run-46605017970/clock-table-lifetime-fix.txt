@@ -1,0 +1,7 @@
+source/drivers/clk/mediatek/clk-mt6765-pg.c: scp_clks __initdata -> resident data
+source/drivers/clk/mediatek/clk-mt6765-audio.c: audio_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-img.c: img_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-cam.c: cam_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-mipi0a.c: mipi0a_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-mm.c: mm_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-vcodec.c: venc_clks __initconst -> resident data
