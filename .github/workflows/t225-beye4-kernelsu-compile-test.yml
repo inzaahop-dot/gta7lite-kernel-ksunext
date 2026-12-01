@@ -142,7 +142,7 @@ jobs:
                   f"FAIL: expected one kheaders tar creation command; found {len(matches)}"
               )
           index = matches[0]
-          indent = re.match(r"^[ \\t]*", lines[index]).group(0)
+          indent = re.match(r"^[ \t]*", lines[index]).group(0)
           original = lines[index]
           replacement = [
               indent + 'find "$cpio_dir" -exec touch -h -d "@${SOURCE_DATE_EPOCH}" {} +',
