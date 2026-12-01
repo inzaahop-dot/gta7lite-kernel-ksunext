@@ -1,0 +1,68 @@
+# SM-T225 BEYE4 KernelSU Next — final static audit
+
+Date: 2026-12-01  
+Target: Samsung Galaxy Tab A7 Lite LTE (SM-T225), T225XXSBEYE4, Linux 4.19.191  
+Build evidence: GitHub Actions run 193, commit `cdf7a28affc713af14c03c3fd195875c84f62b41`
+
+## Decision summary
+
+- Keep the stock PMIC configuration unchanged.
+- Do not change the ARM64 linker script or linker flags to silence the RWX warning.
+- Treat the three duplicate PMIC exports as inherited stock-tree warnings requiring a separate compatibility decision, not as a reason to remove stock-selected modules automatically.
+- The compile-only build and module-layout type comparison passed. This does not establish runtime bootability or hardware compatibility.
+
+## PMIC configuration
+
+The selected board DTS `mt8768t_gta7lite_eur_open_00.dts` resolves through `mt6765.dts`, which declares `mediatek,mt6357`, includes `mediatek/mt6357.dtsi`, and references the PMIC accessory-detection node. The selected codec is `mt6357`.
+
+The stock configuration also selects:
+- `CONFIG_BATTERY_MT6357=y`
+- `CONFIG_BATTERY_MT6359=m`
+- `CONFIG_SND_SOC_MT6357_ACCDET=y`
+- `CONFIG_SND_SOC_MT6359_ACCDET=m`
+
+The MT6359 selections are not introduced by the KernelSU changes: the captured stock `/proc/config.gz` includes them. Kconfig has no mutual-exclusion dependency between the variants, so both can be built. Since the user's stated target is stock-compatible behavior, these options remain untouched.
+
+## Duplicate PMIC exports
+
+Build #193 reports three duplicate exports:
+- `tpd_get_boot_mode`: built-in vmlinux and `mt6359_battery.ko`
+- `accdet_read_audio_res`: built-in vmlinux and `mt6359-accdet.ko`
+- `accdet_late_init`: built-in vmlinux and `mt6359-accdet.ko`
+
+The battery symbol is defined in shared `drivers/power/supply/mtk_battery.c`, which is included in both MT6357 and MT6359 composite battery targets. The two ACCDET variants separately define and export identically named interfaces. The build's matching CRC values confirm identical exported prototypes, not identical runtime behavior.
+
+These are modpost warnings, not compile failures. The source/config evidence shows they are consequences of retaining both stock-selected variants. Removing MT6359 modules might suppress the warnings, but would diverge from stock configuration and has not been justified by a runtime module-load test. No PMIC driver was disabled.
+
+## ELF RWX analysis
+
+The ELF has two main LOAD segments. The first is `R E`; the second is `RWE` and contains `.rodata`, symbol tables, init sections, percpu data, `.data`, and `.bss`. The section table marks `.rodata` as `WA`.
+
+The exact generic linker macro explains the `WA` flag: the ARM64 script expands `RO_DATA(PAGE_SIZE)`; the generic `RO_DATA_SECTION` places `.data..ro_after_init` inside the output `.rodata` section. That data must remain writable during initialization and is protected afterwards. Therefore the output section's ELF write flag alone does not mean the final runtime mapping remains writable.
+
+The ARM64 runtime permission path is present in the exact build source:
+1. `CONFIG_STRICT_KERNEL_RWX=y` and `CONFIG_STRICT_MODULE_RWX=y`.
+2. `rodata_enabled` defaults to `true` when strict kernel/module RWX is enabled.
+3. `map_kernel()` maps kernel text as `PAGE_KERNEL_ROX`, init text as RO+X, init/data as RW, and the rodata range initially RW so init-time data can be updated.
+4. `mark_rodata_ro()` changes the range from `__start_rodata` through `__init_begin` to `PAGE_KERNEL_RO`, which includes `.data..ro_after_init`, then calls `debug_checkwx()`.
+5. `kernel_init()` calls `mark_readonly()` after init memory is released.
+
+The link-time RWX PT_LOAD warning remains real and should remain recorded. However, the source-level ARM64 page-table lifecycle deliberately applies finer-grained permissions at runtime. The ARM64 linker script defines no explicit `PHDRS`; its final command contains `-z norelro`, which disables RELRO but is not, by itself, the cause of the RWX segment.
+
+**Decision:** do not add ad-hoc PHDRS, alter section ordering, or change linker flags merely to silence the warning. Such changes could affect image layout and early boot assumptions. A separate controlled linker experiment would be needed before any such patch, followed by validation beyond compile-only CI.
+
+## ABI and build result
+
+- Kernel compilation: success.
+- KernelSU Next UAPI 5 compatibility checks: success.
+- SM-T225 LTE DTB: generated.
+- Stock-vs-KernelSU `module_layout` symbol-type comparison: byte-identical.
+- Stock `/proc/config.gz` vs build config: nine differences, comprising KernelSU additions/settings and toolchain/config metadata; the PMIC selections were retained.
+- Kernel image SHA-256: `1acf384b558f697b7291acac0b4bdff59272835de92ea05acd0e9279f7357024`.
+- DTB SHA-256: `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`.
+- Three duplicate PMIC export warnings remain.
+- Link-time RWX LOAD warning remains.
+
+## Scope and next gate
+
+This is a successful compile-only test, not a validated firmware package. No boot image, flashable package, device operation, or runtime hardware test is claimed. The next engineering gate is independent validation of module loading expectations and a controlled runtime test plan; no kernel-source change is currently justified by the static evidence.
