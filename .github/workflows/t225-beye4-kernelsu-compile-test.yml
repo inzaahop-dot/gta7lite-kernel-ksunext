@@ -875,7 +875,7 @@ jobs:
           grep -qi 'MT8768T' evidence/target-dtb.dts
           {
             echo "PASS: DTB decompiles with dtc"
-            grep -m1 'model =' evidence/target-dtb.dts
+            grep -im1 'compatible =' evidence/target-dtb.dts
             grep -im1 'MT8768T' evidence/target-dtb.dts
           } > evidence/dtb-header-audit.txt
 
