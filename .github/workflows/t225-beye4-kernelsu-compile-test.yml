@@ -815,6 +815,32 @@ jobs:
               raise SystemExit("Expected exactly one default preinit setting")
           preinit.write_text(ptext.replace(enabled, disabled, 1))
 
+          # On Linux 4.19, KernelSU's legacy put_seccomp_filter() path is used.
+          # In that case filter_count is never referenced by app_profile.c, so
+          # injecting it into struct seccomp only needlessly changes task_struct
+          # and breaks MODVERSIONS CRCs for a large portion of the kernel ABI.
+          kbuild = root / "kernel/Kbuild"
+          ktext = kbuild.read_text()
+          start = ktext.find('ifneq ($(shell grep -q "atomic_t filter_count;"')
+          end_marker = "\nendif\n\n# security/selinux backports"
+          end = ktext.find(end_marker, start)
+          if start < 0 or end < 0:
+              raise SystemExit("Pinned KernelSU filter_count backport block changed; refusing blind patch")
+          end += len("\nendif")
+          old_block = ktext[start:end]
+          new_block = """ifneq ($(shell grep -wq "put_seccomp_filter" $(srctree)/kernel/seccomp.c $(srctree)/include/linux/seccomp.h; echo $?),0)
+ifeq ($(shell grep -wq "seccomp_filter_release" $(srctree)/kernel/seccomp.c $(srctree)/include/linux/seccomp.h; echo $?),0)
+ifneq ($(shell grep -q "atomic_t filter_count;" $(srctree)/include/linux/seccomp.h; echo $?),0)
+$(info -- KSU_NEXT: patching struct seccomp for filter_count (seccomp_filter_release fallback))
+$(shell sed -i \\
+        -e '/int mode;/a\\\\tatomic_t filter_count;' \\
+        -e '/#include <linux\\/thread_info.h>/a\\#include <linux/atomic.h>' \\
+$(srctree)/include/linux/seccomp.h)
+endif
+endif
+endif"""
+          kbuild.write_text(ktext[:start] + new_block + ktext[end:])
+
           report = [
               "Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5",
               "Kernel source base: pinned legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a",
@@ -822,6 +848,8 @@ jobs:
               "EVENT_SERVICES: verified present; one-shot path returns 1 to start services",
               "UAPI-6 preinit: compiled for compatibility but disabled by default",
               "UAPI-6 symbol-lookup extension: not used by UAPI-5 manager",
+              "Linux 4.19 seccomp compatibility: keep legacy put_seccomp_filter path; do not inject unused filter_count into task_struct",
+              "Reason: avoid needless struct seccomp/task_struct layout changes and MODVERSIONS CRC drift",
               "No manager version spoofing; kernel version remains derived from pinned source",
           ]
           Path("evidence/ksu-uapi-compatibility.txt").write_text("\n".join(report) + "\n")
@@ -1282,7 +1310,11 @@ jobs:
           grep -q 'static int can_umount' source/fs/namespace.c
           grep -q 'int path_umount' source/fs/namespace.c
           grep -q 'int path_umount' source/fs/internal.h
-          grep -q 'atomic_t filter_count;' source/include/linux/seccomp.h
+          if grep -wq 'put_seccomp_filter' source/kernel/seccomp.c source/include/linux/seccomp.h; then
+            ! grep -q 'atomic_t filter_count;' source/include/linux/seccomp.h
+          elif grep -wq 'seccomp_filter_release' source/kernel/seccomp.c source/include/linux/seccomp.h; then
+            grep -q 'atomic_t filter_count;' source/include/linux/seccomp.h
+          fi
           grep -q 'selinux_inode' source/security/selinux/include/objsec.h
           grep -q 'selinux_cred' source/security/selinux/include/objsec.h
           {
