@@ -31,7 +31,7 @@ def read_versions(module: Path, objcopy: str, temp: Path) -> list[tuple[str, int
     rows = []
     for off in range(0, len(data), 64):
         crc = struct.unpack_from("<Q", data, off)[0] & 0xffffffff
-        name = data[off + 8:off + 64].split(b"\\0", 1)[0].decode("ascii", "strict")
+        name = data[off + 8:off + 64].split(b"\0", 1)[0].decode("ascii", "strict")
         if name:
             rows.append((name, crc))
     return rows
@@ -47,7 +47,7 @@ def read_vendor_exports(module: Path, readelf: str) -> dict[str, int]:
             continue
         if not in_kcrctab:
             continue
-        match = re.search(r"([0-9a-fA-F]{16})\\s+__crc_(\\S+)\\s+\\+\\s+0$", line)
+        match = re.search(r"([0-9a-fA-F]{16})\s+__crc_(\S+)\s+\+\s+0$", line)
         if match:
             name = match.group(2)
             crc = int(match.group(1), 16) & 0xffffffff
@@ -60,7 +60,7 @@ def read_vendor_exports(module: Path, readelf: str) -> dict[str, int]:
 def read_modinfo(module: Path, readelf: str) -> list[str]:
     output = run([readelf, "-p", ".modinfo", str(module)])
     return [m.group(1) for line in output.splitlines()
-            if (m := re.search(r"\\]\\s*(.+)$", line))]
+            if (m := re.search(r"\]\s*(.+)$", line))]
 
 
 def main() -> int:
@@ -114,7 +114,6 @@ def main() -> int:
     kernel_imports = vendor_imports = kernel_mismatches = vendor_mismatches = 0
     unresolved = []
     mismatch_details = []
-    vendor_missing = []
     for module, rows in imports.items():
         for name, crc in rows:
             if name in symvers:
@@ -161,7 +160,7 @@ def main() -> int:
                                   or unresolved or release_mismatches) else "FAIL",
         "scope": "Checks supplied modules only; does not prove runtime module loading or cover modules absent from the supplied set.",
     }
-    rendered = json.dumps(report, indent=2) + "\\n"
+    rendered = json.dumps(report, indent=2) + "\n"
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(rendered)
