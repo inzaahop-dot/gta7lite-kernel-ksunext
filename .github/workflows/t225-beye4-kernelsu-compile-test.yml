@@ -1224,7 +1224,7 @@ jobs:
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           test -s source/out/.config
       - name: Build stock-config ABI control (KernelSU disabled)
-        (if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-ksu-seccomp-abi-isolation') && contains(github.event.head_commit.message, '[stock-abi-baseline]')
+        if: (github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-ksu-seccomp-abi-isolation') && contains(github.event.head_commit.message, '[stock-abi-baseline]')
         shell: bash
         run: bash scripts/build-stock-abi-baseline.sh
       - name: Compile LTE BEYE4 kernel with KernelSU Next
