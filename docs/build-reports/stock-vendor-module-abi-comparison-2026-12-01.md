@@ -142,3 +142,10 @@ Run #241 completed successfully after the clock-table lifetime regression guard 
 - SHA-256: `af527923668484f0ddb501d8fc8b733c8ab74ee9a7718f5f31c179ee47dc1a77`
 
 This confirms that the seven clock-table annotation removals and the new guard did not alter the exported symbol CRC table. The known KSU-vs-stock ABI delta remains unchanged pending the seccomp isolation experiment.
+
+
+## Correction: lifetime reasoning for all seven MT6765 tables
+
+The earlier source-pattern note that scalar gate fields are copied by registration did not establish that the tables could be `__initconst`: the tables are read by the platform-driver probe before registration, and that probe may run after init memory is released. Exact Samsung source inspection confirms that each of the six `mtk_clk_register_gates()` tables (`audio_clks`, `img_clks`, `cam_clks`, `mipi0a_clks`, `mm_clks`, `venc_clks`) is read by its corresponding MT6765 platform driver's `.probe` callback. `scp_clks` is similarly consumed by the SCPSYS platform probe. All seven must therefore remain resident until their probes run.
+
+The compile workflow keeps all seven resident. Run #241 verified the `scp_clks` guard and compiled successfully. The latest workflow edit extends the regression guard to verify all six remaining table-to-probe relationships as well; that check is awaiting CI.
