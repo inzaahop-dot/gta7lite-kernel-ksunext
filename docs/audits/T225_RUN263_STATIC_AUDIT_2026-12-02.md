@@ -129,3 +129,14 @@ The existing AOSP-compatible FEC audit for those exact hashes reports full recon
 Run #263's kernel and the ten supplied stock modules now have strong static ABI evidence. The latest candidate is structurally repacked and fits the stock descriptor's image-size boundary, and all currently available root hash targets plus PRISM/OPTICS FEC evidence pass. However, the candidate is not authenticated by the stock AVB descriptor, the full AP/`super.img` evidence is absent, exact bootloader acceptance is unknown, and no recovery/runtime test has been performed.
 
 No flashable Odin package has been created or approved.
+
+
+## 6. Samsung source-tree provenance audit — run #14
+
+A separate source-only GitHub Actions audit completed successfully: [run #14](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46826242873), commit `13125eaa1388078c80b9b347423a5f43e7313fc5`. Artifact: `t225-beye4-source-tree-audit`, ID `15578112600`, SHA-256 `ed8575691ea1bc0b8535dff937cd71b4621b69cdc41ae993f89579cf4907102f`.
+
+The workflow verified the pinned Samsung OSRC base archive SHA-256 `5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806` and T225 BEYE4 delta archive SHA-256 `a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634`, assembled the T220 base plus T225 delta, and confirmed the expected LTE target files including `gta7lite_defconfig` and `mt8768t_gta7lite_eur_open_00.dts` are present. These are mirror integrity pins, not Samsung-authenticated signatures. The audit is provenance/structure only; it performs no kernel build or device operation.
+
+**Build-script caution:** the upstream Samsung `build_kernel.sh` shown in the source archive invokes `gta7litewifi_defconfig`, while the T225 LTE build instructions specify `gta7lite_defconfig`. The run #263 workflow does not use that script's Wi-Fi defconfig; it starts from the captured T225 BEYE4 running-kernel `.config`, enables only the two KernelSU options, and validates the expected LTE DTB. Do not substitute the upstream helper script for the controlled LTE workflow.
+
+The source-only audit artifact was independently downloaded and inspected. Its manifest explicitly states that no KernelSU changes, kernel build, package, signing, publishing, or device operation was performed.
