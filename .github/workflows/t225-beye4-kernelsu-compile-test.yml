@@ -793,6 +793,10 @@ jobs:
           mkdir -p "$compat_dir"
           ln -sfn "$clang_real" "$compat_dir/clang"
           ln -sfn "$clangxx_real" "$compat_dir/clang++"
+          # AOSP archive ships compiler launchers plus their .real binaries.
+          # Mirror the .real files because the launchers resolve them beside $0.
+          ln -sfn "$GITHUB_WORKSPACE/toolchain/bin/clang.real" "$compat_dir/clang.real"
+          ln -sfn "$GITHUB_WORKSPACE/toolchain/bin/clang++.real" "$compat_dir/clang++.real"
           ln -sfn "$lld_real" "$compat_dir/ld.lld"
           ln -sfn "$GITHUB_WORKSPACE/toolchain" "$GITHUB_WORKSPACE/source/toolchain"
           test -x "$GITHUB_WORKSPACE/source/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
