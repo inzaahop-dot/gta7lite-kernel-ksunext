@@ -908,9 +908,9 @@ jobs:
           add_decl_before("fs/open.c", r"(?m)^(?:static\s+)?(?:long|int)\s+do_faccessat\s*\(",
               "extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,\n"
               "        int *mode, int *flags);")
-          # Linux 4.19 exposes faccessat as a SYSCALL_DEFINE3 body;
-          # there is no standalone do_faccessat() helper in this source tree.
-          # The syscall wrapper owns dfd/filename/mode; inject at its opening brace.
+          # Linux 4.19 has a do_faccessat() helper, but keep this hook in the
+          # public faccessat syscall wrapper. This avoids changing internal
+          # helper callers and the separate access() syscall path.
           p = root / "fs/open.c"
           text = p.read_text()
           faccessat_pattern = r"(?m)^SYSCALL_DEFINE3\s*\(\s*faccessat\b[^)]*\)\s*\{"
