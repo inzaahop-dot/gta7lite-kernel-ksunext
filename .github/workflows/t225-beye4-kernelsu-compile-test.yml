@@ -1277,7 +1277,7 @@ jobs:
           test -s evidence/stock-vs-build-config-diff.txt
 
       - name: Compare stock and KernelSU module_layout symbol types
-        if: github.ref == 'refs/heads/work/t225-module-abi-audit' || github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
+        if: github.ref == 'refs/heads/work/t225-module-abi-audit' || github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-beye4-lld-validation'
         shell: bash
         run: |
           set -euo pipefail
@@ -1319,11 +1319,11 @@ jobs:
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           test -s source/out/.config
       - name: Build stock-config ABI control (KernelSU disabled)
-        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
+        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-beye4-lld-validation'
         shell: bash
         run: bash scripts/build-stock-abi-baseline.sh
       - name: Verify stock and KernelSU configs differ only by KernelSU options
-        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
+        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-beye4-lld-validation'
         shell: bash
         run: |
           set -euo pipefail
@@ -1368,7 +1368,7 @@ jobs:
               raise SystemExit("Non-KernelSU configuration drift detected")
           PY
       - name: Materialize KernelSU Next compatibility backports after stock ABI baseline
-        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
+        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-beye4-lld-validation'
         shell: bash
         run: |
           set -euo pipefail
@@ -1469,7 +1469,7 @@ jobs:
           } > evidence/manifest.txt
 
       - name: Compare stock-config and KernelSU Module.symvers CRCs
-        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
+        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-beye4-lld-validation'
         shell: bash
         run: |
           set -euo pipefail
