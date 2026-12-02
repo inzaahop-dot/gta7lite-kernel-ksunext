@@ -194,3 +194,60 @@ Fresh comparison against the previously recorded stock-image hashes passes for `
 - Modified KernelSU boot candidate: still does not match the stock AVB boot descriptor and has not been runtime-tested.
 
 **Release decision remains HOLD — NOT READY TO FLASH.** The AP subset resolves several missing image inputs and permits further checks, but does not close the super-partition, FEC, AVB acceptance, or device-runtime gates.
+
+
+## 11. Superseding static recheck — 2026-12-02
+
+This section supersedes earlier statements in this file about missing BL/CP/CSC/HOME_CSC checks, incomplete PRISM/OPTICS FEC, and unverified root hash targets. The full AP TAR.MD5 and `super.img` remain unavailable.
+
+### 11.1 Firmware archives and root hash descriptors
+
+The supplied `Download.7z` contains BL, CP, CSC, and HOME_CSC TAR.MD5 files. Their appended MD5 strings were recomputed over each TAR payload and all four matched. The BL, CP, CSC, and HOME_CSC TAR member tables parse successfully.
+
+The supplied BL members were decompressed. Fresh salted SHA-256 comparisons against root vbmeta now pass for all five root hash descriptors:
+- `boot`: stock `boot.img`
+- `bootloader`: first 256,000 bytes of decompressed `preloader.img`
+- `lk`: first 1,784,656 bytes of decompressed `lk-verified.img`
+- `recovery`: stock `recovery.img`
+- `tee1`: first 781,536 bytes of decompressed `tee-verified.img`
+
+The AP-derived `Ap.7z` subset was freshly decompressed; its boot, DTBO, recovery, vbmeta, and vbmeta_system hashes match the pinned BEYE4 values.
+
+### 11.2 PRISM / OPTICS provenance and FEC
+
+The PRISM and OPTICS LZ4 members from CSC and HOME_CSC are byte-identical across the two archives. LZ4 decompression followed by Android sparse-to-raw conversion reproduces the exact raw image hashes already covered by `docs/PRISM_OPTICS_FEC_VERIFICATION.md`:
+- PRISM: `ae4846183be4aa9550e1e2150d5891729394e301e6f489d59e4602e59ac66843`
+- OPTICS: `dd72607968e947875438b600eec12dcc48d117d9884199c419fc840de6db6545`
+
+The existing AOSP-compatible FEC audit for these exact inputs reports 255 corrected bytes in data block 0, no uncorrectable codewords, complete reconstructed hashtree matches, and signed-root matches for both images. This supersedes the older section 3 and section 10 statements that FEC decoding was incomplete.
+
+### 11.3 Actual stock vendor-module ABI against run #263
+
+The supplied `t225-stock-modules-abi.zip` contains ten modules listed in `modules.load`. All ten vermagic strings match `4.19.191-28847731-abT225XXSBEYE4`.
+
+Compared with run #263's `Module.symvers` and vendor exports in the supplied module set:
+- 983 symbol-version imports checked across ten modules.
+- 909 kernel imports: zero CRC mismatches.
+- 74 vendor-module imports: zero CRC mismatches.
+- Zero unresolved imports within the supplied set.
+- `module_layout` CRC `0xa6405d15` in all ten modules.
+
+A reproducible verifier is committed at `tools/audit_stock_vendor_module_abi.py`. This check covers the supplied module set only; it is not a runtime module-load test.
+
+### 11.4 Run #263 boot candidate
+
+Run #263 artifact `15588538167` supplies `Image.gz` (15,211,702 bytes; SHA-256 `117f12f50b9c6272becbac81531049f9e4be5b93e71be518f0ac6976edd5b42e`). A separate structural candidate was assembled from this kernel and the exact pinned stock boot.
+
+Candidate SHA-256: `3b380f85ad9e48b0f12eb0ea0b3e709d23e4ad5b07c9489a00d48f8f360fdc89`.
+
+The Android boot v2 header, ARM64 gzip payload, preserved stock ramdisk, base-DTB container, 703-byte trailer, and recomputed boot ID all pass read-back checks. Candidate payload ends at 17,103,376, within the stock descriptor image-size range of 17,734,160 bytes. The candidate salted digest does not match the stock boot descriptor; the stock AVB footer and embedded vbmeta are absent. It is an unsigned structural analysis artifact only.
+
+### 11.5 Remaining blockers and decision
+
+- Full AP TAR.MD5 is still absent. The available `Ap.7z` is an eleven-image subset, not the complete AP archive.
+- `super.img` and actual logical-partition contents for `odm`, `product`, `system`, `system_ext`, and `vendor` remain unavailable; their hashtrees are not fully verified.
+- Exact BEYE4 unlocked-bootloader acceptance of a modified boot remains unverified.
+- A verified end-to-end recovery/restore path and all device runtime tests remain unperformed.
+- Compiler-warning review remains open.
+
+**Decision remains HOLD — DO NOT FLASH.** The current boot candidate is not authenticated by the stock AVB descriptor, and static validation does not establish device acceptance or bootability.
