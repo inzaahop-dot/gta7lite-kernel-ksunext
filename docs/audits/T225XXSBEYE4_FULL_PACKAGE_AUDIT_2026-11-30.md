@@ -251,3 +251,21 @@ The Android boot v2 header, ARM64 gzip payload, preserved stock ramdisk, base-DT
 - Compiler-warning review remains open.
 
 **Decision remains HOLD — DO NOT FLASH.** The current boot candidate is not authenticated by the stock AVB descriptor, and static validation does not establish device acceptance or bootability.
+
+
+
+## 11. Superseding correction — full AP and extracted super files previously supplied (2026-12-02)
+
+The earlier statements that the user had not supplied the full AP or super files described only the limited subset mounted in the then-current workspace. They do not accurately describe the user's prior uploads.
+
+Prior conversation records confirm the full AP TAR.MD5 was supplied:
+
+- `AP_T225XXSBEYE4_T225XXSBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT_meta_RKEY_OS14.tar.md5`
+- Recorded SHA-256: `a235b591456b61e936d8a1d5e749b42666ad223d7484c49f05031f5f39eb2b8f`
+- Previously described as approximately 4.13 GB (another message rounded it to approximately 6 GB; the actual archive size must be read from its file metadata).
+
+The user also reported that a separate `download.zip` contained the AP material and all files extracted from `super`. Its complete member list and exact hashes are not currently available in the mounted workspace, so this report does not claim that those extracted logical partitions have now been independently revalidated.
+
+The current `Ap.7z`/ `cfg.7z` attachments are an eleven-image subset and `Download.7z` contains BL/CP/CSC/HOME_CSC; none of those current files should be treated as evidence that the full AP was never supplied. The previous full-AP upload and SHA-256 record remain valid provenance until contradicted by a byte-level recheck.
+
+**Corrected status:** full AP supply is confirmed by prior conversation records; direct revalidation of the full AP member inventory and the extracted `super` logical-partition bytes is pending because those earlier attachments are not currently mounted here. No re-upload is requested. The five AVB logical partition hashtrees remain unverified in this current session until those exact bytes are recovered and checked.
