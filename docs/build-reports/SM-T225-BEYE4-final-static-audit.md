@@ -106,3 +106,25 @@ The already-uploaded `Ap.7z` and `Download.7z` archives were re-materialized and
 - Archive SHA-256 values and the complete member lists are documented in [the stock-vendor archive inventory](run-46710910687-stock-vendor-archive-inventory.md).
 
 The missing evidence is specifically the stock BEYE4 `super.img.lz4` (or an extracted `vendor.img`) from the matching AP package. Until it is available, the stock module-load policy cannot be established. This does not prove the MT6359 modules are unused; it leaves the exact runtime relevance of the confirmed duplicate-export collision unresolved. No PMIC config or driver was changed.
+
+
+## Correction: stock vendor module ABI control build (run #236)
+
+The earlier statement that byte-identical `module_layout` symtypes established the stock module ABI was incomplete. A full stock-config control build and direct comparison of all 983 imports from the ten supplied stock vendor modules supersede that limited check.
+
+- Stock-config control: 909 exact kernel-export CRC matches, zero mismatches; 74 remaining references are vendor-module dependencies (73) plus one weak optional reference.
+- KernelSU-enabled build: 565 exact, 344 mismatches, plus the same 74 non-kernel/weak references.
+- All 344 mismatches match the stock-config CRC for the same symbol. `module_layout` CRC is `0xa6405d15` in the stock control and `0xee258c2f` in the KSU build.
+- The two final configs differ in enabled options only by `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`.
+
+**Updated decision:** stock vendor module ABI compatibility is not established for the current KernelSU-enabled build. The matching kernel release string and vermagic do not override the 344 symbol-version mismatches. Do not bypass MODVERSIONS checks or attempt a device test with this ABI unresolved. Detailed comparison: [stock vendor module ABI report](stock-vendor-module-abi-comparison-2026-12-01.md).
+
+## Correction: MT6765 clock-table lifetime
+
+The exact Samsung source audit found `scp_clks` declared with `__initdata`, but read by `init_clk_scpsys()` from `clk_mt6765_scpsys_probe()`, the platform driver's probe callback. Probe may occur after init memory is released. The compile workflow removes that annotation and conservatively keeps all seven audited MT6765 clock tables resident. A new CI regression guard verifies that `scp_clks` remains resident and that the probe path still consumes it. Run #241 passed the updated lifetime-fix step; its full compile is still in progress at the time of this update.
+
+## ABI root-cause experiment in progress
+
+The pinned KernelSU Next Kbuild contains an automatic compatibility edit that adds `filter_count` to `struct seccomp` whenever the field is absent. In the Samsung Linux 4.19.191 source snapshot, `put_seccomp_filter()` is declared and implemented, while `seccomp_filter_release()` and `filter_count` are absent. KernelSU's 4.19 code path therefore has the legacy `put_seccomp_filter(current)` path available; the unconditional field addition appears unnecessary and changes a structure embedded in `task_struct`.
+
+A separate experiment (run #238) omits only that Kbuild seccomp-field patch while retaining the other pinned KernelSU code and manual hooks. It is compiling now. This is a diagnostic experiment, not yet a production fix; only a successful build plus exact comparison of all stock vendor imports can confirm whether it restores ABI compatibility.
