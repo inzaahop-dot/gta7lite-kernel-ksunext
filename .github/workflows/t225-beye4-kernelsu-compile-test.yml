@@ -832,7 +832,7 @@ jobs:
               Path("source/kernel/seccomp.c").read_text(errors="replace")
               + Path("source/include/linux/seccomp.h").read_text(errors="replace")
           )
-          if not re.search(r"\\bput_seccomp_filter\\b", seccomp_source):
+          if not re.search(r"\bput_seccomp_filter\b", seccomp_source):
               raise SystemExit("Expected Linux 4.19 put_seccomp_filter() legacy API; refusing ABI-changing seccomp workaround")
           # This 4.19 tree uses put_seccomp_filter() and app_profile.c selects
           # that legacy branch. filter_count is not referenced at this version.
