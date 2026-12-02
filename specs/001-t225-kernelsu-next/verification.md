@@ -77,3 +77,48 @@ The kernel build log contains warnings in legacy vendor/MediaTek/GPU sources (in
 **HOLD — NOT SAFE/APPROVED FOR DEVICE INSTALLATION.**
 
 The kernel compile, stock-derived config, ABI and selected static checks are supported by run #175. A local structural candidate preserves the boot components and fits within the stock descriptor's image-size boundary, but its digest does not match the stock AVB descriptor. Full firmware-chain validation, an acceptable device trust path, a verified recovery route, and device-level validation remain unresolved.
+
+
+## Current checkpoint — 2026-12-02 / run #263
+
+The current working build is GitHub Actions run [#263](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46844380080), commit `e65986a5599ccc1f348e999a0cde72930d18a8f4`, artifact ID `15588538167`. It remains a compile-only workflow artifact.
+
+- `Image.gz`: 15,211,702 bytes; SHA-256 `117f12f50b9c6272becbac81531049f9e4be5b93e71be518f0ac6976edd5b42e`.
+- Decompressed ARM64 Image: 32,583,696 bytes; magic `ARMd`; release `4.19.191-28847731-abT225XXSBEYE4`.
+- Stock-config and KSU `Module.symvers`: 12,601 exports each, zero missing names, zero CRC mismatches.
+- Config parity: six KernelSU-related changes only; zero unexpected non-KSU changes.
+
+### Actual stock vendor-module ABI
+
+The supplied `t225-stock-modules-abi.zip` contains all ten modules named by its `modules.load`. Every module's vermagic matches the exact BEYE4 release.
+
+Independent extraction of each ELF `__versions` section and vendor `__kcrctab` relocations yielded:
+- 983 total symbol-version imports.
+- 909 kernel imports checked against run #263 `Module.symvers`: zero CRC mismatches.
+- 74 vendor-module imports checked against exports in the supplied set: zero CRC mismatches.
+- Zero unresolved imports within the supplied set.
+- `module_layout` CRC `0xa6405d15` in all ten modules.
+
+This is static ABI evidence for the supplied set, not a runtime module-load test. The reusable checker is `tools/audit_stock_vendor_module_abi.py`.
+
+### Run #263 structural boot candidate
+
+A separate local structural candidate was assembled from the run #263 kernel and the exact pinned stock boot image. Candidate SHA-256:
+
+`3b380f85ad9e48b0f12eb0ea0b3e709d23e4ad5b07c9489a00d48f8f360fdc89`
+
+The stock ramdisk, base-DTB container, 703-byte trailing metadata, and recomputed boot ID pass read-back checks. The candidate payload ends at 17,103,376, within the stock boot descriptor's 17,734,160-byte image-size range. Its salted digest does not match the stock descriptor; its stock AVB footer and embedded vbmeta are removed. It is an unsigned structural analysis artifact only.
+
+### Firmware chain recheck
+
+The four TAR.MD5 archives present in `Download.7z` (BL, CP, CSC, HOME_CSC) each have a matching recomputed appended MD5. All five root vbmeta hash descriptors (`boot`, `bootloader`, `lk`, `recovery`, `tee1`) now match the corresponding supplied image bytes. PRISM/OPTICS images extracted from CSC/HOME_CSC reproduce the exact raw hashes already covered by the AOSP-compatible FEC/hashtree verification report.
+
+### Remaining blockers
+
+- The full AP TAR.MD5 and `super.img` are absent; actual logical-partition hashtrees for `odm`, `product`, `system`, `system_ext`, and `vendor` remain unverified.
+- Exact unlocked BEYE4 bootloader acceptance of a modified unsigned boot remains unknown.
+- The complete recovery/restore route has not been tested end-to-end.
+- Device runtime boot, recovery, and KernelSU validation have not been performed.
+- Compiler-warning review against a matching clean-stock baseline remains open.
+
+**Current decision: HOLD — DO NOT FLASH.** See [the run #263 static audit](../../docs/audits/T225_RUN263_STATIC_AUDIT_2026-12-02.md) for hashes, detailed checks, and scope boundaries.
