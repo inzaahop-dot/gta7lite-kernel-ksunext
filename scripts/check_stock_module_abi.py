@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import shutil
 
 ENTRY_SIZE = 64  # ARM64: unsigned long crc (8) + char name[56]
 
@@ -31,11 +32,11 @@ def read_symvers(path: pathlib.Path) -> dict[str, int]:
     return symbols
 
 
-def read_module_versions(module: pathlib.Path) -> dict[str, int]:
+def read_module_versions(module: pathlib.Path, objcopy: str) -> dict[str, int]:
     with tempfile.TemporaryDirectory(prefix="ko-versions-") as tmp:
         section = pathlib.Path(tmp) / "versions.bin"
         proc = subprocess.run(
-            ["objcopy", "--dump-section", f"__versions={section}", str(module)],
+            [objcopy, "--dump-section", f"__versions={section}", str(module)],
             text=True, capture_output=True,
         )
         if proc.returncode != 0 or not section.exists():
@@ -62,10 +63,14 @@ def main() -> int:
     ap.add_argument("--modules", required=True, type=pathlib.Path,
                     help="directory containing stock .ko files (searched recursively)")
     ap.add_argument("--report", type=pathlib.Path, default=pathlib.Path("stock-module-abi-report.txt"))
+    ap.add_argument("--objcopy", default=shutil.which("aarch64-linux-gnu-objcopy") or shutil.which("objcopy"),
+                    help="ARM64-capable GNU objcopy executable")
     ap.add_argument("--allow-missing", action="store_true",
                     help="report missing symbols without failing; CRC mismatches still fail")
     args = ap.parse_args()
 
+    if not args.objcopy:
+        ap.error("No GNU objcopy found; pass --objcopy with an ARM64-capable executable")
     symvers = read_symvers(args.symvers)
     modules = sorted(args.modules.rglob("*.ko"))
     if not modules:
@@ -82,7 +87,7 @@ def main() -> int:
     total = matched = mismatched = missing = 0
     failed = False
     for module in modules:
-        versions = read_module_versions(module)
+        versions = read_module_versions(module, args.objcopy)
         mm = []
         absent = []
         for name, crc in versions.items():
