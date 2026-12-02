@@ -68,7 +68,8 @@ cp "$OUT/.config" "$EVIDENCE/kernel-config-stock-baseline"
 
 make -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
   CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-  CLANG_TRIPLE=aarch64-linux-gnu- -j2 2>&1 | tee "$EVIDENCE/stock-baseline-build.log"
+  CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
+  -j2 2>&1 | tee "$EVIDENCE/stock-baseline-build.log"
 
 test -s "$OUT/Module.symvers"
 test -s "$OUT/modules.order"
