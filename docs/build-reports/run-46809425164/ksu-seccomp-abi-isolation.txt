@@ -1,0 +1,5 @@
+EXPERIMENT ONLY: removed KernelSU Kbuild's automatic 4.19 seccomp filter_count field patch.
+The rest of the pinned KernelSU source, manual syscall hooks, SELinux compatibility edits,
+kernel config, compiler, and Samsung source are unchanged.
+Purpose: test whether the seccomp structure extension contributes to stock vendor ABI CRC drift.
+This is not a proposed production patch and is not device-tested.
