@@ -133,3 +133,12 @@ Run #236 artifact's `clock-table-lifetime-fix.txt` confirms all seven annotation
 This is a conservative lifetime fix (small permanent data cost) and avoids a possible use-after-free if a clock provider probes late. Run #13's exact-source audit captured the caller and platform-driver context; its CI run passed. The audit is static and does not replace runtime validation.
 
 No device operation, boot image, or flashable package was produced.
+
+
+## Run #241 regression check: clock lifetime fix does not alter exported ABI
+
+Run #241 completed successfully after the clock-table lifetime regression guard was added. Its KSU-enabled `Module.symvers` is byte-for-byte identical to run #226:
+- Bytes: 699,151
+- SHA-256: `af527923668484f0ddb501d8fc8b733c8ab74ee9a7718f5f31c179ee47dc1a77`
+
+This confirms that the seven clock-table annotation removals and the new guard did not alter the exported symbol CRC table. The known KSU-vs-stock ABI delta remains unchanged pending the seccomp isolation experiment.
