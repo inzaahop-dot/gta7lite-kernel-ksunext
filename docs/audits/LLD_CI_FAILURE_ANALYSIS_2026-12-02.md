@@ -44,3 +44,7 @@ These fixes are on the dedicated non-release branch `work/t225-beye4-lld-validat
 ## Safety and scope
 
 The workflow remains compile-only. Even a successful LLD build does not resolve the stock AVB descriptor mismatch for the modified boot image, does not prove bootloader acceptance, and does not constitute device runtime validation. No flashing is authorized by this report.
+
+## Additional validation-scope correction
+
+The first dedicated-branch run also skipped the stock-config ABI control, module_layout comparison, and Module.symvers comparison because those steps were conditionally enabled only on the original compile branch. The dedicated LLD branch has now been added to all of those step conditions. A successful KernelSU-only compile on the first attempt would therefore not have been treated as a completed stock-vs-KernelSU parity test.
