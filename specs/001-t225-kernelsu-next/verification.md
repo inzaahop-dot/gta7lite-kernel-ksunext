@@ -48,8 +48,8 @@ This closes structural packaging checks for that exact local candidate, not AVB 
 - The stock `boot` and `recovery` salted hash descriptors match the extracted stock images.
 - Root vbmeta delegates `prism` and `optics` through chained descriptors at rollback-index locations 1 and 2. Child vbmeta signatures and public-key hashes were reported to match the parent chain.
 - PRISM and OPTICS hashtree comparison found one leaf mismatch at data block 0 in each image; all other leaf hashes matched. FEC areas are present, but FEC decoding has **not** been completed. Do not claim these two images are fully verified.
-- Root descriptors for `bootloader`, `lk`, and `tee1` are not all freshly verified against the complete matching BL archive. Actual logical partition contents in `super.img` were not available for full hashtree verification.
-- The complete five-file AP/BL/CP/CSC/HOME_CSC firmware set was not available together for a fresh complete package/member audit.
+- Root descriptors for `boot`, `bootloader`, `lk`, `recovery`, and `tee1` now match the corresponding supplied image bytes. Actual logical partition contents in `super.img` still need a fresh byte-level hashtree comparison.
+- The user previously supplied the full AP TAR.MD5 (recorded SHA-256 `a235b591456b61e936d8a1d5e749b42666ad223d7484c49f05031f5f39eb2b8f`) and reported a separate `download.zip` containing AP and extracted `super` files. Those prior attachments are not currently mounted in this workspace for fresh member/hash verification; this is a workspace-access limitation, not evidence that the user never supplied them.
 
 ## PRISM / OPTICS FEC and hashtree verification — newly completed
 
@@ -115,7 +115,7 @@ The four TAR.MD5 archives present in `Download.7z` (BL, CP, CSC, HOME_CSC) each 
 
 ### Remaining blockers
 
-- The full AP TAR.MD5 and `super.img` are absent; actual logical-partition hashtrees for `odm`, `product`, `system`, `system_ext`, and `vendor` remain unverified.
+- Full AP TAR.MD5 supply is confirmed by prior conversation records, and the user previously reported that `download.zip` included extracted `super` files. Their bytes are not currently mounted for fresh revalidation; actual logical-partition hashtrees for `odm`, `product`, `system`, `system_ext`, and `vendor` therefore remain unverified in this session.
 - Exact unlocked BEYE4 bootloader acceptance of a modified unsigned boot remains unknown.
 - The complete recovery/restore route has not been tested end-to-end.
 - Device runtime boot, recovery, and KernelSU validation have not been performed.
@@ -134,3 +134,8 @@ A separate source-only audit completed successfully in [run #14](https://github.
 - The upstream helper script invokes `gta7litewifi_defconfig`, but the T225 LTE instructions specify `gta7lite_defconfig`. The controlled run #263 LTE workflow avoids that helper script and starts from the captured T225 running-kernel config.
 
 The source-only audit does not change the HOLD decision or close the AP/super, bootloader acceptance, recovery, warning-baseline, or runtime gates.
+
+
+### Superseding AP / super availability clarification — 2026-12-02
+
+Earlier wording that described the full AP and super files as not supplied was inaccurate. Prior conversation records confirm the full AP TAR.MD5 was supplied with recorded SHA-256 `a235b591456b61e936d8a1d5e749b42666ad223d7484c49f05031f5f39eb2b8f`. The user also stated that a separate `download.zip` contained AP material and all extracted files from `super`. These historical attachments are not currently mounted in the active workspace, so their contents have not been independently reopened here. No re-upload is requested. The remaining task is to recover/reopen the prior attachments and perform byte-level validation of all five logical-partition hashtrees; no PASS is claimed until then.
