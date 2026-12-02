@@ -2,19 +2,19 @@
 
 ## Compared artifacts
 
-Both workflow artifacts were downloaded and inspected locally:
+Historical comparison:
 
 - Build #263 artifact: `t225-beye4-kernelsu-compile-only`, artifact ID `15588538167`.
 - Build #279 artifact: `t225-beye4-kernelsu-compile-only`, artifact ID `15615106133`.
 
-The Samsung OSRC source archive SHA-256 values match across both builds:
+The Samsung OSRC source archive SHA-256 values match across those builds:
 
 - T220 base: `5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806`
 - T225 BEYE4 delta: `a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634`
 
-The compiler identifies as the same Android Clang r383902 / LLVM 11.0.1 revision in both artifacts. The selected final linker differs: build #263's recorded cross-linker is GNU ld 2.42; build #279 records LLD 11.0.1 and the final vmlinux command explicitly invokes `toolchain/bin/ld.lld`. The pinned Clang archive SHA differs between the two runs, and the build commits differ, so this is a historical comparison rather than a strict one-variable experiment.
+The compiler identifies as Android Clang r383902 / LLVM 11.0.1. The selected final linker differs: build #263 records GNU ld 2.42; build #279 records LLD 11.0.1 and the final vmlinux command explicitly invokes `toolchain/bin/ld.lld`. The pinned Clang archive SHA and build commits differ, so this is a historical comparison, not a strict one-variable experiment.
 
-## Image size comparison
+## Historical image size comparison
 
 | Measurement | Build #263 | Build #279 | Difference |
 |---|---:|---:|---:|
@@ -23,7 +23,7 @@ The compiler identifies as the same Android Clang r383902 / LLVM 11.0.1 revision
 
 The compressed image increased by about 4.32%; the decompressed image increased by exactly 64 KiB (about 0.20%).
 
-Both gzip files have the gzip XFL header value `2`, which indicates maximum compression. Recompressing build #279's decompressed Image using the system `gzip -n -9` produced a byte-for-byte identical file of 15,869,344 bytes. Therefore, simply rerunning gzip at its maximum level does not recover the required space.
+Both gzip files have the gzip XFL header value `2`, indicating maximum compression. Recompressing build #279's decompressed Image using `gzip -n -9` produced a byte-for-byte identical file. Re-running gzip at maximum compression does not recover the required space.
 
 ## ELF section changes between historical builds
 
@@ -36,36 +36,73 @@ The archived `readelf -SW vmlinux` reports show these notable changes (build #27
 | `.init.data` | 613,408 B | 562,208 B | −51,200 B |
 | `__modver` | 1,704 B | 3,704 B | +2,000 B |
 
-Other ELF debug/string table differences are not evidence of equivalent growth in the bootable Image: the final ARM64 Image is produced from the kernel image sections, not the full debug-bearing vmlinux file.
+Debug/string-table differences are not equivalent to growth in the bootable Image. These section changes do not prove that LLD alone caused the 64 KiB raw Image increase.
 
-These section changes are consistent with a different final link/layout, but they do not prove that LLD alone caused the 64 KiB raw Image increase. The historical comparison also spans different workflow commits and different pinned archive hashes.
+## Controlled same-LLD comparison — build #286
 
-## New controlled comparison queued
-
-The current branch now has diagnostic-only CI changes:
-
-1. Preserve the stock-config control build's own `Image.gz`.
-2. Record stock-config vmlinux section sizes and largest symbols.
-3. Explicitly pass the same pinned LLD executable to the stock-config control build.
-4. Compare stock-config and KernelSU-config compressed/decompressed Image sizes and ELF section sizes in one run.
-
-This will give a more useful same-source, same-toolchain comparison of the six KernelSU configuration changes. The workflow run is queued as run #286:
+Run #286 completed successfully on 2026-12-02:
 
 https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46901282043
 
-## AVB implication
+- Commit: `49ed686c41666c9dac12c69cecae31069d280887`
+- Artifact ID: `15618661799`
+- Artifact SHA-256: `bea7755bb4c809ce5938fd37a720e6739a758e2870dda9ff92cd278b5ad08a99`
+- Pinned linker: LLD 11.0.1; the workflow explicitly selected `toolchain/bin/ld.lld`.
+- Both stock-config control and KernelSU-config builds used the same pinned Samsung OSRC archives and the same pinned Clang/LLD toolchain in this run.
 
-The #279 Image.gz is 657,642 bytes larger than #263. With the verified stock ramdisk and base DTB sizes, the #279 page-aligned boot-v2 layout ends at 17,760,256 bytes, while the previously parsed stock AVB boot descriptor covers 17,734,160 bytes. That is a preliminary 26,096-byte overrun before considering the already-known digest mismatch.
+### Direct Image comparison
 
-AVB hash descriptors are signed metadata for image integrity; changing the covered image bytes requires corresponding valid metadata, not merely a different boot header. See the AOSP AVB design and boot-image header references:
+| Measurement | Stock-config control | KernelSU config | KernelSU delta |
+|---|---:|---:|---:|
+| `Image.gz` | 15,810,459 B | 15,869,889 B | +59,430 B |
+| Decompressed ARM64 `Image` | 32,452,624 B | 32,649,232 B | +196,608 B |
+
+This is the controlled estimate of the size cost associated with the KernelSU configuration/integration in this workflow. The stock control is a workflow-prepared control build, not a pristine vendor rebuild. It is not a measurement of KernelSU's runtime memory overhead.
+
+### ELF section deltas (KernelSU minus stock control)
+
+| Section | Stock | KernelSU | Delta |
+|---|---:|---:|---:|
+| `.text` | 17,878,360 B | 17,943,960 B | +65,600 B |
+| `.rodata` | 9,749,508 B | 9,858,180 B | +108,672 B |
+| `.bss` | 7,306,048 B | 7,474,432 B | +168,384 B |
+| `.init.data` | 544,736 B | 562,208 B | +17,472 B |
+| `__modver` | 1,432 B | 3,192 B | +1,760 B |
+
+The ELF debug sections also differ, but should not be treated as boot-image bytes. The `.bss` increase is zero-initialized memory and is not stored as an equal number of bytes in the compressed kernel image.
+
+### ABI and offline checks
+
+- Stock and KernelSU `Module.symvers` are byte-identical: 12,601 rows; SHA-256 `c9121ab512d2286ca2c43ecc513b23975e0d7ecba9119362578277bb4816fd3b`.
+- `module_layout` symbol-type comparison is byte-identical; diff is empty.
+- Config parity: six KernelSU-related option differences; zero unexpected non-KSU changes.
+- Nine archived ARM64 modules pass static ELF machine and vermagic checks. No runtime module loading was performed.
+- Image gzip integrity, ARM64 Image magic, and kernel release checks pass.
+- DTBO overlay audit passes: Samsung overlay structure, 61 root fragments, nested local fixups, compatible strings, revision metadata, fixups, and symbols.
+- Three duplicate-export warnings remain: `tpd_get_boot_mode`, `accdet_read_audio_res`, and `accdet_late_init`. They are known duplicate exports and have not been removed.
+
+## AVB and boot-image size constraint
+
+The verified stock boot-v2 components have these relevant sizes:
+
+- Kernel Image.gz in build #286: 15,869,889 B.
+- Stock ramdisk: 1,480,439 B.
+- Stock base-DTB container: 407,377 B.
+- Boot page size: 2,048 B.
+- Stock AVB boot descriptor coverage: 17,734,160 B.
+
+With page alignment, the candidate kernel + unchanged stock ramdisk + unchanged base DTB requires 17,760,256 B through the DTB end. This exceeds the stock descriptor coverage by 26,096 B. The already-known AVB digest mismatch is an additional independent blocker. Build #286 is not a boot image and has not been authenticated or tested on-device.
+
+AVB hash descriptors are signed metadata for image integrity; changing covered image bytes requires valid corresponding metadata. See:
 
 - https://android.googlesource.com/platform/external/avb/%2B/pie-release/README.md
 - https://source.android.com/docs/core/architecture/bootloader/boot-image-header
 
 ## Conclusions and limits
 
-- Recompressing the existing Image with maximum gzip compression does not reduce its size.
-- The historical #263-to-#279 change is dominated by the linker/toolchain transition and altered ELF layout, but causation is not isolated yet.
-- The controlled stock-config-vs-KernelSU LLD comparison in run #286 is the next evidence gate.
+- The controlled same-LLD comparison measures a +59,430 B compressed and +196,608 B decompressed Image delta for this KernelSU build.
+- The historical #263-to-#279 size jump cannot be attributed to LLD alone.
+- Recompressing the existing Image at maximum gzip compression does not reduce its size.
+- The candidate remains 26,096 B beyond the stock AVB boot descriptor coverage in the page-aligned layout, before addressing the digest mismatch.
 - No drivers or kernel features have been disabled to chase the size limit.
 - This remains compile and offline analysis only. **Do not flash either artifact.**
