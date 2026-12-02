@@ -1,0 +1,8 @@
+Baseline: captured Samsung T225 BEYE4 stock config
+Source: pinned Samsung OSRC 13155 base + T225 BEYE4 delta
+Kernel release: 4.19.191-28847731-abT225XXSBEYE4
+CONFIG_MODULES=y
+CONFIG_MODVERSIONS=y
+CONFIG_KSU is not set
+f5bd65e8a5afd0aafefcd66923f13ab752c4b531e8a34ad3e57017f735adf984  T225-stock-config.txt
+9e69f5b84c8276c0bb7bef3888bdd40013d3e2f4e5101260e8ac85a8c289dcec  /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-stock/.config

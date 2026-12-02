@@ -1,0 +1,13 @@
+Build type: stock-config ABI control build; KernelSU disabled.
+Source: pinned Samsung OSRC 13155 T220 base + T225 BEYE4 delta.
+Kernel release: 4.19.191-28847731-abT225XXSBEYE4
+CONFIG_MODULES=y
+CONFIG_MODVERSIONS=y
+CONFIG_KSU is not set
+Source-scope limitation: this uses the workflow-prepared source tree.
+The source tree includes Kconfig namespace normalization, the MediaTek clock-table
+lifetime adjustment, and KernelSU Next's idempotent seccomp/SELinux/mount API
+compatibility backports, materialized before this control build. CONFIG_KSU=n.
+This is not a byte-for-byte pristine Samsung build.
+f5bd65e8a5afd0aafefcd66923f13ab752c4b531e8a34ad3e57017f735adf984  /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/T225-stock-config.txt
+9e69f5b84c8276c0bb7bef3888bdd40013d3e2f4e5101260e8ac85a8c289dcec  /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-stock/.config

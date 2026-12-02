@@ -1,0 +1,18 @@
+
+Elf file type is EXEC (Executable file)
+Entry point 0xffffff8008080000
+There are 4 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  LOAD           0x010000 0xffffff8008080000 0xffffff8008080000 0x11385a0 0x11385a0 R E 0x10000
+  LOAD           0x1150000 0xffffff80091c0000 0xffffff80091c0000 0xdd3010 0x14f4d00 RWE 0x10000
+  NOTE           0x1ae9678 0xffffff8009b59678 0xffffff8009b59678 0x00003c 0x00003c R   0x4
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0x10
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     .head.text .text 
+   01     .rodata __ksymtab __ksymtab_gpl __kcrctab __kcrctab_gpl __ksymtab_strings __param __modver __ex_table .notes .init.text .exit.text .altinstructions .altinstr_replacement .init.data .data..percpu .data .got.plt ".mmuoff.data.read" __bug_table .mmuoff.data.write .bss 
+   02     .notes 
+   03     

@@ -1,0 +1,27 @@
+### tpd_get_boot_mode
+source/out/vmlinux:000000009a80b8a9 A __crc_tpd_get_boot_mode
+source/out/vmlinux:ffffff8009b3a83e r __kstrtab_tpd_get_boot_mode
+source/out/vmlinux:ffffff8009af6ac0 r __ksymtab_tpd_get_boot_mode
+source/out/vmlinux:ffffff8008c73808 T tpd_get_boot_mode
+source/out/drivers/power/supply/mt6359_battery.ko:000000009a80b8a9 A __crc_tpd_get_boot_mode
+source/out/drivers/power/supply/mt6359_battery.ko:0000000000000000 r __kstrtab_tpd_get_boot_mode
+source/out/drivers/power/supply/mt6359_battery.ko:0000000000000000 r __ksymtab_tpd_get_boot_mode
+source/out/drivers/power/supply/mt6359_battery.ko:00000000000012b4 T tpd_get_boot_mode
+### accdet_read_audio_res
+source/out/vmlinux:000000003746acd8 A __crc_accdet_read_audio_res
+source/out/vmlinux:ffffff8009b41fa0 r __kstrtab_accdet_read_audio_res
+source/out/vmlinux:ffffff8009aeb998 r __ksymtab_accdet_read_audio_res
+source/out/vmlinux:ffffff8008e229a4 T accdet_read_audio_res
+source/out/sound/soc/codecs/mt6359-accdet.ko:000000003746acd8 A __crc_accdet_read_audio_res
+source/out/sound/soc/codecs/mt6359-accdet.ko:0000000000000000 r __kstrtab_accdet_read_audio_res
+source/out/sound/soc/codecs/mt6359-accdet.ko:0000000000000008 r __ksymtab_accdet_read_audio_res
+source/out/sound/soc/codecs/mt6359-accdet.ko:00000000000001fc T accdet_read_audio_res
+### accdet_late_init
+source/out/vmlinux:0000000080c9cb7b A __crc_accdet_late_init
+source/out/vmlinux:ffffff8009b41fb6 r __kstrtab_accdet_late_init
+source/out/vmlinux:ffffff8009aeb990 r __ksymtab_accdet_late_init
+source/out/vmlinux:ffffff8008e239a8 T accdet_late_init
+source/out/sound/soc/codecs/mt6359-accdet.ko:0000000080c9cb7b A __crc_accdet_late_init
+source/out/sound/soc/codecs/mt6359-accdet.ko:0000000000000016 r __kstrtab_accdet_late_init
+source/out/sound/soc/codecs/mt6359-accdet.ko:0000000000000000 r __ksymtab_accdet_late_init
+source/out/sound/soc/codecs/mt6359-accdet.ko:0000000000001350 T accdet_late_init

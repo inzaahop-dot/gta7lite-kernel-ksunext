@@ -1,0 +1,622 @@
+=== Selected generated configuration ===
+
+=== Relevant Kconfig and Makefile definitions ===
+--- source/drivers/power/supply/Kconfig
+656-	depends on MFD_MT6397
+657-	default n
+658-	help
+659-	  Say Y to enable support for MTK battery Algorithm.
+660-	  It is fuel gauge algorithm , The driver get various
+661-	  battery information from hardware to calculate
+662-	  Battery percentage.
+663-
+664:config BATTERY_MT6357
+665-	tristate "MT6357 fuel gauge support"
+666-	depends on MFD_MT6397
+667-	depends on NET
+668-	default m
+669-	help
+670-	  Say Y to enable support for MT6357 battery driver.
+671-	  it measure battery current and temperature to provide
+672-	  battery information , It issues interrupt when trigger
+673-	  threshold is met.
+674-
+675:config BATTERY_MT6359
+676-	tristate "MT6359 fuel gauge support"
+677-	depends on MFD_MT6397
+678-	depends on NET
+679-	default m
+680-	help
+681-	  Say Y to enable support for MT6359 battery driver.
+682-	  it measure battery current and temperature to provide
+683-	  battery information , It issues interrupt when trigger
+684-	  threshold is met.
+685-
+686-config CHARGER_MT6360
+687-	tristate "Mediatek MT6360 Charger Driver"
+688-	depends on MFD_MT6360
+689-	depends on REGULATOR
+690-	select EXTCON
+691-	help
+692-	  Say Y here to enable MT6360 Charger Part.
+693-	  support High-Accuracy Voltage/Current Regulation,
+--- source/drivers/power/supply/Makefile
+30-obj-$(CONFIG_CHARGER_CROS_USBPD)	+= cros_usbpd-charger.o
+31-obj-$(CONFIG_CHARGER_BQ25601) += bq25601.o
+32-obj-$(CONFIG_CHARGER_RT9458) += rt9458.o
+33-obj-$(CONFIG_CHARGER_RT9465) += rt9465.o
+34-obj-$(CONFIG_CHARGER_RT9466) += rt9466.o
+35-obj-$(CONFIG_CHARGER_RT9467) += rt9467.o
+36-obj-$(CONFIG_CHARGER_RT9471) += rt9471.o
+37-obj-$(CONFIG_CHARGER_MT6360) += mt6360_charger.o
+38:obj-$(CONFIG_BATTERY_MT6357) += mt6357_battery.o
+39:mt6357_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o mtk_battery_algo.o  mt6357-gauge.o mtk_battery_daemon.o
+40:obj-$(CONFIG_BATTERY_MT6359) += mt6359_battery.o
+41:mt6359_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o mtk_battery_algo.o mtk_battery_daemon.o mt6359-gauge.o
+42:obj-$(CONFIG_CHARGER_TYPE_MT6357) += mt6357-charger-type.o
+43-obj-$(CONFIG_MTK_CHARGER) += charger_class.o mtk_basic_charger.o mtk_charger.o mtk_charger_algorithm_class.o mtk_charger_intf.o adapter_class.o mtk_pd_adapter.o mtk_pd.o mtk_pd_hal.o mtk_pulse_charger.o
+44-obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_20_SUPPORT) += mtk_pe2.o mtk_pe2_hal.o
+45-obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_SUPPORT) += mtk_pe.o mtk_pe_hal.o
+46-obj-$(CONFIG_MTK_PUMP_EXPRESS_40_SUPPORT) += mtk_pe4.o mtk_pe4_hal.o
+47:obj-$(CONFIG_CHARGER_MT6357) += mt6357-pulse-charger.o
+48-# HS03s for SR-AL5625-01-509 by wenyaqi at 20210527 start
+49-obj-$(CONFIG_CHARGER_BQ2560X) += bq2560x_charger.o
+50-# HS03s for SR-AL5625-01-509 by wenyaqi at 20210527 end
+51-# HS03s for SR-AL5625-01-510 by wenyaqi at 20210531 start
+52-obj-$(CONFIG_CHARGER_SGM41511) += sgm41511_charger.o
+53-# HS03s for SR-AL5625-01-510 by wenyaqi at 20210531 end
+54-# hs03s_NM code for SR-AL5625-01-646 by shixuanxuan at 20220414 start
+55-obj-$(CONFIG_CHARGER_SGM41513) += sgm41513_charger.o
+56-# hs03s_NM code for SR-AL5625-01-646 by shixuanxuan at 20220414 end
+57-# HS03s for SR-AL5625-01-543 by wenyaqi at 20210611 start
+58-obj-$(CONFIG_CHARGER_ETA6953) += eta6953_charger.o
+59-# HS03s for SR-AL5625-01-543 by wenyaqi at 20210611 end
+60-# HS03s for SR-AL5625-01-542 by wenyaqi at 20210609 start
+61-obj-$(CONFIG_CHARGER_SY6974) += sy6974_charger.o
+62-# HS03s for SR-AL5625-01-542 by wenyaqi at 20210609 end
+63-#HS04_T for DEAL6398A-1879 by shixuanxuan at 20221012 start
+64-obj-$(CONFIG_CHARGER_UPM6910) += upm6910_charger.o
+65-#HS04_T for DEAL6398A-1879 by shixuanxuan at 20221012 end
+--- source/sound/soc/codecs/Kconfig
+1348-	  MediaTek MT6359 is a codec which contain
+1349-	  three ADC for uplink path(MICs), and
+1350-	  three DAC for downlink path(handset,
+1351-	  headset, lineout).
+1352-
+1353-config SND_SOC_MT6366
+1354-	tristate
+1355-
+1356:config SND_SOC_MT6357_ACCDET
+1357-	tristate "MediaTek MT6357 ACCDET driver"
+1358-	default m
+1359-	help
+1360-	  ACCDET means Accessory Detection technology, MediaTek develop it
+1361-	  for ASoC codec soc-jack detection mechanism.
+1362-	  Select N if you don't have jack on board.
+1363-
+1364:config SND_SOC_MT6359_ACCDET
+1365-	tristate "MediaTek MT6359 ACCDET driver"
+1366-	default m
+1367-	help
+1368-	  ACCDET means Accessory Detection technology, MediaTek develop it
+1369-	  for ASoC codec soc-jack detection mechanism.
+1370-	  Select N if you don't have jack on board.
+1371-
+1372-config SND_SOC_MT6660
+1373-	tristate "Mediatek MT6660 speaker amplifier"
+1374-	depends on I2C
+1375-	select CRC32
+1376-	select CRYPTO_SHA256
+1377-	select CRYPTO_RSA
+1378-	help
+1379-	  MediaTek MT6660 is a smart power amplifier which contain
+1380-	  speaker protection, multi-band DRC, equalizer functions.
+1381-	  Select N if you don't have MT6660 on board.
+1382-	  Select M to build this as module.
+--- source/sound/soc/codecs/Makefile
+1-# SPDX-License-Identifier: GPL-2.0
+2-
+3-ifeq ($(CONFIG_SND_SOC_MT6359),y)
+4-  MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
+5-  subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
+6:  subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/accdet/mt6359
+7-else ifeq ($(CONFIG_SND_SOC_MT6359),m)
+8-  MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
+9-  subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
+10:  subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/accdet/mt6359
+11-endif
+12-
+13-snd-soc-88pm860x-objs := 88pm860x-codec.o
+14-snd-soc-ab8500-codec-objs := ab8500-codec.o
+15-snd-soc-ac97-objs := ac97.o
+16-snd-soc-ad1836-objs := ad1836.o
+17-snd-soc-ad193x-objs := ad193x.o
+18-snd-soc-ad193x-spi-objs := ad193x-spi.o
+19-snd-soc-ad193x-i2c-objs := ad193x-i2c.o
+20-snd-soc-ad1980-objs := ad1980.o
+21-snd-soc-ad73311-objs := ad73311.o
+22-snd-soc-adau-utils-objs := adau-utils.o
+23-snd-soc-adau1373-objs := adau1373.o
+24-snd-soc-adau1701-objs := adau1701.o
+25-snd-soc-adau17x1-objs := adau17x1.o
+26-snd-soc-adau1761-objs := adau1761.o
+27-snd-soc-adau1761-i2c-objs := adau1761-i2c.o
+28-snd-soc-adau1761-spi-objs := adau1761-spi.o
+--
+112-snd-soc-max9850-objs := max9850.o
+113-snd-soc-max9860-objs := max9860.o
+114-snd-soc-mc13783-objs := mc13783.o
+115-snd-soc-ml26124-objs := ml26124.o
+116-snd-soc-msm8916-analog-objs := msm8916-wcd-analog.o
+117-snd-soc-msm8916-digital-objs := msm8916-wcd-digital.o
+118-snd-soc-mt6351-objs := mt6351.o
+119-snd-soc-mt6358-objs := mt6358.o
+120:snd-soc-mt6359-objs := mt6359.o
+121:snd-soc-mt6357-accdet-objs := mt6357-accdet.o
+122:snd-soc-mt6359-accdet-objs := mt6359-accdet.o
+123-snd-soc-mt6366-objs := mt6358.o
+124-snd-soc-mt6660-objs := mt6660.o
+125-snd-soc-nau8540-objs := nau8540.o
+126-snd-soc-nau8810-objs := nau8810.o
+127-snd-soc-nau8824-objs := nau8824.o
+128-snd-soc-nau8825-objs := nau8825.o
+129-snd-soc-hdmi-codec-objs := hdmi-codec.o
+130-snd-soc-pcm1681-objs := pcm1681.o
+131-snd-soc-pcm1789-codec-objs := pcm1789.o
+132-snd-soc-pcm1789-i2c-objs := pcm1789-i2c.o
+133-snd-soc-pcm179x-codec-objs := pcm179x.o
+134-snd-soc-pcm179x-i2c-objs := pcm179x-i2c.o
+135-snd-soc-pcm179x-spi-objs := pcm179x-spi.o
+136-snd-soc-pcm186x-objs := pcm186x.o
+137-snd-soc-pcm186x-i2c-objs := pcm186x-i2c.o
+138-snd-soc-pcm186x-spi-objs := pcm186x-spi.o
+139-snd-soc-pcm3008-objs := pcm3008.o
+140-snd-soc-pcm3168a-objs := pcm3168a.o
+--
+385-obj-$(CONFIG_SND_SOC_MAX9850)	+= snd-soc-max9850.o
+386-obj-$(CONFIG_SND_SOC_MAX9860)	+= snd-soc-max9860.o
+387-obj-$(CONFIG_SND_SOC_MC13783)	+= snd-soc-mc13783.o
+388-obj-$(CONFIG_SND_SOC_ML26124)	+= snd-soc-ml26124.o
+389-obj-$(CONFIG_SND_SOC_MSM8916_WCD_ANALOG) +=snd-soc-msm8916-analog.o
+390-obj-$(CONFIG_SND_SOC_MSM8916_WCD_DIGITAL) +=snd-soc-msm8916-digital.o
+391-obj-$(CONFIG_SND_SOC_MT6351)	+= snd-soc-mt6351.o
+392-obj-$(CONFIG_SND_SOC_MT6358)	+= snd-soc-mt6358.o
+393:obj-$(CONFIG_SND_SOC_MT6359)	+= snd-soc-mt6359.o
+394:obj-$(CONFIG_SND_SOC_MT6357_ACCDET) += mt6357-accdet.o
+395:obj-$(CONFIG_SND_SOC_MT6359_ACCDET) += mt6359-accdet.o
+396-obj-$(CONFIG_SND_SOC_MT6366)	+= snd-soc-mt6366.o
+397-obj-$(CONFIG_SND_SOC_MT6660)	+= snd-soc-mt6660.o
+398-obj-$(CONFIG_SND_SOC_NAU8540)   += snd-soc-nau8540.o
+399-obj-$(CONFIG_SND_SOC_NAU8810)   += snd-soc-nau8810.o
+400-obj-$(CONFIG_SND_SOC_NAU8824)   += snd-soc-nau8824.o
+401-obj-$(CONFIG_SND_SOC_NAU8825)   += snd-soc-nau8825.o
+402-obj-$(CONFIG_SND_SOC_HDMI_CODEC)	+= snd-soc-hdmi-codec.o
+403-obj-$(CONFIG_SND_SOC_PCM1681)	+= snd-soc-pcm1681.o
+404-obj-$(CONFIG_SND_SOC_PCM179X)	+= snd-soc-pcm179x-codec.o
+405-obj-$(CONFIG_SND_SOC_PCM1789_I2C)	+= snd-soc-pcm1789-i2c.o
+406-obj-$(CONFIG_SND_SOC_PCM1789)	+= snd-soc-pcm1789-codec.o
+407-obj-$(CONFIG_SND_SOC_PCM179X_I2C)	+= snd-soc-pcm179x-i2c.o
+408-obj-$(CONFIG_SND_SOC_PCM179X_SPI)	+= snd-soc-pcm179x-spi.o
+409-obj-$(CONFIG_SND_SOC_PCM186X)	+= snd-soc-pcm186x.o
+410-obj-$(CONFIG_SND_SOC_PCM186X_I2C)	+= snd-soc-pcm186x-i2c.o
+411-obj-$(CONFIG_SND_SOC_PCM186X_SPI)	+= snd-soc-pcm186x-spi.o
+412-obj-$(CONFIG_SND_SOC_PCM3008)	+= snd-soc-pcm3008.o
+413-obj-$(CONFIG_SND_SOC_PCM3168A)	+= snd-soc-pcm3168a.o
+--- source/drivers/misc/mediatek/accdet/Makefile
+1-subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
+2-subdir-ccflags-$(CONFIG_MACH_MT8167)+= -Werror -I$(srctree)/drivers/misc/mediatek/accdet/$(MTK_PLATFORM)
+3-
+4-#subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/accdet/$(MTK_PLATFORM)
+5:subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6357)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6357
+6-subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6358)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6358
+7:subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6359)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6359
+8:subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6359P)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6359
+9:subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6390)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6357
+10-
+11-obj-$(CONFIG_MTK_ACCDET) := accdet_drv.o
+12-
+13:obj-$(CONFIG_MTK_PMIC_CHIP_MT6357) += mt6357/
+14-obj-$(CONFIG_MTK_PMIC_CHIP_MT6358) += mt6358/
+15:obj-$(CONFIG_MTK_PMIC_CHIP_MT6359) += mt6359/
+16:obj-$(CONFIG_MTK_PMIC_CHIP_MT6359P) += mt6359/
+17:obj-$(CONFIG_MTK_PMIC_CHIP_MT6390) += mt6357/
+18-obj-$(CONFIG_MACH_MT8167) += mt8167/
+
+=== All PMIC symbol dependency references in Kconfig/Makefiles ===
+source/drivers/power/supply/Kconfig-656-	depends on MFD_MT6397
+source/drivers/power/supply/Kconfig-657-	default n
+source/drivers/power/supply/Kconfig-658-	help
+source/drivers/power/supply/Kconfig-659-	  Say Y to enable support for MTK battery Algorithm.
+source/drivers/power/supply/Kconfig-660-	  It is fuel gauge algorithm , The driver get various
+source/drivers/power/supply/Kconfig-661-	  battery information from hardware to calculate
+source/drivers/power/supply/Kconfig-662-	  Battery percentage.
+source/drivers/power/supply/Kconfig-663-
+source/drivers/power/supply/Kconfig:664:config BATTERY_MT6357
+source/drivers/power/supply/Kconfig-665-	tristate "MT6357 fuel gauge support"
+source/drivers/power/supply/Kconfig-666-	depends on MFD_MT6397
+source/drivers/power/supply/Kconfig-667-	depends on NET
+source/drivers/power/supply/Kconfig-668-	default m
+source/drivers/power/supply/Kconfig-669-	help
+source/drivers/power/supply/Kconfig-670-	  Say Y to enable support for MT6357 battery driver.
+source/drivers/power/supply/Kconfig-671-	  it measure battery current and temperature to provide
+source/drivers/power/supply/Kconfig-672-	  battery information , It issues interrupt when trigger
+source/drivers/power/supply/Kconfig-673-	  threshold is met.
+source/drivers/power/supply/Kconfig-674-
+source/drivers/power/supply/Kconfig:675:config BATTERY_MT6359
+source/drivers/power/supply/Kconfig-676-	tristate "MT6359 fuel gauge support"
+source/drivers/power/supply/Kconfig-677-	depends on MFD_MT6397
+source/drivers/power/supply/Kconfig-678-	depends on NET
+source/drivers/power/supply/Kconfig-679-	default m
+source/drivers/power/supply/Kconfig-680-	help
+source/drivers/power/supply/Kconfig-681-	  Say Y to enable support for MT6359 battery driver.
+source/drivers/power/supply/Kconfig-682-	  it measure battery current and temperature to provide
+source/drivers/power/supply/Kconfig-683-	  battery information , It issues interrupt when trigger
+source/drivers/power/supply/Kconfig-684-	  threshold is met.
+source/drivers/power/supply/Kconfig-685-
+source/drivers/power/supply/Kconfig-686-config CHARGER_MT6360
+source/drivers/power/supply/Kconfig-687-	tristate "Mediatek MT6360 Charger Driver"
+--
+source/drivers/power/supply/Makefile-30-obj-$(CONFIG_CHARGER_CROS_USBPD)	+= cros_usbpd-charger.o
+source/drivers/power/supply/Makefile-31-obj-$(CONFIG_CHARGER_BQ25601) += bq25601.o
+source/drivers/power/supply/Makefile-32-obj-$(CONFIG_CHARGER_RT9458) += rt9458.o
+source/drivers/power/supply/Makefile-33-obj-$(CONFIG_CHARGER_RT9465) += rt9465.o
+source/drivers/power/supply/Makefile-34-obj-$(CONFIG_CHARGER_RT9466) += rt9466.o
+source/drivers/power/supply/Makefile-35-obj-$(CONFIG_CHARGER_RT9467) += rt9467.o
+source/drivers/power/supply/Makefile-36-obj-$(CONFIG_CHARGER_RT9471) += rt9471.o
+source/drivers/power/supply/Makefile-37-obj-$(CONFIG_CHARGER_MT6360) += mt6360_charger.o
+source/drivers/power/supply/Makefile:38:obj-$(CONFIG_BATTERY_MT6357) += mt6357_battery.o
+source/drivers/power/supply/Makefile-39-mt6357_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o mtk_battery_algo.o  mt6357-gauge.o mtk_battery_daemon.o
+source/drivers/power/supply/Makefile:40:obj-$(CONFIG_BATTERY_MT6359) += mt6359_battery.o
+source/drivers/power/supply/Makefile-41-mt6359_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o mtk_battery_algo.o mtk_battery_daemon.o mt6359-gauge.o
+source/drivers/power/supply/Makefile-42-obj-$(CONFIG_CHARGER_TYPE_MT6357) += mt6357-charger-type.o
+source/drivers/power/supply/Makefile-43-obj-$(CONFIG_MTK_CHARGER) += charger_class.o mtk_basic_charger.o mtk_charger.o mtk_charger_algorithm_class.o mtk_charger_intf.o adapter_class.o mtk_pd_adapter.o mtk_pd.o mtk_pd_hal.o mtk_pulse_charger.o
+source/drivers/power/supply/Makefile-44-obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_20_SUPPORT) += mtk_pe2.o mtk_pe2_hal.o
+source/drivers/power/supply/Makefile-45-obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_SUPPORT) += mtk_pe.o mtk_pe_hal.o
+source/drivers/power/supply/Makefile-46-obj-$(CONFIG_MTK_PUMP_EXPRESS_40_SUPPORT) += mtk_pe4.o mtk_pe4_hal.o
+source/drivers/power/supply/Makefile-47-obj-$(CONFIG_CHARGER_MT6357) += mt6357-pulse-charger.o
+source/drivers/power/supply/Makefile-48-# HS03s for SR-AL5625-01-509 by wenyaqi at 20210527 start
+source/drivers/power/supply/Makefile-49-obj-$(CONFIG_CHARGER_BQ2560X) += bq2560x_charger.o
+source/drivers/power/supply/Makefile-50-# HS03s for SR-AL5625-01-509 by wenyaqi at 20210527 end
+source/drivers/power/supply/Makefile-51-# HS03s for SR-AL5625-01-510 by wenyaqi at 20210531 start
+source/drivers/power/supply/Makefile-52-obj-$(CONFIG_CHARGER_SGM41511) += sgm41511_charger.o
+--
+source/sound/soc/codecs/Kconfig-1348-	  MediaTek MT6359 is a codec which contain
+source/sound/soc/codecs/Kconfig-1349-	  three ADC for uplink path(MICs), and
+source/sound/soc/codecs/Kconfig-1350-	  three DAC for downlink path(handset,
+source/sound/soc/codecs/Kconfig-1351-	  headset, lineout).
+source/sound/soc/codecs/Kconfig-1352-
+source/sound/soc/codecs/Kconfig-1353-config SND_SOC_MT6366
+source/sound/soc/codecs/Kconfig-1354-	tristate
+source/sound/soc/codecs/Kconfig-1355-
+source/sound/soc/codecs/Kconfig:1356:config SND_SOC_MT6357_ACCDET
+source/sound/soc/codecs/Kconfig-1357-	tristate "MediaTek MT6357 ACCDET driver"
+source/sound/soc/codecs/Kconfig-1358-	default m
+source/sound/soc/codecs/Kconfig-1359-	help
+source/sound/soc/codecs/Kconfig-1360-	  ACCDET means Accessory Detection technology, MediaTek develop it
+source/sound/soc/codecs/Kconfig-1361-	  for ASoC codec soc-jack detection mechanism.
+source/sound/soc/codecs/Kconfig-1362-	  Select N if you don't have jack on board.
+source/sound/soc/codecs/Kconfig-1363-
+source/sound/soc/codecs/Kconfig:1364:config SND_SOC_MT6359_ACCDET
+source/sound/soc/codecs/Kconfig-1365-	tristate "MediaTek MT6359 ACCDET driver"
+source/sound/soc/codecs/Kconfig-1366-	default m
+source/sound/soc/codecs/Kconfig-1367-	help
+source/sound/soc/codecs/Kconfig-1368-	  ACCDET means Accessory Detection technology, MediaTek develop it
+source/sound/soc/codecs/Kconfig-1369-	  for ASoC codec soc-jack detection mechanism.
+source/sound/soc/codecs/Kconfig-1370-	  Select N if you don't have jack on board.
+source/sound/soc/codecs/Kconfig-1371-
+source/sound/soc/codecs/Kconfig-1372-config SND_SOC_MT6660
+source/sound/soc/codecs/Kconfig-1373-	tristate "Mediatek MT6660 speaker amplifier"
+source/sound/soc/codecs/Kconfig-1374-	depends on I2C
+source/sound/soc/codecs/Kconfig-1375-	select CRC32
+source/sound/soc/codecs/Kconfig-1376-	select CRYPTO_SHA256
+--
+source/sound/soc/codecs/Makefile-386-obj-$(CONFIG_SND_SOC_MAX9860)	+= snd-soc-max9860.o
+source/sound/soc/codecs/Makefile-387-obj-$(CONFIG_SND_SOC_MC13783)	+= snd-soc-mc13783.o
+source/sound/soc/codecs/Makefile-388-obj-$(CONFIG_SND_SOC_ML26124)	+= snd-soc-ml26124.o
+source/sound/soc/codecs/Makefile-389-obj-$(CONFIG_SND_SOC_MSM8916_WCD_ANALOG) +=snd-soc-msm8916-analog.o
+source/sound/soc/codecs/Makefile-390-obj-$(CONFIG_SND_SOC_MSM8916_WCD_DIGITAL) +=snd-soc-msm8916-digital.o
+source/sound/soc/codecs/Makefile-391-obj-$(CONFIG_SND_SOC_MT6351)	+= snd-soc-mt6351.o
+source/sound/soc/codecs/Makefile-392-obj-$(CONFIG_SND_SOC_MT6358)	+= snd-soc-mt6358.o
+source/sound/soc/codecs/Makefile-393-obj-$(CONFIG_SND_SOC_MT6359)	+= snd-soc-mt6359.o
+source/sound/soc/codecs/Makefile:394:obj-$(CONFIG_SND_SOC_MT6357_ACCDET) += mt6357-accdet.o
+source/sound/soc/codecs/Makefile:395:obj-$(CONFIG_SND_SOC_MT6359_ACCDET) += mt6359-accdet.o
+source/sound/soc/codecs/Makefile-396-obj-$(CONFIG_SND_SOC_MT6366)	+= snd-soc-mt6366.o
+source/sound/soc/codecs/Makefile-397-obj-$(CONFIG_SND_SOC_MT6660)	+= snd-soc-mt6660.o
+source/sound/soc/codecs/Makefile-398-obj-$(CONFIG_SND_SOC_NAU8540)   += snd-soc-nau8540.o
+source/sound/soc/codecs/Makefile-399-obj-$(CONFIG_SND_SOC_NAU8810)   += snd-soc-nau8810.o
+source/sound/soc/codecs/Makefile-400-obj-$(CONFIG_SND_SOC_NAU8824)   += snd-soc-nau8824.o
+source/sound/soc/codecs/Makefile-401-obj-$(CONFIG_SND_SOC_NAU8825)   += snd-soc-nau8825.o
+source/sound/soc/codecs/Makefile-402-obj-$(CONFIG_SND_SOC_HDMI_CODEC)	+= snd-soc-hdmi-codec.o
+source/sound/soc/codecs/Makefile-403-obj-$(CONFIG_SND_SOC_PCM1681)	+= snd-soc-pcm1681.o
+source/sound/soc/codecs/Makefile-404-obj-$(CONFIG_SND_SOC_PCM179X)	+= snd-soc-pcm179x-codec.o
+source/sound/soc/codecs/Makefile-405-obj-$(CONFIG_SND_SOC_PCM1789_I2C)	+= snd-soc-pcm1789-i2c.o
+source/sound/soc/codecs/Makefile-406-obj-$(CONFIG_SND_SOC_PCM1789)	+= snd-soc-pcm1789-codec.o
+source/sound/soc/codecs/Makefile-407-obj-$(CONFIG_SND_SOC_PCM179X_I2C)	+= snd-soc-pcm179x-i2c.o
+
+=== Exact source linker script ===
+/* SPDX-License-Identifier: GPL-2.0 */
+/*
+ * ld script to make ARM Linux kernel
+ * taken from the i386 version by Russell King
+ * Written by Martin Mares <mj@atrey.karlin.mff.cuni.cz>
+ */
+
+#include <asm-generic/vmlinux.lds.h>
+#include <asm/cache.h>
+#include <asm/kernel-pgtable.h>
+#include <asm/thread_info.h>
+#include <asm/memory.h>
+#include <asm/page.h>
+#include <asm/pgtable.h>
+
+#include "image.h"
+
+/* .exit.text needed in case of alternative patching */
+#define ARM_EXIT_KEEP(x)	x
+#define ARM_EXIT_DISCARD(x)
+
+OUTPUT_ARCH(aarch64)
+ENTRY(_text)
+
+jiffies = jiffies_64;
+
+
+#define HYPERVISOR_EXTABLE					\
+	. = ALIGN(SZ_8);					\
+	__start___kvm_ex_table = .;				\
+	*(__kvm_ex_table)					\
+	__stop___kvm_ex_table = .;
+
+#define HYPERVISOR_TEXT					\
+	/*						\
+	 * Align to 4 KB so that			\
+	 * a) the HYP vector table is at its minimum	\
+	 *    alignment of 2048 bytes			\
+	 * b) the HYP init code will not cross a page	\
+	 *    boundary if its size does not exceed	\
+	 *    4 KB (see related ASSERT() below)		\
+	 */						\
+	. = ALIGN(SZ_4K);				\
+	__hyp_idmap_text_start = .;			\
+	*(.hyp.idmap.text)				\
+	__hyp_idmap_text_end = .;			\
+	__hyp_text_start = .;				\
+	*(.hyp.text)					\
+	HYPERVISOR_EXTABLE				\
+	__hyp_text_end = .;
+
+#define IDMAP_TEXT					\
+	. = ALIGN(SZ_4K);				\
+	__idmap_text_start = .;				\
+	*(.idmap.text)					\
+	__idmap_text_end = .;
+
+#ifdef CONFIG_HIBERNATION
+#define HIBERNATE_TEXT					\
+	. = ALIGN(SZ_4K);				\
+	__hibernate_exit_text_start = .;		\
+	*(.hibernate_exit.text)				\
+	__hibernate_exit_text_end = .;
+#else
+#define HIBERNATE_TEXT
+#endif
+
+#ifdef CONFIG_UNMAP_KERNEL_AT_EL0
+#define TRAMP_TEXT					\
+	. = ALIGN(PAGE_SIZE);				\
+	__entry_tramp_text_start = .;			\
+	*(.entry.tramp.text)				\
+	. = ALIGN(PAGE_SIZE);				\
+	__entry_tramp_text_end = .;
+#else
+#define TRAMP_TEXT
+#endif
+
+/*
+ * The size of the PE/COFF section that covers the kernel image, which
+ * runs from stext to _edata, must be a round multiple of the PE/COFF
+ * FileAlignment, which we set to its minimum value of 0x200. 'stext'
+ * itself is 4 KB aligned, so padding out _edata to a 0x200 aligned
+ * boundary should be sufficient.
+ */
+PECOFF_FILE_ALIGNMENT = 0x200;
+
+#ifdef CONFIG_EFI
+#define PECOFF_EDATA_PADDING	\
+	.pecoff_edata_padding : { BYTE(0); . = ALIGN(PECOFF_FILE_ALIGNMENT); }
+#else
+#define PECOFF_EDATA_PADDING
+#endif
+
+SECTIONS
+{
+	/*
+	 * XXX: The linker does not define how output sections are
+	 * assigned to input sections when there are multiple statements
+	 * matching the same input section name.  There is no documented
+	 * order of matching.
+	 */
+	/DISCARD/ : {
+		ARM_EXIT_DISCARD(EXIT_TEXT)
+		ARM_EXIT_DISCARD(EXIT_DATA)
+		EXIT_CALL
+		*(.discard)
+		*(.discard.*)
+		*(.interp .dynamic)
+		*(.dynsym .dynstr .hash .gnu.hash)
+		*(.eh_frame)
+	}
+
+	. = KIMAGE_VADDR + TEXT_OFFSET;
+
+	.head.text : {
+		_text = .;
+		HEAD_TEXT
+	}
+	.text : {			/* Real text segment		*/
+		_stext = .;		/* Text and read-only data	*/
+			__exception_text_start = .;
+			*(.exception.text)
+			__exception_text_end = .;
+			IRQENTRY_TEXT
+			SOFTIRQENTRY_TEXT
+			ENTRY_TEXT
+			TEXT_TEXT
+			SCHED_TEXT
+			CPUIDLE_TEXT
+			LOCK_TEXT
+			KPROBES_TEXT
+			HYPERVISOR_TEXT
+			IDMAP_TEXT
+			HIBERNATE_TEXT
+			TRAMP_TEXT
+			*(.fixup)
+			*(.gnu.warning)
+		. = ALIGN(16);
+		*(.got)			/* Global offset table		*/
+	}
+
+	. = ALIGN(SEGMENT_ALIGN);
+	_etext = .;			/* End of text section */
+
+	RO_DATA(PAGE_SIZE)		/* everything from this point to     */
+	EXCEPTION_TABLE(8)		/* __init_begin will be marked RO NX */
+	NOTES
+
+	. = ALIGN(SEGMENT_ALIGN);
+	__init_begin = .;
+	__inittext_begin = .;
+
+	INIT_TEXT_SECTION(8)
+	.exit.text : {
+		ARM_EXIT_KEEP(EXIT_TEXT)
+	}
+
+	. = ALIGN(4);
+	.altinstructions : {
+		__alt_instructions = .;
+		*(.altinstructions)
+		__alt_instructions_end = .;
+	}
+	.altinstr_replacement : {
+		*(.altinstr_replacement)
+	}
+
+	. = ALIGN(PAGE_SIZE);
+	__inittext_end = .;
+	__initdata_begin = .;
+
+	.init.data : {
+		INIT_DATA
+		INIT_SETUP(16)
+		INIT_CALLS
+		CON_INITCALL
+		SECURITY_INITCALL
+		INIT_RAM_FS
+		*(.init.rodata.* .init.bss)	/* from the EFI stub */
+	}
+	.exit.data : {
+		ARM_EXIT_KEEP(EXIT_DATA)
+	}
+
+	PERCPU_SECTION(L1_CACHE_BYTES)
+
+	.rela.dyn : ALIGN(8) {
+		*(.rela .rela*)
+	}
+
+	__rela_offset	= ABSOLUTE(ADDR(.rela.dyn) - KIMAGE_VADDR);
+	__rela_size	= SIZEOF(.rela.dyn);
+
+#ifdef CONFIG_RELR
+	.relr.dyn : ALIGN(8) {
+		*(.relr.dyn)
+	}
+
+	__relr_offset	= ABSOLUTE(ADDR(.relr.dyn) - KIMAGE_VADDR);
+	__relr_size	= SIZEOF(.relr.dyn);
+#endif
+
+	. = ALIGN(SEGMENT_ALIGN);
+	__initdata_end = .;
+	__init_end = .;
+
+	_data = .;
+	_sdata = .;
+	RW_DATA_SECTION(L1_CACHE_BYTES, PAGE_SIZE, THREAD_ALIGN)
+
+	/*
+	 * Data written with the MMU off but read with the MMU on requires
+	 * cache lines to be invalidated, discarding up to a Cache Writeback
+	 * Granule (CWG) of data from the cache. Keep the section that
+	 * requires this type of maintenance to be in its own Cache Writeback
+	 * Granule (CWG) area so the cache maintenance operations don't
+	 * interfere with adjacent data.
+	 */
+	.mmuoff.data.write : ALIGN(SZ_2K) {
+		__mmuoff_data_start = .;
+		*(.mmuoff.data.write)
+	}
+	. = ALIGN(SZ_2K);
+	.mmuoff.data.read : {
+		*(.mmuoff.data.read)
+		__mmuoff_data_end = .;
+	}
+
+	PECOFF_EDATA_PADDING
+	__pecoff_data_rawsize = ABSOLUTE(. - __initdata_begin);
+	_edata = .;
+
+	BSS_SECTION(0, 0, 0)
+
+	. = ALIGN(PAGE_SIZE);
+	idmap_pg_dir = .;
+	. += IDMAP_DIR_SIZE;
+
+#ifdef CONFIG_UNMAP_KERNEL_AT_EL0
+	tramp_pg_dir = .;
+	. += PAGE_SIZE;
+#endif
+
+#ifdef CONFIG_ARM64_SW_TTBR0_PAN
+	reserved_ttbr0 = .;
+	. += RESERVED_TTBR0_SIZE;
+#endif
+	swapper_pg_dir = .;
+	. += SWAPPER_DIR_SIZE;
+	swapper_pg_end = .;
+
+	__pecoff_data_size = ABSOLUTE(. - __initdata_begin);
+	_end = .;
+
+	STABS_DEBUG
+
+	HEAD_SYMBOLS
+}
+
+/*
+ * The HYP init code and ID map text can't be longer than a page each,
+ * and should not cross a page boundary.
+ */
+ASSERT(__hyp_idmap_text_end - (__hyp_idmap_text_start & ~(SZ_4K - 1)) <= SZ_4K,
+	"HYP init code too big or misaligned")
+ASSERT(__idmap_text_end - (__idmap_text_start & ~(SZ_4K - 1)) <= SZ_4K,
+	"ID map text too big or misaligned")
+#ifdef CONFIG_HIBERNATION
+ASSERT(__hibernate_exit_text_end - (__hibernate_exit_text_start & ~(SZ_4K - 1))
+	<= SZ_4K, "Hibernate exit text too big or misaligned")
+#endif
+#ifdef CONFIG_UNMAP_KERNEL_AT_EL0
+ASSERT((__entry_tramp_text_end - __entry_tramp_text_start) <= 3*PAGE_SIZE,
+	"Entry trampoline text too big")
+#endif
+/*
+ * If padding is applied before .head.text, virt<->phys conversions will fail.
+ */
+ASSERT(_text == (KIMAGE_VADDR + TEXT_OFFSET), "HEAD is misaligned")
+
+=== Generated linker script and final vmlinux command ===
+MISSING: source/out/arch/arm64/kernel/vmlinux.lds
+MISSING: source/out/.vmlinux.cmd
+
+=== Other generated vmlinux command files ===

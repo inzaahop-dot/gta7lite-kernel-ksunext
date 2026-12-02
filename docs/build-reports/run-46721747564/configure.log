@@ -1,0 +1,14 @@
+make: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'
+make[1]: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out'
+  HOSTCC  scripts/basic/fixdep
+  GEN     ./Makefile
+  HOSTCC  scripts/kconfig/conf.o
+  YACC    scripts/kconfig/zconf.tab.c
+  LEX     scripts/kconfig/zconf.lex.c
+  HOSTCC  scripts/kconfig/zconf.tab.o
+  HOSTLD  scripts/kconfig/conf
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out'
+make: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'

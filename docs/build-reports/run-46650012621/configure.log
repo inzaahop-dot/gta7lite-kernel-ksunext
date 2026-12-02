@@ -1,0 +1,37 @@
+make: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'
+make[1]: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out'
+  HOSTCC  scripts/basic/fixdep
+  GEN     ./Makefile
+  HOSTCC  scripts/kconfig/conf.o
+  YACC    scripts/kconfig/zconf.tab.c
+  LEX     scripts/kconfig/zconf.lex.c
+  HOSTCC  scripts/kconfig/zconf.tab.o
+  HOSTLD  scripts/kconfig/conf
+drivers/misc/mediatek/base/power/Kconfig:90:warning: ignoring type redefinition of 'MTK_QOS_FRAMEWORK' from 'tristate' to 'bool'
+drivers/input/touchscreen/mediatek/M04/chipone/Kconfig:1:warning: ignoring type redefinition of 'TOUCHSCREEN_CHIPONE_CHIPSET_M04' from 'bool' to 'tristate'
+drivers/input/touchscreen/mediatek/M04/chipone/Kconfig:1:warning: ignoring type redefinition of 'TOUCHSCREEN_CHIPONE_CHIPSET_M04' from 'bool' to 'tristate'
+drivers/soc/mediatek/Kconfig:7:warning: ignoring type redefinition of 'MTK_CMDQ' from 'bool' to 'tristate'
+drivers/input/touchscreen/mediatek/hxchipset/Kconfig:17:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:24:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:17:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/hxchipset/Kconfig:17:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:24:warning: choice value used outside its choice group
+drivers/input/touchscreen/himax/himax_ic_hx83102j/Kconfig:16:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/hxchipset/Kconfig:23:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:30:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:23:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/hxchipset/Kconfig:23:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:30:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/hxchipset/Kconfig:14:warning: choice default symbol 'TOUCHSCREEN_HIMAX_INCELL' is not contained in the choice
+drivers/input/touchscreen/mediatek/O22/omnivision_tcm/Kconfig:19:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/O22/omnivision_tcm/Kconfig:22:warning: choice value used outside its choice group
+drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:21:warning: choice default symbol 'TOUCHSCREEN_HIMAX_INCELL' is not contained in the choice
+drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig:14:warning: choice default symbol 'TOUCHSCREEN_HIMAX_INCELL' is not contained in the choice
+drivers/input/touchscreen/mediatek/hxchipset/Kconfig:14:warning: choice default symbol 'TOUCHSCREEN_HIMAX_INCELL' is not contained in the choice
+drivers/input/touchscreen/mediatek/O22/omnivision_tcm/Kconfig:16:warning: choice default symbol 'TOUCHSCREEN_OMNIVISION_TCM_SPI' is not contained in the choice
+drivers/input/touchscreen/mediatek/O22/hxchipset/Kconfig:21:warning: choice default symbol 'TOUCHSCREEN_HIMAX_INCELL' is not contained in the choice
+#
+# configuration written to .config
+#
+make[1]: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out'
+make: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'
