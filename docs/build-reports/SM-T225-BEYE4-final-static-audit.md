@@ -128,3 +128,10 @@ The exact Samsung source audit found `scp_clks` declared with `__initdata`, but 
 The pinned KernelSU Next Kbuild contains an automatic compatibility edit that adds `filter_count` to `struct seccomp` whenever the field is absent. In the Samsung Linux 4.19.191 source snapshot, `put_seccomp_filter()` is declared and implemented, while `seccomp_filter_release()` and `filter_count` are absent. KernelSU's 4.19 code path therefore has the legacy `put_seccomp_filter(current)` path available; the unconditional field addition appears unnecessary and changes a structure embedded in `task_struct`.
 
 A separate experiment (run #238) omits only that Kbuild seccomp-field patch while retaining the other pinned KernelSU code and manual hooks. It is compiling now. This is a diagnostic experiment, not yet a production fix; only a successful build plus exact comparison of all stock vendor imports can confirm whether it restores ABI compatibility.
+
+Exact source references used for this hypothesis:
+- Samsung Linux 4.19.191 [seccomp structure and put_seccomp_filter declaration](https://github.com/gta7lite/android_kernel_samsung_ot8/blob/4497b6897b9d97053bcd99c2551ef2356cb69278/include/linux/seccomp.h).
+- Samsung Linux 4.19.191 [put_seccomp_filter implementation](https://github.com/gta7lite/android_kernel_samsung_ot8/blob/4497b6897b9d97053bcd99c2551ef2356cb69278/kernel/seccomp.c).
+- Samsung Linux 4.19.191 [seccomp embedded in task_struct](https://github.com/gta7lite/android_kernel_samsung_ot8/blob/4497b6897b9d97053bcd99c2551ef2356cb69278/include/linux/sched.h).
+- Pinned KernelSU Next [automatic seccomp compatibility patch](https://github.com/KernelSU-Next/KernelSU-Next/blob/e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a/kernel/Kbuild).
+- Pinned KernelSU Next [4.19 seccomp disable path](https://github.com/KernelSU-Next/KernelSU-Next/blob/e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a/kernel/policy/app_profile.c).
