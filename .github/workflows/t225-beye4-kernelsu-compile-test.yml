@@ -43,6 +43,12 @@ jobs:
             printf 'PASS: bash syntax %s\n' "$script"
           done
 
+      - name: Validate repository Python scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/*.py
+
       - name: Prepare workflow cache directories
         run: mkdir -p work source evidence toolchain
 
@@ -1248,7 +1254,7 @@ jobs:
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           test -s source/out/.config
       - name: Build stock-config ABI control (KernelSU disabled)
-        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' && contains(github.event.head_commit.message, '[stock-abi-baseline]')
+        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
         shell: bash
         run: bash scripts/build-stock-abi-baseline.sh
       - name: Compile LTE BEYE4 kernel with KernelSU Next
@@ -1305,6 +1311,17 @@ jobs:
             echo 'No device operation was performed.'
           } > evidence/manifest.txt
 
+      - name: Compare stock-config and KernelSU Module.symvers CRCs
+        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s evidence/Module.symvers-stock-baseline
+          test -s source/out/Module.symvers
+          python3 scripts/compare_module_symvers.py \
+            --stock evidence/Module.symvers-stock-baseline \
+            --kernelsu source/out/Module.symvers \
+            --report evidence/stock-vs-kernelsu-symbol-crc-audit.txt
       - name: Archive offline image, DTB, and module preflight
         if: ${{ success() }}
         shell: bash
