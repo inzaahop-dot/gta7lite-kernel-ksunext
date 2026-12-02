@@ -1,0 +1,50 @@
+
+Elf file type is EXEC (Executable file)
+Entry point 0xffffff8008080000
+There are 20 program headers, starting at offset 64
+
+Program Headers:
+  Type           Offset   VirtAddr           PhysAddr           FileSiz  MemSiz   Flg Align
+  LOAD           0x010000 0xffffff8008080000 0xffffff8008080000 0x000040 0x000040 R E 0x10000
+  LOAD           0x010800 0xffffff8008080800 0xffffff8008080800 0x111cd98 0x111cd98 RWE 0x10000
+  LOAD           0x1130000 0xffffff80091a0000 0xffffff80091a0000 0x966890 0x966890 RW  0x10000
+  LOAD           0x1a96890 0xffffff8009b06890 0xffffff8009b06890 0x00ddf0 0x00ddf0 R E 0x10000
+  LOAD           0x1aa4680 0xffffff8009b14680 0xffffff8009b14680 0x00aa88 0x00aa88 R E 0x10000
+  LOAD           0x1aaf108 0xffffff8009b1f108 0xffffff8009b1f108 0x006ef8 0x006ef8 R E 0x10000
+  LOAD           0x1ab6000 0xffffff8009b26000 0xffffff8009b26000 0x005544 0x005544 R E 0x10000
+  LOAD           0x1abb544 0xffffff8009b2b544 0xffffff8009b2b544 0x03f6fb 0x03f6fb R E 0x10000
+  LOAD           0x1afac40 0xffffff8009b6ac40 0xffffff8009b6ac40 0x005348 0x005348 R E 0x10000
+  LOAD           0x1afff88 0xffffff8009b6ff88 0xffffff8009b6ff88 0x001078 0x001078 R E 0x10000
+  LOAD           0x1b01000 0xffffff8009b71000 0xffffff8009b71000 0x005678 0x005678 R E 0x10000
+  LOAD           0x1b06678 0xffffff8009b76678 0xffffff8009b76678 0x000030 0x000030 R E 0x10000
+  LOAD           0x1b10000 0xffffff8009b80000 0xffffff8009b80000 0x111460 0x111460 R E 0x10000
+  LOAD           0x1c22000 0xffffff8009c92000 0xffffff8009c92000 0x089420 0x089420 RW  0x10000
+  LOAD           0x1cac000 0xffffff8009d1c000 0xffffff8009d1c000 0x011898 0x011898 RW  0x10000
+  LOAD           0x1cc0000 0xffffff8009d30000 0xffffff8009d30000 0x254e28 0x254e28 RW  0x10000
+  LOAD           0x1f14e28 0xffffff8009f84e28 0xffffff8009f84e28 0x01e9d8 0x01e9d8 RW  0x10000
+  LOAD           0x1f34000 0xffffff8009fa4000 0xffffff8009fa4000 0x000000 0x720d00 RW  0x10000
+  GNU_STACK      0x000000 0x0000000000000000 0x0000000000000000 0x000000 0x000000 RW  0
+  NOTE           0x1b06678 0xffffff8009b76678 0xffffff8009b76678 0x000030 0x000030 R   0x4
+
+ Section to Segment mapping:
+  Segment Sections...
+   00     .head.text 
+   01     .text 
+   02     .rodata ".mmuoff.data.read" 
+   03     .rodata1 .pci_fixup .builtin_fw __ksymtab 
+   04     __ksymtab_gpl 
+   05     __ksymtab_unused __ksymtab_unused_gpl __ksymtab_gpl_future __kcrctab 
+   06     __kcrctab_gpl 
+   07     __kcrctab_unused __kcrctab_unused_gpl __kcrctab_gpl_future __ksymtab_strings 
+   08     __param 
+   09     __modver 
+   10     __ex_table 
+   11     .notes 
+   12     .init.text .exit.text .altinstructions .altinstr_replacement 
+   13     .init.data 
+   14     .data..percpu 
+   15     .data 
+   16     __bug_table .mmuoff.data.write 
+   17     .bss 
+   18     
+   19     .notes 
