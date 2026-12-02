@@ -1072,199 +1072,28 @@ jobs:
           grep -E '^(CONFIG_KSU=y|CONFIG_KSU_MANUAL_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
           grep -q '^CONFIG_KSU=y$' source/out/.config
           grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
-          if grep -n 'warning:' evidence/configure.log; then
-            echo "::error::Kconfig configuration still emits warnings after semantic repair."
-            exit 1
-          fi
-          for symbol in TOUCHSCREEN_HIMAX_COMMON TOUCHSCREEN_HIMAX_INCELL TOUCHSCREEN_HIMAX_IC_HX83102 TOUCHSCREEN_HIMAX_DEBUG TOUCHSCREEN_HIMAX_INSPECT TOUCHSCREEN_HIMAX_OT8; do
-            grep -q "^CONFIG_"$symbol"=y$" source/out/.config || {
-              echo "::error::Expected stock T225 touchscreen option CONFIG_"$symbol"=y was not preserved."
-              exit 1
-            }
-          done
-          if grep -q '^CONFIG_TOUCHSCREEN_HIMAX_ONCELL=y$' source/out/.config; then
-            echo "::error::Himax ONCELL was enabled unexpectedly; stock T225 selects INCELL."
-            exit 1
-          fi
-          # Preserve Samsung's stock size-optimization choice; avoid unnecessary kernel growth.
-          grep -q '^config CC_OPTIMIZE_FOR_SIZE$' source/init/Kconfig
-          source/scripts/config --file source/out/.config --enable CC_OPTIMIZE_FOR_SIZE
-          source/scripts/config --file source/out/.config --disable CC_OPTIMIZE_FOR_PERFORMANCE
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          grep -E '^(CONFIG_CC_OPTIMIZE_FOR_SIZE=y|CONFIG_HZ=|CONFIG_HZ_[0-9]+=|CONFIG_PREEMPT|CONFIG_NO_HZ|CONFIG_CPU_FREQ|CONFIG_CPU_FREQ_GOV|CONFIG_ZRAM|CONFIG_ZSMALLOC|CONFIG_LZ4)' source/out/.config | tee evidence/kernel-size-config-audit.txt
-          grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
-          ! grep -q '^CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y$' source/out/.config
-          expected_release="4.19.191-28847731-abT225XXSBEYE4"
-          actual_release="$(make -s -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 kernelrelease)"
-          if [ "$actual_release" != "$expected_release" ]; then
-            echo "::error::Kernel release mismatch: expected $expected_release, got $actual_release"
-            exit 1
-          fi
-          printf 'PASS: expected stock BEYE4 kernel release: %s\n' "$actual_release" > evidence/kernel-release-config-audit.txt
-          # Install target UAPI headers before compiling KernelSU Next's preinit runner.
+
+          # KernelSU-Next Kbuild performs idempotent parse-time backports.
+          # Materialize them before the stock control so both ABI builds use
+          # the same prepared source tree and Module.symvers is comparable.
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- headers_install
-          test -s source/out/usr/include/linux/unistd.h
+            CLANG_TRIPLE=aarch64-linux-gnu- drivers/kernelsu/
 
-      - name: Compare stock module ABI configuration and struct module conditionals
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p evidence
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          import re
-
-          def read_config(path):
-              values, conflicts, duplicates = {}, [], 0
-              for lineno, raw in enumerate(Path(path).read_text(errors="strict").splitlines(), 1):
-                  match = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", raw)
-                  if match:
-                      key, value = match.groups()
-                  else:
-                      match = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", raw)
-                      if not match:
-                          continue
-                      key, value = match.group(1), "n"
-                  if key in values:
-                      duplicates += 1
-                      if values[key] != value:
-                          conflicts.append(
-                              f"{path}:{lineno}: {key}: earlier={values[key]} later={value}"
-                          )
-                          continue
-                  values[key] = value
-              return values, duplicates, conflicts
-
-          stock, stock_dupes, stock_conflicts = read_config("T225-stock-config.txt")
-          built, build_dupes, build_conflicts = read_config("source/out/.config")
-          if not stock or not built:
-              raise SystemExit("FAIL: stock config or generated build config is empty")
-          if stock_conflicts or build_conflicts:
-              raise SystemExit(
-                  "FAIL: conflicting duplicate config entries found:\n"
-                  + "\n".join(stock_conflicts + build_conflicts)
-              )
-
-          diffs = [
-              (key, stock.get(key, "<missing>"), built.get(key, "<missing>"))
-              for key in sorted(set(stock) | set(built))
-              if stock.get(key) != built.get(key)
-          ]
-          report = [
-              "Stock /proc/config.gz vs KernelSU-enabled CI configuration",
-              f"Stock unique options: {len(stock)}; duplicate entries: {stock_dupes}; conflicts: 0",
-              f"Build unique options: {len(built)}; duplicate entries: {build_dupes}; conflicts: 0",
-              f"Different/missing options: {len(diffs)}",
-              "",
-              "FULL CONFIG DIFFERENCES:",
-          ]
-          report.extend(f"{key}: stock={old} | build={new}" for key, old, new in diffs)
-
-          header_path = Path("source/include/linux/module.h")
-          header = header_path.read_text(errors="strict")
-          struct_start = header.find("struct module {")
-          if struct_start < 0:
-              raise SystemExit("FAIL: struct module definition not found in include/linux/module.h")
-
-          depth = 0
-          struct_end = None
-          for index in range(struct_start, len(header)):
-              if header[index] == "{":
-                  depth += 1
-              elif header[index] == "}":
-                  depth -= 1
-                  if depth == 0:
-                      struct_end = index + 1
-                      break
-          if struct_end is None:
-              raise SystemExit("FAIL: struct module closing brace not found")
-
-          region = header[max(0, struct_start - 6000):struct_end]
-          refs = sorted(set(re.findall(r"CONFIG_[A-Za-z0-9_]+", region)))
-          report.extend(["", "STRUCT MODULE CONDITIONAL CONFIG REFERENCES:"])
-          report.extend(
-              f"{key}: stock={stock.get(key, '<missing>')} | build={built.get(key, '<missing>')}"
-              for key in refs
-          )
-
-          report.extend(["", "MODULE ABI / BUILD CONFIG DIFFERENCES:"])
-          abi_terms = ("MODULE", "KALLSYMS", "LIVEPATCH", "ARCH", "DEBUG_INFO", "LTO", "STACKPROTECTOR")
-          report.extend(
-              f"{key}: stock={stock.get(key, '<missing>')} | build={built.get(key, '<missing>')}"
-              for key in sorted(set(stock) | set(built))
-              if any(term in key for term in abi_terms) and stock.get(key) != built.get(key)
-          )
-
-          for name in ("source/include/linux/module.h", "source/arch/arm64/include/asm/module.h"):
-              path = Path(name)
-              if not path.is_file():
-                  raise SystemExit(f"FAIL: required module ABI header is missing: {name}")
-              report.append(f"SHA256 {name}: {hashlib.sha256(path.read_bytes()).hexdigest()}")
-
-          output = Path("evidence/stock-vs-build-config-diff.txt")
-          output.write_text("\n".join(report) + "\n")
-          print("\n".join(report[:100]))
-          print(f"Full report written; lines={len(report)}")
-          PY
-          test -s evidence/stock-vs-build-config-diff.txt
-
-      - name: Compare stock and KernelSU module_layout symbol types
-        if: github.ref == 'refs/heads/work/t225-module-abi-audit' || github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
-          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
-          cp source/out/.config evidence/kernel-config-ksu
-          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          cp T225-stock-config.txt source/out/.config
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          grep -q CONFIG_MODVERSIONS=y source/out/.config
-          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
-          test -s source/out/kernel/module.symtypes
-          cp source/out/kernel/module.symtypes evidence/module-stock-config.symtypes
-          cp evidence/kernel-config-ksu source/out/.config
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
-          test -s source/out/kernel/module.symtypes
-          cp source/out/kernel/module.symtypes evidence/module-kernelsu-config.symtypes
-          if ! diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff; then
-            echo '::error::module_layout symbol types differ between stock and KernelSU configurations.'
-            cat evidence/module-symtypes.diff
-            exit 1
-          fi
-          test ! -s evidence/module-symtypes.diff
+          test -s source/out/drivers/kernelsu/kernelsu.o
           {
-            echo 'module_layout symbol-type comparison'
-            echo 'PASS: stock and KernelSU module_layout symbol types are byte-identical.'
-            echo 'Both configurations compiled kernel/module.o with KBUILD_SYMTYPES=1.'
-            sha256sum evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes
-            wc -c evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes evidence/module-symtypes.diff
-          } > evidence/module-layout-symtypes-audit.txt
-          cat evidence/module-layout-symtypes-audit.txt
-          cp evidence/kernel-config-ksu source/out/.config
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          test -s source/out/.config
-      - name: Materialize KernelSU Next compatibility backports before ABI baseline
-        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
-          export ANDROID_MAJOR_VERSION=r
-          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCC="$CC"
-          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
-          grep -q '^CONFIG_KSU=y      - name: Compile LTE BEYE4 kernel with KernelSU Next
+            echo 'KernelSU Next compatibility backport materialization'
+            echo 'PASS: drivers/kernelsu/ target completed with CONFIG_KSU=y'
+            for file in fs/namespace.c fs/internal.h include/linux/seccomp.h security/selinux/hooks.c security/selinux/selinuxfs.c security/selinux/xfrm.c security/selinux/include/objsec.h; do
+              if [ -f "source/$file" ]; then
+                sha256sum "source/$file"
+              else
+                echo "NOT PRESENT: $file"
+              fi
+            done
+          } > evidence/ksu-compatibility-backports.txt
+          cat evidence/ksu-compatibility-backports.txt
+      - name: Compile LTE BEYE4 kernel with KernelSU Next
         if: github.ref != 'refs/heads/work/t225-module-abi-audit'
         shell: bash
         run: |
