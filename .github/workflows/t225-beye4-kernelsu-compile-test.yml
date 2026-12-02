@@ -1253,7 +1253,11 @@ jobs:
           cp evidence/kernel-config-ksu source/out/.config
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           test -s source/out/.config
-      - name: Materialize KernelSU Next compatibility backports before ABI baseline
+      - name: Build stock-config ABI control (KernelSU disabled)
+        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
+        shell: bash
+        run: bash scripts/build-stock-abi-baseline.sh
+      - name: Materialize KernelSU Next compatibility backports after stock ABI baseline
         if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
         shell: bash
         run: |
@@ -1269,14 +1273,21 @@ jobs:
 
           # KernelSU-Next's Kbuild performs idempotent parse-time compatibility backports.
           # Materialize them before the stock control so BOTH builds use identical sources.
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
+          # -n still parses KernelSU's Kbuild, executing its idempotent $(shell sed ...) backports,
+          # but does not compile KSU objects or depend on generated SELinux flask.h.
+          make -n -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-            CLANG_TRIPLE=aarch64-linux-gnu- drivers/kernelsu/
+            CLANG_TRIPLE=aarch64-linux-gnu- drivers/kernelsu/ > evidence/ksu-kbuild-dry-run.txt 2>&1
 
-          test -s source/out/drivers/kernelsu/kernelsu.o
+          grep -q 'static int can_umount' source/fs/namespace.c
+          grep -q 'int path_umount' source/fs/namespace.c
+          grep -q 'int path_umount' source/fs/internal.h
+          grep -q 'atomic_t filter_count;' source/include/linux/seccomp.h
+          grep -q 'selinux_inode' source/security/selinux/include/objsec.h
+          grep -q 'selinux_cred' source/security/selinux/include/objsec.h
           {
             echo 'KernelSU Next compatibility backport materialization'
-            echo 'PASS: drivers/kernelsu/ target completed with CONFIG_KSU=y'
+            echo 'PASS: KernelSU Kbuild parsed with CONFIG_KSU=y; parse-time compatibility edits verified'
             for file in fs/namespace.c fs/internal.h include/linux/seccomp.h security/selinux/hooks.c security/selinux/selinuxfs.c security/selinux/xfrm.c security/selinux/include/objsec.h; do
               if [ -f "source/$file" ]; then
                 sha256sum "source/$file"
@@ -1286,10 +1297,6 @@ jobs:
             done
           } > evidence/ksu-compatibility-backports.txt
           cat evidence/ksu-compatibility-backports.txt
-      - name: Build stock-config ABI control (KernelSU disabled)
-        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
-        shell: bash
-        run: bash scripts/build-stock-abi-baseline.sh
       - name: Compile LTE BEYE4 kernel with KernelSU Next
         if: github.ref != 'refs/heads/work/t225-module-abi-audit'
         shell: bash
