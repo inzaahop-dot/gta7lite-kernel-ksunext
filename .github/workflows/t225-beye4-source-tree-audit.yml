@@ -286,6 +286,26 @@ jobs:
               "- Scalar field copies into allocated clk state do not require the table itself to remain resident.",
               "- These indicators are source-pattern checks; review the captured exact function bodies before changing annotations.",
           ]
+          # Capture every direct caller of init_clk_scpsys with enough context
+          # to establish whether the table is consumed only during early init
+          # or may be accessed by a deferred/runtime platform probe.
+          out.extend(["", "===== init_clk_scpsys callers and probe registration ====="])
+          for path in (root / "clk-mt6765-pg.c", root / "clk-mt6768-pg.c"):
+              if not path.is_file():
+                  continue
+              source_lines = path.read_text(errors="replace").splitlines()
+              hits = [i for i, line in enumerate(source_lines)
+                      if re.search(r"\binit_clk_scpsys\s*\(", line)]
+              for i in hits:
+                  lo, hi = max(0, i - 45), min(len(source_lines), i + 30)
+                  out.append(f"--- {path}:{i + 1} ---")
+                  out.extend(f"{j + 1}: {source_lines[j]}" for j in range(lo, hi))
+              for i, line in enumerate(source_lines):
+                  if re.search(r"\.probe\s*=|builtin_platform_driver|module_platform_driver|CLK_OF_DECLARE", line):
+                      lo, hi = max(0, i - 5), min(len(source_lines), i + 8)
+                      out.append(f"--- driver/init registration {path}:{i + 1} ---")
+                      out.extend(f"{j + 1}: {source_lines[j]}" for j in range(lo, hi))
+
           # scp_clks is not a mtk_gate table: capture its own type and every use
           # before deciding whether the __initdata annotation can be retained.
           pg_path = root / "clk-mt6765-pg.c"
