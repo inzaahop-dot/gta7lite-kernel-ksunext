@@ -1,61 +1,44 @@
 # LLD validation CI failure analysis — 2026-12-02
 
-## Run 46882248767 (commit 97b26107)
+## Earlier failed runs
 
-The run downloaded and verified the pinned AOSP Clang r383902 toolchain (LLD 11.0.1), completed source/configuration and static ABI checks, then failed during the kernel build.
+### Run 46882248767 (commit 97b26107)
 
-The decisive linker error in `kernel-build.log` was:
+The run downloaded and verified pinned AOSP Clang r383902 (LLD 11.0.1), completed static checks, then failed during the kernel build. The decisive error was a malformed linker path caused by two `MAKEFLAGS` assignments joined by literal backslash-n text. This was a CI environment-encoding defect, not a kernel source/compiler diagnostic.
 
-```
-/bin/sh: .../toolchain/bin/ld.lldnLD=.../toolchain/bin/ld.lldn: not found
-```
+### Run 46882388242 (commit cbc77a1)
 
-The generated `MAKEFLAGS` value had two LLD assignments joined by literal backslash-n text. Kbuild therefore attempted to execute a malformed linker path. This was a CI environment-encoding defect, not a kernel source/compiler diagnostic.
+Clang archive extraction failed with `gzip: stdin: unexpected end of file` and `tar: Unexpected EOF in archive`. The download was truncated and the workflow did not previously enforce the known-good archive SHA-256 before extraction.
 
-The run also emitted a source-relative Clang lookup warning for `../toolchain/clang/host/linux-x86/clang-r383902/bin/clang`. A compatibility symlink `source/toolchain -> $GITHUB_WORKSPACE/toolchain` is now created and checked before configuration/build.
+### Run #278 (run 46888851281)
 
-## Run 46882388242 (commit cbc77a1)
+- Commit: `e38cafc016f9fc8deecbf10bf2dacd1316155651`
+- The pinned archive passed SHA-256 validation (`f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396`), but its executables were located directly under `toolchain/bin/`, not the nested path incorrectly assumed by the workflow.
+- Corrective commit: `bd842f01d5ed6d5bd0373311afa49b957305cf32`. The workflow now uses `toolchain/bin/{clang,clang++,ld.lld}` as canonical and creates compatibility symlinks for Samsung's nested Kbuild probe path.
 
-This queued run failed earlier while extracting the downloaded Clang archive:
+## Successful LLD validation — run #279
 
-```
-gzip: stdin: unexpected end of file
-tar: Unexpected EOF in archive
-```
-
-The archive had a truncated download but the workflow previously did not enforce the known-good archive SHA-256 before extraction. A complete earlier download was verified as:
-
-`be38a267c556f5dcca2ee2c3cadfc3d2775815c705ee7348207d6980caffceaf`
-
-The download step now:
-- rejects any cached archive whose SHA-256 differs from that pin;
-- retries download and validates gzip integrity, tar listing, and SHA-256 before accepting it;
-- only then extracts the archive.
-
-## Current corrective changes
-
-- Replace escaped multi-line `printf` environment writes with a single-line `MAKEFLAGS=LD=<absolute ld.lld path>` assignment.
-- Export the same `MAKEFLAGS` in the current shell and verify a make invocation resolves the exact LLD path.
-- Add and validate the source-relative toolchain compatibility symlink.
-- Pin and validate the complete Clang archive before extraction.
-
-These fixes are on the dedicated non-release branch `work/t225-beye4-lld-validation`. They do not change the release branch or the Build #263 artifact.
+- Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46892693008
+- Branch: `work/t225-beye4-lld-validation`
+- Commit: `bd842f01d5ed6d5bd0373311afa49b957305cf32`
+- Job: `compile-ksu-kernel`, conclusion: **success**
+- All 33 main workflow steps completed successfully, including the stock-config ABI control, KernelSU build, CRC comparison, offline Image/DTB/module preflight, linker audit, deterministic kheaders audit, artifact upload, and permanent text-evidence archive.
+- Artifact: `t225-beye4-kernelsu-compile-only`, ID `15615106133`, size 19,454,380 bytes.
+- Artifact SHA-256: `d879b0e47da596a5a42104ee489b291ae876c7b1f8e8fe5ad880fa16e5c63f1e`.
+- Pinned AOSP Clang archive SHA-256: `f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396`.
+- Toolchain reports Clang r383902 / LLD 11.0.1.
+- Both stock-control and KernelSU configurations record `CONFIG_LD_IS_LLD=y`.
+- `lld-selection.txt` records the absolute `toolchain/bin/ld.lld` path selected by Kbuild's `LD` variable.
+- The archived generated `source/out/.vmlinux.cmd` records the final vmlinux command as `/bin/bash ../scripts/link-vmlinux.sh <absolute toolchain/bin/ld.lld path> ...`. The kernel build log records `LD vmlinux`. Together these establish that the final vmlinux link used LLD, not GNU ld.
+- `Module.symvers` and `Module.symvers-stock-baseline` are byte-identical. Both SHA-256 values are `c9121ab512d2286ca2c43ecc513b23975e0d7ecba9119362578277bb4816fd3b`; 12,601 rows and 12,601 unique exported symbol names.
+- Stock and KernelSU `module_layout` symbol-type files are byte-identical; their SHA-256 is `2d80e892f1eca3004667feb3306b93565ea1bf9dc96bbc624f3e1b59710f1e30`.
+- Stock-vs-KernelSU config parity: six KernelSU-only option differences; zero unexpected non-KSU changes.
+- Kernel image: `Image.gz`, gzip integrity PASS; ARM64 Image magic PASS; release `4.19.191-28847731-abT225XXSBEYE4`; SHA-256 `16397d7f918c31735d5bdaa5782570945b2995695dc9234dcec7f0679df6415c`.
+- DTB: `mt8768t_gta7lite_eur_open_00.dtb`, SHA-256 `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`.
+- Nine ARM64 modules passed ELF machine and vermagic preflight. This is static/offline preflight only; runtime module loading was not tested.
+- Embedded `CONFIG_IKHEADERS` archive passed normalized timestamp/ownership audit; 8,798 entries.
+- Three duplicate-export warnings remain: `tpd_get_boot_mode`, `accdet_read_audio_res`, and `accdet_late_init`. They are recorded for follow-up and were not hidden or silently removed.
 
 ## Safety and scope
 
-The workflow remains compile-only. Even a successful LLD build does not resolve the stock AVB descriptor mismatch for the modified boot image, does not prove bootloader acceptance, and does not constitute device runtime validation. No flashing is authorized by this report.
-
-## Additional validation-scope correction
-
-The first dedicated-branch run also skipped the stock-config ABI control, module_layout comparison, and Module.symvers comparison because those steps were conditionally enabled only on the original compile branch. The dedicated LLD branch has now been added to all of those step conditions. A successful KernelSU-only compile on the first attempt would therefore not have been treated as a completed stock-vs-KernelSU parity test.
-
-
-## Run #278 — archive layout mismatch (2026-12-02)
-
-- Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46888851281
-- Commit tested: `e38cafc016f9fc8deecbf10bf2dacd1316155651`
-- Archive integrity check passed: pinned Clang archive SHA-256 `f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396`.
-- Extraction succeeded. The archive layout places the executable tools directly under `toolchain/bin/`; the workflow incorrectly assumed the nested prebuilts checkout path `toolchain/clang/host/linux-x86/clang-r383902/bin/` contained the real binaries.
-- Failure occurred at the explicit executable check, before Clang version checks, Kbuild configuration, or compilation. No kernel build was attempted in this run.
-- Corrective commit: `bd842f01d5ed6d5bd0373311afa49b957305cf32`. The workflow now treats `toolchain/bin/{clang,clang++,ld.lld}` as canonical and creates compatibility symlinks at the nested Samsung Kbuild probe path. The source-relative probe path is explicitly tested.
-- Validation status: workflow source change verified in GitHub. A new CI run has not yet been observed; LLD compilation and ABI parity remain unverified.
+This is a successful **compile-only LLD build**, not a device boot test. The modified kernel image has not been shown to satisfy the stock AVB boot descriptor; the previously reconstructed boot candidate still has a digest mismatch against stock AVB metadata. Bootloader acceptance, full AVB chain compatibility, recovery/restore readiness, and runtime validation remain unresolved. **Do not flash this artifact.** The successful CI result does not authorize installation.
