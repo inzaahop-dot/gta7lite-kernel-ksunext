@@ -743,14 +743,32 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -s work/clang-r383902.tar.gz ]; then
-            curl --fail --location --retry 3 --retry-all-errors \
-              'https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz' \
-              -o work/clang-r383902.tar.gz
+          archive='work/clang-r383902.tar.gz'
+          expected='be38a267c556f5dcca2ee2c3cadfc3d2775815c705ee7348207d6980caffceaf'
+          url='https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz'
+          if [ -s "$archive" ] && ! echo "$expected  $archive" | sha256sum --check --status; then
+            rm -f "$archive"
           fi
-          sha256sum work/clang-r383902.tar.gz | tee evidence/clang-archive-sha256.txt
+          if [ ! -s "$archive" ]; then
+            for attempt in 1 2 3; do
+              rm -f "$archive.tmp"
+              if curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url" -o "$archive.tmp" \
+                && gzip -t "$archive.tmp" \
+                && echo "$expected  $archive.tmp" | sha256sum --check --status; then
+                mv "$archive.tmp" "$archive"
+                break
+              fi
+              echo "Pinned Clang archive download/validation attempt $attempt failed."
+              rm -f "$archive.tmp"
+              sleep 3
+            done
+          fi
+          test -s "$archive"
+          echo "$expected  $archive" | sha256sum --check
+          tar -tzf "$archive" >/dev/null
+          sha256sum "$archive" | tee evidence/clang-archive-sha256.txt
           if [ ! -x toolchain/bin/clang ]; then
-            tar -xzf work/clang-r383902.tar.gz -C toolchain --no-same-owner --no-same-permissions
+            tar -xzf "$archive" -C toolchain --no-same-owner --no-same-permissions
           fi
           test -x toolchain/bin/clang
           test -x toolchain/bin/clang++
