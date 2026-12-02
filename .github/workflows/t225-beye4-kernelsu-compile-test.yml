@@ -1095,6 +1095,7 @@ jobs:
           HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
           # Start from the captured SM-T225 BEYE4 running-kernel config for BOTH
           # the stock ABI baseline and the KernelSU build. Only enable KSU options.
+          mkdir -p source/out
           cp T225-stock-config.txt source/out/.config
           source/scripts/config --file source/out/.config --enable KSU
           source/scripts/config --file source/out/.config --enable KSU_MANUAL_HOOK
