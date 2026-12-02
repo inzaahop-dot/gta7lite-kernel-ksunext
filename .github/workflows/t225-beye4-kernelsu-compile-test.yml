@@ -644,6 +644,45 @@ jobs:
               "source/drivers/clk/mediatek/clk-mt6765-pg.c: verified scp_clks remains resident; "
               "init_clk_scpsys() is reached from the platform-driver probe"
           )
+          # The other six MT6765 tables are also read by platform-driver probes.
+          # Keep each table resident until its potentially late probe consumes it.
+          gate_tables = {
+              "audio_clks": ("clk-mt6765-audio.c", "clk_mt6765_audio_probe"),
+              "img_clks": ("clk-mt6765-img.c", "clk_mt6765_img_probe"),
+              "cam_clks": ("clk-mt6765-cam.c", "clk_mt6765_cam_probe"),
+              "mipi0a_clks": ("clk-mt6765-mipi0a.c", "clk_mt6765_mipi0a_probe"),
+              "mm_clks": ("clk-mt6765-mm.c", "clk_mt6765_mm_probe"),
+              "venc_clks": ("clk-mt6765-vcodec.c", "clk_mt6765_vcodec_probe"),
+          }
+          for table, (filename, probe) in gate_tables.items():
+              source_path = Path("source/drivers/clk/mediatek") / filename
+              source_text = source_path.read_text(errors="strict")
+              if re.search(r"(?m)^\s*static\s+const\s+struct\s+mtk_gate\s+" +
+                           re.escape(table) + r"\s*\[\s*\]\s*__initconst", source_text):
+                  raise SystemExit(f"Unsafe regression: {table} is marked __initconst")
+              if not re.search(r"(?m)^\s*static\s+const\s+struct\s+mtk_gate\s+" +
+                               re.escape(table) + r"\s*\[\s*\]\s*=", source_text):
+                  raise SystemExit(f"Expected resident MTK gate table declaration: {table}")
+              probe_match = re.search(
+                  r"(?m)static\s+int\s+" + re.escape(probe) + r"\s*\([^)]*\)\s*\{",
+                  source_text
+              )
+              if not probe_match:
+                  raise SystemExit(f"Could not find platform probe function {probe}")
+              probe_end = source_text.find("\n}", probe_match.end())
+              if probe_end < 0:
+                  raise SystemExit(f"Could not delimit platform probe function {probe}")
+              probe_body = source_text[probe_match.end():probe_end]
+              if not re.search(r"mtk_clk_register_gates\s*\([^;]*\b" +
+                               re.escape(table) + r"\b", probe_body, re.S):
+                  raise SystemExit(f"{probe} does not register expected table {table}")
+              if not re.search(r"\.probe\s*=\s*" + re.escape(probe) + r"\b", source_text):
+                  raise SystemExit(f"Expected platform-driver .probe callback for {probe}")
+              changed.append(
+                  f"source/drivers/clk/mediatek/{filename}: verified {table} is resident "
+                  f"and consumed by {probe}"
+              )
+
           Path("evidence/clock-table-lifetime-fix.txt").write_text("\n".join(changed) + "\n")
           print("\n".join(changed))
           PY
