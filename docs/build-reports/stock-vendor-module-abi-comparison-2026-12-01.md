@@ -50,3 +50,25 @@ This appears in all ten stock modules. CI #226's own nine built modules consiste
 - The previous `module_layout` symtypes comparison only showed that stock-config and KernelSU-config `kernel/module.o` outputs were identical within the already KSU-integrated source tree. It did not prove equality with Samsung's original stock module CRCs.
 - Therefore, the result is a strong warning, not yet a final root-cause attribution. The next required audit is a full stock-config baseline build from the same Samsung OSRC source, followed by a direct comparison of its `Module.symvers` against all 983 imported symbol versions.
 - No kernel source, config, driver, or device state was changed in this audit. No device operation or flashable package was produced.
+
+
+## Follow-up: full stock-config control build — run #236
+
+A separate full build was completed from the same workflow-prepared Samsung OSRC source tree with KernelSU disabled.
+
+- Workflow run: [#236](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46728327026)
+- Artifact: `t225-beye4-kernelsu-compile-only`, containing both the stock-config control and KernelSU build outputs.
+- Control config: `CONFIG_MODULES=y`, `CONFIG_MODVERSIONS=y`, `CONFIG_KSU` unset.
+- Kernel release: `4.19.191-28847731-abT225XXSBEYE4`.
+- Stock-config `Module.symvers`: 12,601 rows; SHA-256 `693f61e358f9021b52a1c8376f77c1d8c8a6d8db08eed21a2c3eeebb422f75d1`.
+- Stock-config `module_layout` CRC: `0xa6405d15`, matching the original vendor modules.
+
+Rechecking the 983 vendor imports against this stock-config control gives **909 exact kernel-export CRC matches, zero mismatches, and 74 names absent from the kernel export table**. Those 74 are not treated as missing kernel symbols: the vendor dependency metadata identifies module-to-module dependencies, and the stock archive contains the corresponding Connsys/WMT provider modules. The earlier 344-mismatch result against run #226 was therefore a comparison against the KernelSU-enabled build, not a general mismatch between the Samsung source baseline and the vendor modules.
+
+### Important additional observation from run #236
+
+The full `Module.symvers` files from the stock-config and KernelSU-enabled builds both contain 12,601 symbol rows, but 7,743 symbol CRC values differ between them; the `module_layout` CRC also differs (`0xa6405d15` stock control versus `0xee258c2f` KernelSU build). The two final .config files differ only by `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`.
+
+This is a broad KSU-build ABI delta and must be treated as unresolved until the exact 983 vendor imports are re-compared against run #236's KernelSU `Module.symvers`. The 344 mismatches from run #226 must not be copied forward as if they were measured on run #236. A full export-table diff alone does not establish that all changed exports are imported by the ten stock vendor modules.
+
+The stock-config control is built from the workflow-prepared source tree: KSU integration hooks are present in source but disabled by config. It is not a byte-for-byte pristine Samsung rebuild. No source/config/driver changes or device operations were made by the ABI comparison.
