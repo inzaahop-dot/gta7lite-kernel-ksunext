@@ -1455,6 +1455,24 @@ jobs:
             -j2 2>&1 | tee evidence/kernel-build.log
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
+          # Collect size diagnostics only; do not alter the kernel configuration or outputs.
+          {
+            echo "=== File sizes ==="
+            stat -c '%n %s bytes' source/out/vmlinux source/out/arch/arm64/boot/Image source/out/arch/arm64/boot/Image.gz
+            echo
+            echo "=== Largest defined vmlinux symbols (last 120 by size) ==="
+            "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -S --size-sort --defined-only source/out/vmlinux | tail -n 120
+            echo
+            echo "=== Largest module symbols (sample) ==="
+            "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -S --size-sort --defined-only source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko | tail -n 80
+            echo
+            echo "=== Kernel image compression ==="
+            gzip -lv source/out/arch/arm64/boot/Image.gz
+            echo
+            echo "=== Size-relevant configuration ==="
+            grep -E '^(CONFIG_(CC_OPTIMIZE_FOR_|DEBUG_INFO|DEBUG_KERNEL|DEBUG_|FTRACE|FUNCTION_TRACER|DYNAMIC_FTRACE|KPROBES|KRETPROBES|UPROBES|BPF|IKHEADERS|LTO_|MODULES|KALLSYMS|SLUB_DEBUG|PRINTK|SEC_DEBUG|MTK_MM_DEBUG))=|^# CONFIG_(DEBUG_INFO|DEBUG_KERNEL|DEBUG_|FTRACE|FUNCTION_TRACER|DYNAMIC_FTRACE|KPROBES|KRETPROBES|UPROBES|BPF|IKHEADERS|LTO_|SLUB_DEBUG|SEC_DEBUG|MTK_MM_DEBUG) is not set' source/out/.config
+          } > evidence/kernel-size-breakdown.txt
+          test -s evidence/kernel-size-breakdown.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
           {
             nm="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm"
