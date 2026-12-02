@@ -1489,6 +1489,60 @@ jobs:
           cp source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb evidence/
           cp source/out/.config evidence/kernel-config
           cp source/out/System.map evidence/System.map
+          # Controlled image-size comparison: stock config vs KernelSU config, same source and pinned LLD.
+          python3 - <<'PY'
+          from pathlib import Path
+          import gzip
+          import hashlib
+          import re
+
+          root = Path("evidence")
+          pairs = [
+              ("stock-config", root / "Image-stock-baseline.gz"),
+              ("KernelSU-config", root / "Image.gz"),
+          ]
+          records = []
+          raw_images = {}
+          for label, path in pairs:
+              if not path.is_file():
+                  raise SystemExit(f"FAIL: missing {label} image: {path}")
+              compressed = path.read_bytes()
+              raw = gzip.decompress(compressed)
+              raw_images[label] = raw
+              records.extend([
+                  f"{label} Image.gz bytes: {len(compressed)}",
+                  f"{label} Image.gz SHA-256: {hashlib.sha256(compressed).hexdigest()}",
+                  f"{label} decompressed Image bytes: {len(raw)}",
+                  f"{label} decompressed Image SHA-256: {hashlib.sha256(raw).hexdigest()}",
+              ])
+          stock_size = len(pairs and (root / "Image-stock-baseline.gz").read_bytes())
+          ksu_size = len((root / "Image.gz").read_bytes())
+          stock_raw = len(raw_images["stock-config"])
+          ksu_raw = len(raw_images["KernelSU-config"])
+          records.extend([
+              f"Compressed size delta (KernelSU - stock): {ksu_size - stock_size:+,} bytes",
+              f"Decompressed size delta (KernelSU - stock): {ksu_raw - stock_raw:+,} bytes",
+              f"Both images gzip integrity: PASS",
+              "Control: same pinned Samsung OSRC source archives and same pinned Clang/LLD toolchain.",
+              "Scope: source tree is workflow-prepared; stock control is not a pristine Samsung rebuild.",
+          ])
+          def sections(path):
+              result = {}
+              for line in path.read_text(errors="replace").splitlines():
+                  m = re.match(r"\s*\[\s*\d+\]\s+(\S+)\s+\S+\s+\S+\s+\S+\s+([0-9a-fA-F]+)", line)
+                  if m:
+                      result[m.group(1).strip('"')] = int(m.group(2), 16)
+              return result
+          stock_sections = sections(root / "vmlinux-stock-baseline-section-headers.txt")
+          ksu_sections = sections(root / "vmlinux-section-headers.txt")
+          records.extend(["", "ELF section size deltas (KernelSU - stock):"])
+          for name in sorted(set(stock_sections) | set(ksu_sections)):
+              old, new = stock_sections.get(name, 0), ksu_sections.get(name, 0)
+              if old != new:
+                  records.append(f"{name}: {old:,} -> {new:,} ({new-old:+,} bytes)")
+          (root / "image-size-comparison.txt").write_text("\n".join(records) + "\n")
+          print("\n".join(records))
+          PY
           # Preserve the exact symbol CRC table for comparison with Samsung vendor modules.
           test -s source/out/Module.symvers
           cp source/out/Module.symvers evidence/Module.symvers
