@@ -11,6 +11,7 @@ CROSS_COMPILE="$ROOT/toolchain/bin/aarch64-linux-gnu-"
 CC="$ROOT/toolchain/bin/clang"
 HOSTCC="$CC"
 HOSTCXX="$ROOT/toolchain/bin/clang++"
+LD="$ROOT/toolchain/bin/ld.lld"
 
 export PATH="$ROOT/toolchain/bin:$PATH"
 export ANDROID_MAJOR_VERSION=r
@@ -19,6 +20,7 @@ test -s "$ROOT/T225-stock-config.txt"
 test -x "$SOURCE/scripts/config"
 test -x "$CC"
 test -x "$HOSTCXX"
+test -x "$LD"
 mkdir -p "$EVIDENCE"
 
 # Use a clean, separate output directory. Never reuse Module.symvers from
@@ -56,6 +58,7 @@ cp "$OUT/.config" "$EVIDENCE/kernel-config-stock-baseline"
   echo "Build type: stock-config ABI control build; KernelSU disabled."
   echo "Source: pinned Samsung OSRC 13155 T220 base + T225 BEYE4 delta."
   echo "Kernel release: $actual_release"
+  echo "Linker: $LD (pinned LLD)"
   echo "CONFIG_MODULES=y"
   echo "CONFIG_MODVERSIONS=y"
   echo "CONFIG_KSU is not set"
@@ -68,7 +71,7 @@ cp "$OUT/.config" "$EVIDENCE/kernel-config-stock-baseline"
 } > "$EVIDENCE/stock-baseline-config-audit.txt"
 
 make -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
-  CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
+  CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" LD="$LD" \
   CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
   -j2 2>&1 | tee "$EVIDENCE/stock-baseline-build.log"
 
