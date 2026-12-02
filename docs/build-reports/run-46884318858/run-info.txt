@@ -1,0 +1,4 @@
+Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46884318858
+Commit: ec6aadf6aae275f13f104cec12f736993065c8e3
+Branch: work/t225-beye4-lld-validation
+Conclusion: failure
