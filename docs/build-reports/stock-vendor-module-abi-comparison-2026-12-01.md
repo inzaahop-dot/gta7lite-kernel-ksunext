@@ -72,3 +72,30 @@ The full `Module.symvers` files from the stock-config and KernelSU-enabled build
 This is a broad KSU-build ABI delta and must be treated as unresolved until the exact 983 vendor imports are re-compared against run #236's KernelSU `Module.symvers`. The 344 mismatches from run #226 must not be copied forward as if they were measured on run #236. A full export-table diff alone does not establish that all changed exports are imported by the ten stock vendor modules.
 
 The stock-config control is built from the workflow-prepared source tree: KSU integration hooks are present in source but disabled by config. It is not a byte-for-byte pristine Samsung rebuild. No source/config/driver changes or device operations were made by the ABI comparison.
+
+
+## Direct re-comparison against run #236 KernelSU build
+
+The original 14-entry user archive was re-opened and all 983 ELF `__versions` records were parsed again against both `Module.symvers` files in run #236. This removes ambiguity from the earlier run #226-only comparison.
+
+| Stock vendor module | Imports | Stock-config exact | KSU exact | KSU mismatch | Not in vmlinux Module.symvers |
+|---|---:|---:|---:|---:|---:|
+| `bt_drv_connac1x.ko` | 105 | 86 | 61 | 25 | 19 |
+| `connfem.ko` | 51 | 51 | 27 | 24 | 0 |
+| `fmradio_drv_mt6631.ko` | 97 | 89 | 56 | 33 | 8 |
+| `fpsgo.ko` | 3 | 3 | 2 | 1 | 0 |
+| `gps_drv.ko` | 74 | 54 | 37 | 17 | 20 |
+| `met.ko` | 3 | 3 | 2 | 1 | 0 |
+| `trace_mmstat.ko` | 53 | 53 | 37 | 16 | 0 |
+| `wlan_drv_gen4m.ko` | 309 | 289 | 165 | 124 | 20 |
+| `wmt_chrdev_wifi.ko` | 44 | 37 | 25 | 12 | 7 |
+| `wmt_drv.ko` | 244 | 244 | 153 | 91 | 0 |
+| **Total** | **983** | **909** | **565** | **344** | **74** |
+
+The 74 records absent from vmlinux are not 74 unresolved kernel imports:
+- 73 import records resolve to symbols defined by the other stock vendor modules in this archive. The ELF symbol tables show providers in `wmt_drv.ko` and `wmt_chrdev_wifi.ko`; this agrees with the dependency relationships in `modules.dep`.
+- The remaining `fw_log_wifi_write_log_to_file` import in `wlan_drv_gen4m.ko` is a weak undefined symbol. The same-named function is local, not exported, in `wmt_chrdev_wifi.ko`; the weak reference is therefore optional rather than evidence of a required missing strong provider.
+
+**Confirmed conclusion:** the stock-config control matches 909/909 imports that should be supplied by vmlinux, with the remaining vendor-to-vendor/weak references accounted for. The run #236 KernelSU build matches only 565/909 vmlinux imports and mismatches 344, including `module_layout` (`0xee258c2f` instead of stock `0xa6405d15`). This is a real static ABI incompatibility for the stock vendor module set; matching vermagic does not make the KernelSU build ABI-compatible.
+
+The two configs differ only by `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`. The build logs show KernelSU-Next manual hooks modifying seccomp and SELinux-related source structures. This strongly localizes the ABI delta to the KernelSU integration path, but it does not yet identify which individual patch causes each CRC change. Do not bypass modversion checks or force-load these modules. The next engineering task is to isolate the KSU patch/feature responsible and see whether an ABI-preserving configuration exists; if not, this KSU integration cannot be considered compatible with the stock BEYE4 vendor modules.
