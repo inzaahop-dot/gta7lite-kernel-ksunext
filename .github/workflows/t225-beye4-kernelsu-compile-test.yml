@@ -769,10 +769,10 @@ jobs:
           toolchain/bin/aarch64-linux-gnu-ld --version > evidence/cross-linker-version.txt
           # Force Kbuild to use the same LLD family recorded by the stock BEYE4 config.
           # MAKEFLAGS passes LD as a command-line variable to every recursive make.
-          printf 'MAKEFLAGS=LD=%s\\n' "$GITHUB_WORKSPACE/toolchain/bin/ld.lld" >> "$GITHUB_ENV"
-          printf 'LD=%s\\n' "$GITHUB_WORKSPACE/toolchain/bin/ld.lld" >> "$GITHUB_ENV"
-          printf 'LD override: %s\\n' "$GITHUB_WORKSPACE/toolchain/bin/ld.lld" | tee evidence/lld-selection.txt
-          make --eval='print-selected-ld:;@printf "%s\\n" "$(LD)"' print-selected-ld LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" | tee -a evidence/lld-selection.txt
+          printf 'MAKEFLAGS=LD=%s\n' "$GITHUB_WORKSPACE/toolchain/bin/ld.lld" >> "$GITHUB_ENV"
+          printf 'LD=%s\n' "$GITHUB_WORKSPACE/toolchain/bin/ld.lld" >> "$GITHUB_ENV"
+          printf 'LD override: %s\n' "$GITHUB_WORKSPACE/toolchain/bin/ld.lld" | tee evidence/lld-selection.txt
+          make --eval='print-selected-ld:;@printf "%s\n" "$(LD)"' print-selected-ld LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld" | tee -a evidence/lld-selection.txt
           grep -q "$GITHUB_WORKSPACE/toolchain/bin/ld.lld" evidence/lld-selection.txt
 
       - name: Pin KernelSU Next legacy source
