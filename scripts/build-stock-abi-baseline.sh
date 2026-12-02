@@ -72,6 +72,23 @@ make -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
   CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
   -j2 2>&1 | tee "$EVIDENCE/stock-baseline-build.log"
 
+# Preserve stock-config image and size evidence for a controlled LLD size comparison.
+test -s "$OUT/arch/arm64/boot/Image.gz"
+test -s "$OUT/arch/arm64/boot/Image"
+test -s "$OUT/vmlinux"
+cp "$OUT/arch/arm64/boot/Image.gz" "$EVIDENCE/Image-stock-baseline.gz"
+"$ROOT/toolchain/bin/aarch64-linux-gnu-readelf" -SW "$OUT/vmlinux" > "$EVIDENCE/vmlinux-stock-baseline-section-headers.txt"
+{
+  echo "=== Stock-config control output sizes ==="
+  stat -c '%n %s bytes' "$OUT/vmlinux" "$OUT/arch/arm64/boot/Image" "$OUT/arch/arm64/boot/Image.gz"
+  echo
+  echo "=== Largest defined stock-config vmlinux symbols (last 120 by size) ==="
+  "$ROOT/toolchain/bin/aarch64-linux-gnu-nm" -S --size-sort --defined-only "$OUT/vmlinux" | tail -n 120
+  echo
+  echo "=== Stock-config Image.gz compression ==="
+  gzip -lv "$OUT/arch/arm64/boot/Image.gz"
+} > "$EVIDENCE/stock-kernel-size-breakdown.txt"
+
 test -s "$OUT/Module.symvers"
 test -s "$OUT/modules.order"
 cp "$OUT/Module.symvers" "$EVIDENCE/Module.symvers-stock-baseline"
