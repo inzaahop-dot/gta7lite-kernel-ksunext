@@ -771,21 +771,31 @@ jobs:
           rm -rf toolchain
           mkdir -p toolchain/bin
           tar -xzf "$archive" -C toolchain --no-same-owner --no-same-permissions
-          clang_real="$GITHUB_WORKSPACE/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
-          clangxx_real="$GITHUB_WORKSPACE/toolchain/clang/host/linux-x86/clang-r383902/bin/clang++"
-          lld_real="$GITHUB_WORKSPACE/toolchain/clang/host/linux-x86/clang-r383902/bin/ld.lld"
+          # The pinned Gitiles archive already contains the executables in bin/.
+          # Do not assume the Android prebuilts checkout's nested source layout.
+          clang_real="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          clangxx_real="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+          lld_real="$GITHUB_WORKSPACE/toolchain/bin/ld.lld"
           for binary in "$clang_real" "$clangxx_real" "$lld_real"; do
             if [ ! -x "$binary" ]; then
               echo "::error::Pinned toolchain binary missing or not executable: $binary"
-              find toolchain -maxdepth 7 -type f -name 'clang*' -o -name 'ld.lld' | head -80
+              find toolchain -maxdepth 8 \( -type f -o -type l \) \( -name 'clang*' -o -name 'ld.lld' \) -print | sort | head -100
               exit 1
             fi
           done
-          ln -sfn "$clang_real" toolchain/bin/clang
-          ln -sfn "$clangxx_real" toolchain/bin/clang++
-          ln -sfn "$lld_real" toolchain/bin/ld.lld
-          # Some Samsung Kbuild probes retain a source-relative ../toolchain/clang path.
+          # Keep the canonical bin/ entries as the real archive files.
+          test -x toolchain/bin/clang
+          test -x toolchain/bin/clang++
+          test -x toolchain/bin/ld.lld
+          # Samsung's source-relative Kbuild probe expects the original prebuilts
+          # directory layout. Provide compatibility links without duplicating files.
+          compat_dir="$GITHUB_WORKSPACE/toolchain/clang/host/linux-x86/clang-r383902/bin"
+          mkdir -p "$compat_dir"
+          ln -sfn "$clang_real" "$compat_dir/clang"
+          ln -sfn "$clangxx_real" "$compat_dir/clang++"
+          ln -sfn "$lld_real" "$compat_dir/ld.lld"
           ln -sfn "$GITHUB_WORKSPACE/toolchain" "$GITHUB_WORKSPACE/source/toolchain"
+          test -x "$GITHUB_WORKSPACE/source/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
           toolchain/bin/clang --version | tee evidence/clang-version.txt
           grep -q '11.0.1' evidence/clang-version.txt
           toolchain/bin/ld.lld --version | tee evidence/lld-version.txt
