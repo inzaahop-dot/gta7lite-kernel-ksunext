@@ -140,3 +140,8 @@ The workflow verified the pinned Samsung OSRC base archive SHA-256 `5bed82eb953c
 **Build-script caution:** the upstream Samsung `build_kernel.sh` shown in the source archive invokes `gta7litewifi_defconfig`, while the T225 LTE build instructions specify `gta7lite_defconfig`. The run #263 workflow does not use that script's Wi-Fi defconfig; it starts from the captured T225 BEYE4 running-kernel `.config`, enables only the two KernelSU options, and validates the expected LTE DTB. Do not substitute the upstream helper script for the controlled LTE workflow.
 
 The source-only audit artifact was independently downloaded and inspected. Its manifest explicitly states that no KernelSU changes, kernel build, package, signing, publishing, or device operation was performed.
+
+
+### Additional supplied archive inventory recheck
+
+The mounted inputs also include `cfg.7z` (34,375,703 bytes) in addition to `Ap.7z` (50,304,346 bytes). Both were independently enumerated with libarchive. They contain the same eleven filenames — `boot.img.lz4`, `dtbo.img.lz4`, `gz-verified.img.lz4`, `recovery.img.lz4`, `scp-verified.img.lz4`, `spmfw-verified.img.lz4`, `sspm-verified.img.lz4`, `tee-verified.img.lz4`, `tzar.img.lz4`, `vbmeta.img.lz4`, and `vbmeta_system.img.lz4` — and every corresponding member is byte-identical between the two archives. Neither contains `super.img` or `super.img.lz4`. The four TAR.MD5 members in `Download.7z` are BL, CP, CSC, and HOME_CSC; no AP TAR.MD5 is present. This confirms the current blocker is a missing AP/super payload in the supplied archive set, not an unexamined file inside either AP-derived subset.
