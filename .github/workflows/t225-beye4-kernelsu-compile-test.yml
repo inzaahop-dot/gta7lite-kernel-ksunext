@@ -626,7 +626,25 @@ jobs:
               p, src, m = hits[0]
               p.write_text(src[:m.start()] + m.group(1) + src[m.end():])
               changed.append(f"{p}: {name} {annotation} -> resident data")
-          Path("evidence/clock-table-lifetime-fix.txt").write_text("\n".join(changed) + "\n")
+
+          # Regression guard: scp_clks is consumed from the platform driver's
+          # probe callback, so it must not return to __initdata. Probe timing is
+          # not guaranteed to precede free_initmem().
+          pg = Path("source/drivers/clk/mediatek/clk-mt6765-pg.c")
+          pg_text = pg.read_text(errors="strict")
+          if not re.search(r"(?m)^\\s*struct\\s+mtk_power_gate\\s+scp_clks\\s*\\[\\s*\\]\\s*=", pg_text):
+              raise SystemExit("scp_clks must remain resident data (no __initdata annotation)")
+          if re.search(r"(?m)^\\s*struct\\s+mtk_power_gate\\s+scp_clks\\s*\\[\\s*\\]\\s*__initdata", pg_text):
+              raise SystemExit("Unsafe regression: scp_clks is marked __initdata")
+          if "init_clk_scpsys(clk_data);" not in pg_text:
+              raise SystemExit("Expected scp_clks registration call in MT6765 clock probe path")
+          if not re.search(r"\\.probe\\s*=\\s*clk_mt6765_scpsys_probe", pg_text):
+              raise SystemExit("Expected MT6765 SCPSYS platform-driver probe callback")
+          changed.append(
+              "source/drivers/clk/mediatek/clk-mt6765-pg.c: verified scp_clks remains resident; "
+              "init_clk_scpsys() is reached from the platform-driver probe"
+          )
+          Path("evidence/clock-table-lifetime-fix.txt").write_text("\\n".join(changed) + "\\n")
           print("\n".join(changed))
           PY
 
