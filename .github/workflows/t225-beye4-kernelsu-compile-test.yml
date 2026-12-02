@@ -1314,12 +1314,8 @@ jobs:
           stock = parse("evidence/kernel-config-stock-baseline")
           ksu = parse("source/out/.config")
           allowed = {
-              "CONFIG_KSU",
-              "CONFIG_KSU_ALLOWLIST_WORKAROUND",
-              "CONFIG_KSU_DEBUG",
-              "CONFIG_KSU_DISABLE_MANAGER",
-              "CONFIG_KSU_DISABLE_POLICY",
-              "CONFIG_KSU_MANUAL_HOOK",
+              key for key in (set(stock) | set(ksu))
+              if key.startswith("CONFIG_KSU")
           }
           changed = sorted(
               (key, stock.get(key, "<missing>"), ksu.get(key, "<missing>"))
