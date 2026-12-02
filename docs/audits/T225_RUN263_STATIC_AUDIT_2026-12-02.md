@@ -145,3 +145,22 @@ The source-only audit artifact was independently downloaded and inspected. Its m
 ### Additional supplied archive inventory recheck
 
 The mounted inputs also include `cfg.7z` (34,375,703 bytes) in addition to `Ap.7z` (50,304,346 bytes). Both were independently enumerated with libarchive. They contain the same eleven filenames — `boot.img.lz4`, `dtbo.img.lz4`, `gz-verified.img.lz4`, `recovery.img.lz4`, `scp-verified.img.lz4`, `spmfw-verified.img.lz4`, `sspm-verified.img.lz4`, `tee-verified.img.lz4`, `tzar.img.lz4`, `vbmeta.img.lz4`, and `vbmeta_system.img.lz4` — and every corresponding member is byte-identical between the two archives. Neither contains `super.img` or `super.img.lz4`. The four TAR.MD5 members in `Download.7z` are BL, CP, CSC, and HOME_CSC; no AP TAR.MD5 is present. This confirms the current blocker is a missing AP/super payload in the supplied archive set, not an unexamined file inside either AP-derived subset.
+
+
+## 7. Superseding correction — full AP and super files were previously supplied (2026-12-02)
+
+This section supersedes the statements above that the user had not supplied the full AP or any super files. Those statements described only the subset currently mounted in this audit workspace and were too broad.
+
+Prior conversation records confirm that the user supplied the full Samsung AP TAR.MD5 for this exact build:
+
+- Filename: `AP_T225XXSBEYE4_T225XXSBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT_meta_RKEY_OS14.tar.md5`
+- Reported size: approximately 4.13 GB (a later conversation described it as approximately 6 GB; exact byte size should be taken from the archive itself).
+- Recorded SHA-256: `a235b591456b61e936d8a1d5e749b42666ad223d7484c49f05031f5f39eb2b8f`.
+
+The user also previously stated that a separate `download.zip` contained the AP material and all files extracted from `super`. That archive's exact member inventory and hashes are not currently present in the mounted workspace, and its prior contents have not yet been independently re-opened in this session.
+
+The current mounted `Ap.7z` and `cfg.7z` are only the same eleven-image AP subset; they must not be mistaken for the full AP TAR.MD5. The current `Download.7z` contains BL, CP, CSC, and HOME_CSC, not the AP. This limited mounted set does not negate the previously supplied full AP and `download.zip`.
+
+**Correct status:** full AP supply is historically confirmed by the prior conversation and its SHA-256 record. The AP archive's full member inventory and the contents/hashes of the extracted logical partitions still require direct byte-level revalidation. The five logical partition hashtrees (`odm`, `product`, `system`, `system_ext`, `vendor`) are not marked PASS until their exact image bytes are re-opened and compared to the signed AVB descriptors.
+
+No re-upload is requested. Continue from the existing supplied archive records and recover/materialize those prior attachments where available.
