@@ -828,18 +828,18 @@ jobs:
               raise SystemExit("Pinned KernelSU filter_count backport block changed; refusing blind patch")
           end += len("\nendif")
           old_block = ktext[start:end]
-          new_block = """ifneq ($(shell grep -wq "put_seccomp_filter" $(srctree)/kernel/seccomp.c $(srctree)/include/linux/seccomp.h; echo $?),0)
-ifeq ($(shell grep -wq "seccomp_filter_release" $(srctree)/kernel/seccomp.c $(srctree)/include/linux/seccomp.h; echo $?),0)
-ifneq ($(shell grep -q "atomic_t filter_count;" $(srctree)/include/linux/seccomp.h; echo $?),0)
-$(info -- KSU_NEXT: patching struct seccomp for filter_count (seccomp_filter_release fallback))
-$(shell sed -i \\
-        -e '/int mode;/a\\\\tatomic_t filter_count;' \\
-        -e '/#include <linux\\/thread_info.h>/a\\#include <linux/atomic.h>' \\
-$(srctree)/include/linux/seccomp.h)
-endif
-endif
-endif"""
-          kbuild.write_text(ktext[:start] + new_block + ktext[end:])
+          seccomp_source = (
+              Path("source/kernel/seccomp.c").read_text(errors="replace")
+              + Path("source/include/linux/seccomp.h").read_text(errors="replace")
+          )
+          if not re.search(r"\\bput_seccomp_filter\\b", seccomp_source):
+              raise SystemExit("Expected Linux 4.19 put_seccomp_filter() legacy API; refusing ABI-changing seccomp workaround")
+          # This 4.19 tree uses put_seccomp_filter() and app_profile.c selects
+          # that legacy branch. filter_count is not referenced at this version.
+          # Remove only the unnecessary field-injection block; keep all other
+          # KernelSU compatibility backports unchanged.
+          replacement = "# Linux 4.19 legacy put_seccomp_filter() path: no filter_count field injection.\n"
+          kbuild.write_text(ktext[:start] + replacement + ktext[end:])
 
           report = [
               "Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5",
