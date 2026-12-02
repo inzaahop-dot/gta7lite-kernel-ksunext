@@ -7,6 +7,7 @@ Status values: PASS, FAIL, BLOCKED, NOT RUN, REVIEW.
 - [x] A002 Record KernelSU Next source pin and toolchain. — PASS in run #175.
 - [x] A003 Record final build artifact hashes and manifest. — PASS in run #175.
 - [x] A004 Reconcile run #175 evidence with the exact audit branch/commit. — PASS: run #175 used `audit/build157-stock-avb-analysis` at `4a9e42bb0b9fedbe004e307c79efd1aed5186a85`.
+- [x] A005 Reassemble and audit the pinned Samsung OSRC base plus T225 BEYE4 source delta in CI. — PASS in source-tree audit run #14; expected LTE defconfig and target DTS are present. Archive hashes are mirror integrity pins, not Samsung signatures. Upstream helper script defaults to Wi-Fi defconfig; controlled LTE build workflow intentionally uses the captured T225 running-kernel config instead.
 
 ## B. Kernel / ABI / UAPI
 - [x] B001 Compare final .config with stock-derived KSU config. — PASS, byte-identical.
