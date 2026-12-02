@@ -135,3 +135,19 @@ Exact source references used for this hypothesis:
 - Samsung Linux 4.19.191 [seccomp embedded in task_struct](https://github.com/gta7lite/android_kernel_samsung_ot8/blob/4497b6897b9d97053bcd99c2551ef2356cb69278/include/linux/sched.h).
 - Pinned KernelSU Next [automatic seccomp compatibility patch](https://github.com/KernelSU-Next/KernelSU-Next/blob/e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a/kernel/Kbuild).
 - Pinned KernelSU Next [4.19 seccomp disable path](https://github.com/KernelSU-Next/KernelSU-Next/blob/e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a/kernel/policy/app_profile.c).
+
+
+## Further correction: all seven MT6765 clock tables are consumed by late-capable probes
+
+The first clock-table report focused on whether the registration helper retained a pointer to each table after registration. That was not sufficient: even when the helper copies scalar fields, the table must remain present until the platform driver's `.probe` callback runs. The earlier “scalar copies do not require table residency” note did not account for this pre-registration lifetime requirement and should not be used to justify `__initconst` on these tables.
+
+Exact source inspection confirms:
+- `audio_clks` is read by `clk_mt6765_audio_probe()`.
+- `img_clks` is read by `clk_mt6765_img_probe()`.
+- `cam_clks` is read by `clk_mt6765_cam_probe()`.
+- `mipi0a_clks` is read by `clk_mt6765_mipi0a_probe()`.
+- `mm_clks` is read by `clk_mt6765_mm_probe()`.
+- `venc_clks` is read by `clk_mt6765_vcodec_probe()`.
+- `scp_clks` is read by `init_clk_scpsys()`, called from `clk_mt6765_scpsys_probe()`.
+
+Each of those functions is the `.probe` callback of a platform driver. Therefore all seven tables must be resident until their probes consume them; keeping them resident is the conservative and correct lifetime choice. The workflow now includes explicit regression checks for all seven table declarations, their corresponding registration calls, and their platform-driver `.probe` links. The first six-table guard run is queued after the latest workflow edit; run #241 already verified the scp table guard and successful compile.
