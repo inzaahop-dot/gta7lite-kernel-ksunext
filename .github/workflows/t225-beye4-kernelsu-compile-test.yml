@@ -1265,19 +1265,22 @@ jobs:
           export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
           export ANDROID_MAJOR_VERSION=r
           CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          export CCACHE_DIR="$HOME/.cache/ccache"
-          export CCACHE_COMPILERCHECK=content
-          export CCACHE_MAXSIZE=5G
-          mkdir -p "$CCACHE_DIR"
-          ccache --zero-stats
-          CC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCC="ccache $GITHUB_WORKSPACE/toolchain/bin/clang"
-          HOSTCXX="ccache $GITHUB_WORKSPACE/toolchain/bin/clang++"
+          # Use the exact same compiler executable as the stock ABI control build.
+          # Do not reuse ccache objects while producing MODVERSIONS CRC evidence.
+          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+          {
+            echo "CC=$CC"
+            echo "HOSTCC=$HOSTCC"
+            echo "HOSTCXX=$HOSTCXX"
+            echo "CROSS_COMPILE=$CROSS_COMPILE"
+            echo "CCACHE=disabled-for-ABI-reproducibility"
+          } > evidence/compile-toolchain-environment.txt
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
             CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
             -j2 2>&1 | tee evidence/kernel-build.log
-          ccache --show-stats | tee evidence/ccache-stats.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
