@@ -23,14 +23,17 @@ Status values: PASS, FAIL, BLOCKED, NOT RUN, REVIEW.
 - [x] C004 Structurally repack exact stock boot.img with the run #175 kernel and stock DTBO. — PASS for local analysis-only candidate SHA-256 8086da3c3268fe24948f72e0fe3111130fabf331ed3a55c4f67c6917b51f4b89; ramdisk, base-DTB and 703-byte trailer preserved; payload ends at 17,355,280, within the descriptor image_size 17,734,160. This local candidate was not created by CI run #175.
 - [x] C005 Verify boot header, ramdisk, base-DTB container, trailer and output read-back for that local candidate. — PASS for structural invariants only; not a bootability or authentication result.
 
+## C. Device tree and boot structure
+- [x] C006 Structurally repack exact stock boot.img with run #263 Image.gz and read back all preserved components. — PASS for structure only; candidate SHA-256 3b380f85ad9e48b0f12eb0ea0b3e709d23e4ad5b07c9489a00d48f8f360fdc89; stock ramdisk, base-DTB, 703-byte trailer and boot ID checks pass. Not authenticated or flashable.
+
 ## D. AVB / firmware trust
 - [x] D001 Run AVB parser and digest/signature unit tests. — PASS, 21 tests.
 - [x] D002a Verify PRISM hashtree and FEC correction against its signed child-vbmeta root. — PASS; all 255 corrected symbols in data block 0 verified, reconstructed tree matches stored tree byte-for-byte, root matches descriptor.
 - [x] D002b Verify OPTICS hashtree and FEC correction against its signed child-vbmeta root. — PASS; all 255 corrected symbols in data block 0 verified, reconstructed tree matches stored tree byte-for-byte, root matches descriptor.
-- [ ] D002 Verify the remaining full stock AVB chain and all root descriptors from the exact complete firmware set. — BLOCKED; full BL/super partition validation and fresh full-archive inventory remain incomplete.
-- [x] D003 Verify stock boot descriptor against exact stock boot image and compute candidate digest. — PASS for stock match; FAIL for modified candidate authentication. Candidate salted digest does not match stock descriptor.
-- [ ] D004 Establish whether the unlocked BEYE4 bootloader supports owner-controlled boot of an unsigned modified kernel, without bypassing protections or claiming Samsung signing. — BLOCKED; Orange/unlocked was reported historically, but exact device acceptance and recovery behavior are unverified. No Samsung signing key is available.
-- [ ] D005 Verify the complete stock recovery/restore route and partition mapping. — NOT RUN.
+- [ ] D002 Verify the remaining full stock AVB chain and all root descriptors from the exact complete firmware set. — BLOCKED; all five root hash descriptors and PRISM/OPTICS FEC now pass against supplied members, but the full AP archive and actual super logical-partition hashtrees remain unavailable.
+- [x] D003 Verify stock boot descriptor against exact stock boot image and compute candidate digest. — PASS for stock match; modified candidates from builds #175 and #263 do not match the stock descriptor and remain unsigned.
+- [ ] D004 Establish whether the unlocked BEYE4 bootloader supports owner-controlled boot of an unsigned modified kernel, without bypassing protections or claiming Samsung signing. — BLOCKED; Orange/unlocked was reported historically, but exact device acceptance remains unverified. No Samsung signing key is available.
+- [ ] D005 Verify the complete stock recovery/restore route and partition mapping. — NOT RUN; stock recovery and PIT are present in supplied files, but no end-to-end restore test was performed.
 
 ## E. Device-level validation
 - [ ] E001 Confirm all device-side prerequisites and exact firmware identity. — NOT RUN; previously reported Orange/unlocked state is historical and needs a fresh read-only confirmation before any approved test.
