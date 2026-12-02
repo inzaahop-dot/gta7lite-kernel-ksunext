@@ -121,7 +121,7 @@ The earlier statement that byte-identical `module_layout` symtypes established t
 
 ## Correction: MT6765 clock-table lifetime
 
-The exact Samsung source audit found `scp_clks` declared with `__initdata`, but read by `init_clk_scpsys()` from `clk_mt6765_scpsys_probe()`, the platform driver's probe callback. Probe may occur after init memory is released. The compile workflow removes that annotation and conservatively keeps all seven audited MT6765 clock tables resident. A new CI regression guard verifies that `scp_clks` remains resident and that the probe path still consumes it. Run #241 passed the updated lifetime-fix step; its full compile is still in progress at the time of this update.
+The exact Samsung source audit found `scp_clks` declared with `__initdata`, but read by `init_clk_scpsys()` from `clk_mt6765_scpsys_probe()`, the platform driver's probe callback. Probe may occur after init memory is released. The compile workflow removes that annotation and conservatively keeps all seven audited MT6765 clock tables resident. A new CI regression guard verifies that `scp_clks` remains resident and that the probe path still consumes it. Run #241 completed successfully. Its archived artifact confirms all seven tables were changed from init-only to resident data, and the new regression guard passed for the MT6765 SCPSYS probe path. The full compile, image checks, module preflight and evidence upload also passed.
 
 ## ABI root-cause experiment in progress
 
