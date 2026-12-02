@@ -1093,10 +1093,15 @@ jobs:
           CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+          # Start from the captured SM-T225 BEYE4 running-kernel config for BOTH
+          # the stock ABI baseline and the KernelSU build. Only enable KSU options.
+          cp T225-stock-config.txt source/out/.config
+          source/scripts/config --file source/out/.config --enable KSU
+          source/scripts/config --file source/out/.config --enable KSU_MANUAL_HOOK
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
             CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
-            gta7lite_defconfig 2>&1 | tee evidence/configure.log
+            olddefconfig 2>&1 | tee evidence/configure.log
           grep -E '^(CONFIG_KSU=y|CONFIG_KSU_MANUAL_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
           grep -q '^CONFIG_KSU=y$' source/out/.config
           grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
@@ -1285,6 +1290,55 @@ jobs:
         if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
         shell: bash
         run: bash scripts/build-stock-abi-baseline.sh
+      - name: Verify stock and KernelSU configs differ only by KernelSU options
+        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          def parse(path):
+              values = {}
+              for line in Path(path).read_text().splitlines():
+                  m = re.match(r"^(CONFIG_[A-Za-z0-9_]+)=(.*)$", line)
+                  if m:
+                      values[m.group(1)] = m.group(2)
+                      continue
+                  m = re.match(r"^# (CONFIG_[A-Za-z0-9_]+) is not set$", line)
+                  if m:
+                      values[m.group(1)] = "n"
+              return values
+
+          stock = parse("evidence/kernel-config-stock-baseline")
+          ksu = parse("source/out/.config")
+          allowed = {
+              "CONFIG_KSU",
+              "CONFIG_KSU_ALLOWLIST_WORKAROUND",
+              "CONFIG_KSU_DEBUG",
+              "CONFIG_KSU_DISABLE_MANAGER",
+              "CONFIG_KSU_DISABLE_POLICY",
+              "CONFIG_KSU_MANUAL_HOOK",
+          }
+          changed = sorted(
+              (key, stock.get(key, "<missing>"), ksu.get(key, "<missing>"))
+              for key in set(stock) | set(ksu)
+              if stock.get(key) != ksu.get(key)
+          )
+          unexpected = [item for item in changed if item[0] not in allowed]
+          report = [
+              "Stock vs KernelSU config parity",
+              f"Changed options: {len(changed)}",
+              *[f"{key}: stock={old} KernelSU={new}" for key, old, new in changed],
+              f"Unexpected non-KSU changes: {len(unexpected)}",
+              "RESULT: " + ("FAIL" if unexpected else "PASS"),
+          ]
+          Path("evidence/stock-vs-kernelsu-config-parity.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+          if unexpected:
+              raise SystemExit("Non-KernelSU configuration drift detected")
+          PY
       - name: Materialize KernelSU Next compatibility backports after stock ABI baseline
         if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test'
         shell: bash
