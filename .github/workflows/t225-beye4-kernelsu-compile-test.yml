@@ -7,6 +7,7 @@ on:
       - work/t225-beye4-ksu-compile-test
       - work/t225-beye4-warning-audit
       - work/t225-module-abi-audit
+      - work/t225-ksu-seccomp-abi-isolation
     paths-ignore:
       - 'docs/build-reports/**'
 
@@ -992,6 +993,38 @@ jobs:
           print("Pinned KernelSU Next manual hooks integrated and statically validated.")
           PY
 
+      - name: Experimental ABI isolation — omit KSU seccomp filter_count source patch
+        if: github.ref == 'refs/heads/work/t225-ksu-seccomp-abi-isolation'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("work/KernelSU-Next/kernel/Kbuild")
+          s = p.read_text()
+          start_marker = 'ifneq ($(shell grep -q "atomic_t filter_count;"'
+          end_marker = "# security/selinux backports"
+          start = s.find(start_marker)
+          end = s.find(end_marker, start)
+          if start < 0 or end < 0 or s.find(start_marker, start + 1) >= 0:
+              raise SystemExit("Expected one exact seccomp compatibility block; refusing edit")
+          block = s[start:end]
+          if "include/linux/seccomp.h" not in block or "atomic_t filter_count;" not in block:
+              raise SystemExit("Seccomp block content did not match expected source")
+          s = s[:start] + s[end:]
+          p.write_text(s)
+          report = [
+              "EXPERIMENT ONLY: removed KernelSU Kbuild's automatic 4.19 seccomp filter_count field patch.",
+              "The rest of the pinned KernelSU source, manual syscall hooks, SELinux compatibility edits,",
+              "kernel config, compiler, and Samsung source are unchanged.",
+              "Purpose: test whether the seccomp structure extension contributes to stock vendor ABI CRC drift.",
+              "This is not a proposed production patch and is not device-tested.",
+          ]
+          Path("evidence/ksu-seccomp-abi-isolation.txt").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+          PY
+          test -s evidence/ksu-seccomp-abi-isolation.txt
+
       - name: Configure LTE BEYE4 kernel
         shell: bash
         run: |
@@ -1191,7 +1224,7 @@ jobs:
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           test -s source/out/.config
       - name: Build stock-config ABI control (KernelSU disabled)
-        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' && contains(github.event.head_commit.message, '[stock-abi-baseline]')
+        (if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-ksu-seccomp-abi-isolation') && contains(github.event.head_commit.message, '[stock-abi-baseline]')
         shell: bash
         run: bash scripts/build-stock-abi-baseline.sh
       - name: Compile LTE BEYE4 kernel with KernelSU Next
