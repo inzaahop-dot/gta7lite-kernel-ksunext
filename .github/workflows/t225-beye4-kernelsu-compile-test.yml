@@ -744,7 +744,7 @@ jobs:
         run: |
           set -euo pipefail
           archive='work/clang-r383902.tar.gz'
-          expected='be38a267c556f5dcca2ee2c3cadfc3d2775815c705ee7348207d6980caffceaf'
+          expected='f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396'
           url='https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz'
           if [ -s "$archive" ] && ! echo "$expected  $archive" | sha256sum --check --status; then
             rm -f "$archive"
