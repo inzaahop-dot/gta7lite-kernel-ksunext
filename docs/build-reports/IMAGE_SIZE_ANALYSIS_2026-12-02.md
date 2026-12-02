@@ -91,7 +91,7 @@ The verified stock boot-v2 components have these relevant sizes:
 - Boot page size: 2,048 B.
 - Stock AVB boot descriptor coverage: 17,734,160 B.
 
-With page alignment, the candidate kernel + unchanged stock ramdisk + unchanged base DTB requires 17,760,256 B through the DTB end. This exceeds the stock descriptor coverage by 26,096 B. The already-known AVB digest mismatch is an additional independent blocker. Build #286 is not a boot image and has not been authenticated or tested on-device.
+With page alignment, the stock-config control kernel + unchanged stock ramdisk + unchanged base DTB ends at 17,700,864 B, leaving 33,296 B inside the descriptor coverage. The KernelSU candidate requires 17,760,256 B through the DTB end, exceeding the stock descriptor coverage by 26,096 B. This is consistent with the controlled +59,430 B compressed-kernel delta consuming the stock control's remaining space. The already-known AVB digest mismatch is an additional independent blocker. Build #286 is not a boot image and has not been authenticated or tested on-device.
 
 AVB hash descriptors are signed metadata for image integrity; changing covered image bytes requires valid corresponding metadata. See:
 
