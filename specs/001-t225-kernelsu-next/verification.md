@@ -122,3 +122,15 @@ The four TAR.MD5 archives present in `Download.7z` (BL, CP, CSC, HOME_CSC) each 
 - Compiler-warning review against a matching clean-stock baseline remains open.
 
 **Current decision: HOLD — DO NOT FLASH.** See [the run #263 static audit](../../docs/audits/T225_RUN263_STATIC_AUDIT_2026-12-02.md) for hashes, detailed checks, and scope boundaries.
+
+
+## Samsung OSRC source-tree provenance — 2026-12-02
+
+A separate source-only audit completed successfully in [run #14](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46826242873), commit `13125eaa1388078c80b9b347423a5f43e7313fc5`. Artifact ID `15578112600`, SHA-256 `ed8575691ea1bc0b8535dff937cd71b4621b69cdc41ae993f89579cf4907102f`.
+
+- Pinned Samsung OSRC T220 base and T225 BEYE4 delta archives passed their SHA-256 integrity checks.
+- The workflow assembled the source tree and confirmed `gta7lite_defconfig`, the T225 target DTS, and its Mediatek DTS Makefile entry.
+- This confirms source archive provenance/structure only; the mirror hashes are not Samsung signatures and this workflow did not build, package, sign, or operate the device.
+- The upstream helper script invokes `gta7litewifi_defconfig`, but the T225 LTE instructions specify `gta7lite_defconfig`. The controlled run #263 LTE workflow avoids that helper script and starts from the captured T225 running-kernel config.
+
+The source-only audit does not change the HOLD decision or close the AP/super, bootloader acceptance, recovery, warning-baseline, or runtime gates.
