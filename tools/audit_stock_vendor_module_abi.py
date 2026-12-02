@@ -69,6 +69,7 @@ def main() -> int:
     parser.add_argument("--module-symvers", required=True, type=Path)
     parser.add_argument("--modules-load", type=Path)
     parser.add_argument("--expected-release", default="4.19.191-28847731-abT225XXSBEYE4")
+    parser.add_argument("--expected-module-layout-crc", default="0xa6405d15")
     parser.add_argument("--readelf", default="readelf")
     parser.add_argument("--objcopy", default="llvm-objcopy")
     parser.add_argument("--report", type=Path)
@@ -140,6 +141,12 @@ def main() -> int:
                 unresolved.append({"module": module, "symbol": name, "crc": f"0x{crc:08x}"})
 
     release_mismatches = [m for m, info in module_info.items() if not info["release_match"]]
+    expected_layout = int(args.expected_module_layout_crc, 16)
+    module_layout_mismatches = [
+        {"module": m, "actual": info["module_layout_crc"], "expected": f"0x{expected_layout:08x}"}
+        for m, info in module_info.items()
+        if info["module_layout_crc"] != f"0x{expected_layout:08x}"
+    ]
     report = {
         "target": "SM-T225 LTE / T225XXSBEYE4 / Linux 4.19.191",
         "modules_found": len(modules),
@@ -156,8 +163,9 @@ def main() -> int:
         "unresolved_imports": unresolved,
         "mismatch_details": mismatch_details,
         "release_mismatches": release_mismatches,
+        "module_layout_mismatches": module_layout_mismatches,
         "result": "PASS" if not (missing_files or kernel_mismatches or vendor_mismatches
-                                  or unresolved or release_mismatches) else "FAIL",
+                                  or unresolved or release_mismatches or module_layout_mismatches) else "FAIL",
         "scope": "Checks supplied modules only; does not prove runtime module loading or cover modules absent from the supplied set.",
     }
     rendered = json.dumps(report, indent=2) + "\n"
