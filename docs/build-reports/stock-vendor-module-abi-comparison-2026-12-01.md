@@ -99,3 +99,37 @@ The 74 records absent from vmlinux are not 74 unresolved kernel imports:
 **Confirmed conclusion:** the stock-config control matches 909/909 imports that should be supplied by vmlinux, with the remaining vendor-to-vendor/weak references accounted for. The run #236 KernelSU build matches only 565/909 vmlinux imports and mismatches 344, including `module_layout` (`0xee258c2f` instead of stock `0xa6405d15`). This is a real static ABI incompatibility for the stock vendor module set; matching vermagic does not make the KernelSU build ABI-compatible.
 
 The two configs differ only by `CONFIG_KSU=y` and `CONFIG_KSU_MANUAL_HOOK=y`. The build logs show KernelSU-Next manual hooks modifying seccomp and SELinux-related source structures. This strongly localizes the ABI delta to the KernelSU integration path, but it does not yet identify which individual patch causes each CRC change. Do not bypass modversion checks or force-load these modules. The next engineering task is to isolate the KSU patch/feature responsible and see whether an ABI-preserving configuration exists; if not, this KSU integration cannot be considered compatible with the stock BEYE4 vendor modules.
+
+
+## Recheck: exact vendor imports against both run #236 outputs
+
+The run #236 artifact was downloaded and the ELF64 `__versions` sections of all ten supplied stock modules were parsed again. Their 983 imports were compared separately with the stock-config control and the KernelSU-enabled `Module.symvers` from the same run.
+
+| Comparison | Exact CRC | CRC mismatch | Not in kernel export table |
+|---|---:|---:|---:|
+| Stock vendor modules vs run #236 stock-config control | 909 | 0 | 74 |
+| Stock vendor modules vs run #236 KernelSU build | 565 | 344 | 74 |
+
+Every one of the 344 KernelSU-build mismatches matches the corresponding stock-config control CRC exactly. Thus these are not unexplained vendor-vs-source discrepancies: the CRC change appears in the KernelSU-enabled build. The 74 absent symbols remain separate module-to-module imports and must be resolved through the vendor module dependency graph, not counted as kernel export CRC failures.
+
+The two `.config` files in run #236 differ in enabled options only by:
+- `CONFIG_KSU=y`
+- `CONFIG_KSU_MANUAL_HOOK=y`
+
+Both `Module.symvers` files contain 12,601 rows. Their `module_layout` CRCs are:
+- Stock-config control: `0xa6405d15`
+- KernelSU-enabled build: `0xee258c2f`
+
+The complete export tables differ at 7,743 symbol CRC values. This broad difference needs source/type-level attribution before attempting a compatibility patch. It is not safe to assume that changing only `module_layout`, disabling one hook, or forcing CRCs would restore ABI compatibility. Do not treat matching vermagic as sufficient.
+
+## Confirmed clock-table lifetime issue and correction
+
+The exact-source audit of Samsung OSRC 13155 + T225 delta found `scp_clks` in `drivers/clk/mediatek/clk-mt6765-pg.c` declared with `__initdata`. The table is read by `init_clk_scpsys()`, which is called from `clk_mt6765_scpsys_probe()`; that function is the `.probe` callback of a platform driver. A platform-device probe is not guaranteed to run before init memory is discarded. Therefore `scp_clks` must remain resident. The compile workflow's existing lifetime correction removes `__initdata` from this table, and similarly keeps the other MT6765 clock tables resident rather than relying on unverified early-init timing.
+
+Run #236 artifact's `clock-table-lifetime-fix.txt` confirms all seven annotation removals:
+- `scp_clks` in `clk-mt6765-pg.c`
+- `audio_clks`, `img_clks`, `cam_clks`, `mipi0a_clks`, `mm_clks`, and `venc_clks`
+
+This is a conservative lifetime fix (small permanent data cost) and avoids a possible use-after-free if a clock provider probes late. Run #13's exact-source audit captured the caller and platform-driver context; its CI run passed. The audit is static and does not replace runtime validation.
+
+No device operation, boot image, or flashable package was produced.
