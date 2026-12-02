@@ -755,6 +755,10 @@ jobs:
           test -x toolchain/bin/clang
           test -x toolchain/bin/clang++
           test -x toolchain/bin/ld.lld
+          # Some Samsung Kbuild probes retain a source-relative ../toolchain/clang path.
+          # Make that legacy path resolve to the exact pinned toolchain extracted above.
+          ln -sfn "$GITHUB_WORKSPACE/toolchain" "$GITHUB_WORKSPACE/source/toolchain"
+          test -x "$GITHUB_WORKSPACE/source/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
           toolchain/bin/clang --version > evidence/clang-version.txt
           grep -q '11.0.1' evidence/clang-version.txt
           grep -q 'r383902' evidence/clang-version.txt
