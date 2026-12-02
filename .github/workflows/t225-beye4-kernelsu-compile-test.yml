@@ -644,7 +644,7 @@ jobs:
               "source/drivers/clk/mediatek/clk-mt6765-pg.c: verified scp_clks remains resident; "
               "init_clk_scpsys() is reached from the platform-driver probe"
           )
-          Path("evidence/clock-table-lifetime-fix.txt").write_text("\\n".join(changed) + "\\n")
+          Path("evidence/clock-table-lifetime-fix.txt").write_text("\n".join(changed) + "\n")
           print("\n".join(changed))
           PY
 
