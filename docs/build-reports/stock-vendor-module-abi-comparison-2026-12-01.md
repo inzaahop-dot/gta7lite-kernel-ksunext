@@ -149,3 +149,13 @@ This confirms that the seven clock-table annotation removals and the new guard d
 The earlier source-pattern note that scalar gate fields are copied by registration did not establish that the tables could be `__initconst`: the tables are read by the platform-driver probe before registration, and that probe may run after init memory is released. Exact Samsung source inspection confirms that each of the six `mtk_clk_register_gates()` tables (`audio_clks`, `img_clks`, `cam_clks`, `mipi0a_clks`, `mm_clks`, `venc_clks`) is read by its corresponding MT6765 platform driver's `.probe` callback. `scp_clks` is similarly consumed by the SCPSYS platform probe. All seven must therefore remain resident until their probes run.
 
 The compile workflow keeps all seven resident. Run #241 verified the `scp_clks` guard and compiled successfully. The latest workflow edit extends the regression guard to verify all six remaining table-to-probe relationships as well; that check is awaiting CI.
+
+
+## Stock module-load policy: MT6359 modules are not in the vendor image
+
+The supplied stock vendor archive includes all ten `/vendor/lib/modules` ELF files plus `modules.load`, `modules.dep`, `modules.alias`, and `modules.softdep`. The stock module directory and load list contain only:
+`trace_mmstat.ko`, `bt_drv_connac1x.ko`, `wmt_drv.ko`, `connfem.ko`, `fmradio_drv_mt6631.ko`, `gps_drv.ko`, `wmt_chrdev_wifi.ko`, `wlan_drv_gen4m.ko`, `fpsgo.ko`, and `met.ko`.
+
+Neither `mt6359_battery.ko` nor `mt6359-accdet.ko` is present in the stock vendor directory, `modules.load`, or `modules.dep`. Thus the duplicate exports involving these two modules in the CI build do not establish a stock BEYE4 runtime load conflict: the modules are extra build outputs, not members of the stock vendor module set. Samsung's loader duplicate rejection remains relevant if these modules are ever added or requested separately, but the stock module metadata does not request them.
+
+This supersedes earlier notes that the stock module-load policy was unavailable. The original AP.7z / Download.7z bundles did not contain vendor/super images, but the matching AP package was subsequently extracted and the module archive was supplied.
