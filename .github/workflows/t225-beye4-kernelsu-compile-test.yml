@@ -1473,6 +1473,39 @@ jobs:
             grep -E '^(CONFIG_(CC_OPTIMIZE_FOR_|DEBUG_INFO|DEBUG_KERNEL|DEBUG_|FTRACE|FUNCTION_TRACER|DYNAMIC_FTRACE|KPROBES|KRETPROBES|UPROBES|BPF|IKHEADERS|LTO_|MODULES|KALLSYMS|SLUB_DEBUG|PRINTK|SEC_DEBUG|MTK_MM_DEBUG))=|^# CONFIG_(DEBUG_INFO|DEBUG_KERNEL|DEBUG_|FTRACE|FUNCTION_TRACER|DYNAMIC_FTRACE|KPROBES|KRETPROBES|UPROBES|BPF|IKHEADERS|LTO_|SLUB_DEBUG|SEC_DEBUG|MTK_MM_DEBUG) is not set' source/out/.config
           } > evidence/kernel-size-breakdown.txt
           test -s evidence/kernel-size-breakdown.txt
+          # Attribute the size delta to concrete KernelSU objects and the core files
+          # modified by its compatibility hooks. Diagnostic only: no config/source edits.
+          {
+            size="$GITHUB_WORKSPACE/toolchain/bin/llvm-size"
+            nm="$GITHUB_WORKSPACE/toolchain/bin/llvm-nm"
+            echo "=== KernelSU built-in archive member sizes (text/data/bss) ==="
+            "$size" -B source/out/drivers/kernelsu/built-in.a
+            echo
+            echo "=== Individual KernelSU object sizes (largest first) ==="
+            find source/out/drivers/kernelsu -type f -name '*.o' -print0 |
+              sort -z | xargs -0 "$size" -B | {
+                IFS= read -r header
+                echo "$header"
+                sort -k4,4nr
+              }
+            echo
+            echo "=== KSU hook/backport core object sizes ==="
+            for object in source/out/fs/namespace.o source/out/kernel/seccomp.o \
+              source/out/security/selinux/hooks.o source/out/security/selinux/selinuxfs.o \
+              source/out/security/selinux/xfrm.o; do
+              if [ -f "$object" ]; then "$size" -B "$object"; fi
+            done
+            echo
+            echo "=== Largest KernelSU-defined symbols ==="
+            "$nm" -S --size-sort --defined-only source/out/drivers/kernelsu/built-in.a | tail -n 100
+            echo
+            echo "=== Largest KSU hook/backport object symbols ==="
+            "$nm" -S --size-sort --defined-only \
+              source/out/fs/namespace.o source/out/kernel/seccomp.o \
+              source/out/security/selinux/hooks.o source/out/security/selinux/selinuxfs.o \
+              source/out/security/selinux/xfrm.o 2>/dev/null | tail -n 120
+          } > evidence/kernel-size-object-audit.txt
+          test -s evidence/kernel-size-object-audit.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
           {
             nm="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm"
