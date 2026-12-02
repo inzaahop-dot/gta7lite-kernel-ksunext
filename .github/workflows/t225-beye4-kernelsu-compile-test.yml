@@ -767,20 +767,28 @@ jobs:
           echo "$expected  $archive" | sha256sum --check
           tar -tzf "$archive" >/dev/null
           sha256sum "$archive" | tee evidence/clang-archive-sha256.txt
-          if [ ! -x toolchain/bin/clang ]; then
-            tar -xzf "$archive" -C toolchain --no-same-owner --no-same-permissions
-          fi
-          test -x toolchain/bin/clang
-          test -x toolchain/bin/clang++
-          test -x toolchain/bin/ld.lld
+          # Extract cleanly; never trust a partially populated toolchain directory.
+          rm -rf toolchain
+          mkdir -p toolchain/bin
+          tar -xzf "$archive" -C toolchain --no-same-owner --no-same-permissions
+          clang_real="$GITHUB_WORKSPACE/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
+          clangxx_real="$GITHUB_WORKSPACE/toolchain/clang/host/linux-x86/clang-r383902/bin/clang++"
+          lld_real="$GITHUB_WORKSPACE/toolchain/clang/host/linux-x86/clang-r383902/bin/ld.lld"
+          for binary in "$clang_real" "$clangxx_real" "$lld_real"; do
+            if [ ! -x "$binary" ]; then
+              echo "::error::Pinned toolchain binary missing or not executable: $binary"
+              find toolchain -maxdepth 7 -type f -name 'clang*' -o -name 'ld.lld' | head -80
+              exit 1
+            fi
+          done
+          ln -sfn "$clang_real" toolchain/bin/clang
+          ln -sfn "$clangxx_real" toolchain/bin/clang++
+          ln -sfn "$lld_real" toolchain/bin/ld.lld
           # Some Samsung Kbuild probes retain a source-relative ../toolchain/clang path.
-          # Make that legacy path resolve to the exact pinned toolchain extracted above.
           ln -sfn "$GITHUB_WORKSPACE/toolchain" "$GITHUB_WORKSPACE/source/toolchain"
-          test -x "$GITHUB_WORKSPACE/source/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
-          toolchain/bin/clang --version > evidence/clang-version.txt
+          toolchain/bin/clang --version | tee evidence/clang-version.txt
           grep -q '11.0.1' evidence/clang-version.txt
-          grep -q 'r383902' evidence/clang-version.txt
-          toolchain/bin/ld.lld --version > evidence/lld-version.txt
+          toolchain/bin/ld.lld --version | tee evidence/lld-version.txt
           find toolchain/bin -maxdepth 1 -type f -o -type l | sort > evidence/toolchain-bin-files.txt
           for tool in ar as ld nm objcopy objdump ranlib readelf size strings strip; do
             if [ ! -x "toolchain/bin/aarch64-linux-gnu-$tool" ]; then
