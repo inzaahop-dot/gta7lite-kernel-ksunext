@@ -48,3 +48,14 @@ The workflow remains compile-only. Even a successful LLD build does not resolve 
 ## Additional validation-scope correction
 
 The first dedicated-branch run also skipped the stock-config ABI control, module_layout comparison, and Module.symvers comparison because those steps were conditionally enabled only on the original compile branch. The dedicated LLD branch has now been added to all of those step conditions. A successful KernelSU-only compile on the first attempt would therefore not have been treated as a completed stock-vs-KernelSU parity test.
+
+
+## Run #278 — archive layout mismatch (2026-12-02)
+
+- Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46888851281
+- Commit tested: `e38cafc016f9fc8deecbf10bf2dacd1316155651`
+- Archive integrity check passed: pinned Clang archive SHA-256 `f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396`.
+- Extraction succeeded. The archive layout places the executable tools directly under `toolchain/bin/`; the workflow incorrectly assumed the nested prebuilts checkout path `toolchain/clang/host/linux-x86/clang-r383902/bin/` contained the real binaries.
+- Failure occurred at the explicit executable check, before Clang version checks, Kbuild configuration, or compilation. No kernel build was attempted in this run.
+- Corrective commit: `bd842f01d5ed6d5bd0373311afa49b957305cf32`. The workflow now treats `toolchain/bin/{clang,clang++,ld.lld}` as canonical and creates compatibility symlinks at the nested Samsung Kbuild probe path. The source-relative probe path is explicitly tested.
+- Validation status: workflow source change verified in GitHub. A new CI run has not yet been observed; LLD compilation and ABI parity remain unverified.
