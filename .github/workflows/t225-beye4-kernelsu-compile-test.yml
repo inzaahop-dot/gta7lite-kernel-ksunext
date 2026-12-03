@@ -9,7 +9,10 @@ on:
       - work/t225-module-abi-audit
       - work/t225-beye4-lld-validation
     paths-ignore:
-      - 'docs/build-reports/**'
+      - 'docs/**'
+      - 'tools/t225-readonly-boot-evidence.sh'
+      - '.github/workflows/t225-readonly-evidence-script-check.yml'
+      - '.github/workflows/t225-beye4-kernelsu-compile-test.yml'
 
 permissions:
   contents: write
