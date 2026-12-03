@@ -139,3 +139,22 @@ The latest compressed-size delta leaves the prior AVB hash-coverage calculation 
 The ~26 KB figure in this report is the amount by which the candidate's page-aligned kernel+ramdisk+DTB data extends beyond the stock boot hash descriptor's `image_size`. It must not be interpreted as a proven boot-partition size limit or as proof that the bootloader rejects an image for this reason alone. A hash descriptor only authenticates its recorded byte range; bytes outside that range are not covered by that descriptor. Physical partition capacity and bootloader parsing/verification behavior require separate evidence.
 
 No KernelSU feature removal or kernel configuration change is justified solely by this coverage-gap number. The stock digest mismatch for modified bytes inside the descriptor remains unresolved.
+
+
+## Physical boot-image size reconciliation from the supplied stock cfg.7z
+
+The earlier `SM-T225-offline-validation-matrix.md` records the user's stock BEYE4 `boot.img` from `cfg.7z` as exactly 33,554,432 bytes (32 MiB). This is separate from the primary vbmeta boot descriptor's 17,734,160-byte hash-coverage length.
+
+For the latest #289 KernelSU Image.gz (15,869,505 B), unchanged ramdisk (1,480,439 B), base-DTB table (407,377 B), and page size 2,048 B, the boot-v2 page-aligned payload end is 17,760,256 B.
+
+| Comparison | Bytes |
+|---|---:|
+| Stock boot.img payload length | 33,554,432 |
+| KernelSU data through base-DTB end | 17,760,256 |
+| Remaining space relative to stock payload length | 15,794,176 |
+| Stock vbmeta boot hash descriptor coverage | 17,734,160 |
+| Bytes beyond that descriptor coverage | 26,096 |
+
+This resolves the size interpretation: the candidate data fits comfortably within the stock 32-MiB boot-image payload size. The 26,096-byte difference is only a hash-coverage boundary; it is not evidence that the physical boot partition is too small. The precise PIT entry has not been freshly parsed, so the 32-MiB file length is treated as a strong minimum-capacity bound rather than a newly verified exact PIT size.
+
+**No kernel trimming is justified to chase the 26-KiB descriptor difference.** The stock AVB digest mismatch remains unresolved because the modified kernel changes bytes covered by the signed descriptor. Physical fit and cryptographic authentication are separate questions.
