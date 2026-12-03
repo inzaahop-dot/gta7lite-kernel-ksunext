@@ -158,3 +158,23 @@ For the latest #289 KernelSU Image.gz (15,869,505 B), unchanged ramdisk (1,480,4
 This resolves the size interpretation: the candidate data fits comfortably within the stock 32-MiB boot-image payload size. The 26,096-byte difference is only a hash-coverage boundary; it is not evidence that the physical boot partition is too small. The precise PIT entry has not been freshly parsed, so the 32-MiB file length is treated as a strong minimum-capacity bound rather than a newly verified exact PIT size.
 
 **No kernel trimming is justified to chase the 26-KiB descriptor difference.** The stock AVB digest mismatch remains unresolved because the modified kernel changes bytes covered by the signed descriptor. Physical fit and cryptographic authentication are separate questions.
+
+
+## Latest repeat measurement — build #298 (2026-12-03)
+
+Build #298 repeats the same-LLD stock-config vs KernelSU comparison after the merged source fixes:
+- Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47138496179
+- Artifact ID: `15745864108`; compile-only, no boot image/package generated.
+- KernelSU `Image.gz`: 15,867,906 bytes; SHA-256 `09a956bd43f33ad8368520254b1319fe05952cc5238ffd9d00a2a9effba471a7`.
+- Stock-config control `Image.gz`: 15,809,932 bytes; SHA-256 `e498d086e4ee33141fbeaeb5feaf494a5c1a4be432a929f099aa40aee6f7e533`.
+- Compressed delta: **+57,974 bytes**.
+- Decompressed KernelSU Image: 32,649,232 bytes; stock control: 32,452,624 bytes; delta: **+196,608 bytes**.
+- Both builds used the pinned Samsung OSRC source archives and Clang/LLD 11.0.1.
+- The six KernelSU-only config differences remain the only config differences; no unexpected non-KSU option drift.
+- Module.symvers remains byte-identical to stock control (12,601 exports); module_layout type files remain byte-identical.
+
+The updated compressed size is 1,599 bytes smaller than build #289, but Android boot-v2 page alignment means the kernel+ramdisk+base-DTB data end remains **17,760,256 bytes** with the same stock ramdisk and base-DTB. Thus the descriptor coverage gap remains **26,096 bytes**, while the stock 32-MiB boot payload lower bound remains comfortably larger. This is a descriptor hash-coverage distinction, not proof of physical partition overflow.
+
+The clock-table lifetime fix is present in this build: seven descriptor arrays consumed by late platform-driver probe paths are no longer discarded with init memory. Build success validates compilation and static audits only; no runtime behavior or device boot is claimed.
+
+**Current size baseline: build #298.** Keep the AVB release gate separate: stock signed digest mismatch for the modified kernel remains unresolved, regardless of image size.
