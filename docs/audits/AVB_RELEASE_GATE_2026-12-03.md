@@ -224,3 +224,19 @@ The build also includes the reviewed MediaTek clock-table lifetime correction: s
 The #298 kernel payload still fits well within the previously verified 32-MiB stock boot-image payload lower bound. With the unchanged stock ramdisk and base-DTB container, page-aligned kernel+ramdisk+DTB end remains 17,760,256 bytes. This does not change the AVB conclusion: the modified bytes covered by the stock signed boot descriptor do not match Samsung's digest, and no Samsung-specific unlocked acceptance or custom-key trust path has been demonstrated.
 
 **Updated release status: build/ABI/static preflight PASS at #298; AVB authentication for a modified boot image FAIL against stock metadata; device boot acceptance UNPROVEN; flash readiness NO.**
+
+
+## PIT parser interpretation safeguard — Heimdall source review (2026-12-03)
+
+The parser's synthetic V1/V2 tests validate record decoding and arithmetic, but they do not prove which capacity convention this Samsung Loke/bootloader revision uses.
+
+Heimdall's own `libpit.h` describes `blockSizeOrOffset` as a field that different Loke versions on different devices interpret differently. The source also labels the older `fileOffset` and `fileSize` fields obsolete. Consequently:
+- Do not infer a definitive physical capacity from the raw `blockSizeOrOffset` field based only on whether values are shared or differ.
+- For a V1-style table, `blockSizeOrOffset × blockCount` is a candidate capacity only after confirming the common block-size interpretation.
+- For a V2-style table, `blockCount × 512` remains an explicit sector-unit hypothesis until independently reconciled against the stock firmware payloads and known partition metadata.
+- Preserve the raw fields, partition IDs, and filenames in the evidence report. Cross-check the BOOT record against the already verified 32-MiB stock boot.img payload and the RECOVERY record against the previously recorded 75,776 × 512-byte recovery entry before accepting the derived unit convention.
+- PIT records describe the partition map; they do not establish AVB validity or bootloader acceptance.
+
+Source reviewed: https://github.com/Benjamin-Dobell/Heimdall/blob/master/libpit/source/libpit.h (field comment: different Loke versions interpret this value differently) and https://github.com/Benjamin-Dobell/Heimdall/blob/master/libpit/source/libpit.cpp (28-byte header and 132-byte record unpacking).
+
+The original user Library archive `Download.7z` (350,847,597 bytes) and `Ap.7z` (50,304,346 bytes) have now been re-materialized into the working-file area under `/mnt/data/t225-original-archives/`. The PIT member is therefore accessible again without another upload. The actual PIT decode and checksum verification are still pending; no BOOT/VBMETA values are asserted by this note.
