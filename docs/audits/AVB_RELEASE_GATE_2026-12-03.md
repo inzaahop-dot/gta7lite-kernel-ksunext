@@ -35,7 +35,7 @@ AVB hash descriptors bind covered image bytes to digest values recorded in signe
 
 The stock Samsung signing key is not available in this project. Recomputing a digest is not a signature, and editing a vbmeta descriptor cannot recreate Samsung's signature. No procedure in this project will claim or simulate an OEM-authenticated image.
 
-AOSP's generic AVB design distinguishes LOCKED and UNLOCKED states: in the generic UNLOCKED flow, the bootloader is not required to verify the OS signing key and must warn that verification is not occurring. That is an **unverified boot path**, not a repaired/authenticated AVB chain. Samsung's proprietary bootloader behavior on this exact SM-T225 build has not been independently demonstrated by the current evidence, so we will not assume that it accepts a particular modified image merely because the unlock state was previously reported.
+AOSP's generic AVB design distinguishes LOCKED and UNLOCKED states: in the generic UNLOCKED flow, the bootloader is not required to verify the OS signing key and must warn that verification is not occurring. That is an **unverified boot path**, not a repaired/authenticated AVB chain. A same-model community project published on 2026-08-28 describes an Android 14 GSI/TWRP setup for SM-T225 and includes a `vbmeta_disabled.tar` asset; this is a useful precedent for an unlocked, verification-disabled custom environment, not evidence of a custom-key verified chain or acceptance of our exact T225XXSBEYE4 KernelSU image. See https://github.com/Sistema2D/SM-T225 and https://github.com/Sistema2D/SM-T225/releases/tag/v1.0.0.
 
 If the goal is to retain verification while using a custom OS in a LOCKED state, a separate user-controlled trust chain would require device-specific evidence that this exact bootloader supports enrolling and validating a custom AVB public key. No such acceptance evidence is currently recorded.
 
@@ -50,9 +50,9 @@ The latest controlled same-LLD comparison from build #289 records:
 - boot page size: 2,048 bytes
 - stock AVB boot descriptor coverage: 17,734,160 bytes
 
-Using the previously verified stock boot-v2 layout, the KernelSU candidate's kernel+ramdisk+DTB data extends approximately 26,091 bytes beyond the byte range covered by the stock boot hash descriptor after page alignment.
+Using the previously verified stock boot-v2 layout and the latest #289 Image.gz, the KernelSU candidate's kernel+ramdisk+DTB data ends at byte 17,760,256. This is exactly 26,096 bytes beyond the stock descriptor's 17,734,160-byte hash coverage.
 
-**Important correction:** descriptor coverage is not, by itself, the physical boot-partition capacity and does not prove that the image cannot fit in the partition or that the bootloader must reject it solely for being larger than the descriptor's `image_size`. It means those trailing bytes are outside that descriptor's hash coverage. The modified bytes inside the covered range already produce a digest mismatch against stock vbmeta, which is independently fatal in a LOCKED verification flow. Actual partition capacity and Samsung's UNLOCKED verification behavior still need device-specific evidence.
+**Capacity reconciliation from the already supplied `cfg.7z`:** the audited stock BEYE4 `boot.img` is 33,554,432 bytes (32 MiB). The candidate's page-aligned data end at 17,760,256 bytes is 15,794,176 bytes below that stock payload length. The exact PIT entry has not been freshly parsed, so 32 MiB is treated as a strong minimum-capacity bound implied by the firmware payload, not a newly verified exact PIT size. The 26,096-byte difference is only the descriptor hash-coverage boundary; it is not evidence of a physical partition overflow. The digest mismatch inside the covered range remains the independent blocker in a LOCKED verification flow.
 
 Reducing the image to fit inside the descriptor range would avoid leaving a tail outside that hash descriptor, but it would **not** make the changed bytes match Samsung's signed digest or authenticate the image.
 
@@ -89,7 +89,7 @@ Research checked on 2026-12-03:
 
 ### What can and cannot be concluded
 
-1. AOSP's generic unlocked-mode behavior makes an unverified boot path conceptually possible on compliant implementations, but Samsung's exact implementation remains unproven from the evidence currently available.
+1. AOSP specifies generic UNLOCKED behavior, and the same-model community GSI project provides a practical third-party precedent for a verification-disabled SM-T225 setup. Neither demonstrates acceptance of our exact KernelSU image on T225XXSBEYE4.
 2. A custom-key, locked-state verified boot path is **not demonstrated** for this model/build. Do not assume Pixel's `avb_custom_key` behavior transfers to Samsung.
 3. No AVB flags, vbmeta images, rollback metadata, or bootloader settings were changed.
 4. The remaining safe next step is read-only collection of the tablet's actual boot-state properties and partition metadata when the device is available, then compare them with the stock firmware's verified AVB descriptors. This is evidence collection only, not a flash test.
@@ -108,7 +108,7 @@ The earlier wording that described the ~26,091-byte overrun as a size blocker wa
 
 A descriptor does not automatically impose a physical maximum equal to its `image_size`; bytes beyond that range are simply not covered by that descriptor. Whether a bootloader accepts the full image depends on partition bounds, boot image parsing, and its verification policy. The stock digest mismatch remains a separate and decisive issue for a LOCKED verification path.
 
-Consequently, do not spend effort removing KernelSU features merely to save 26 KB on the assumption that this number is a partition overflow. First establish actual boot partition size and Samsung's unlocked-state behavior from device-specific read-only evidence. No kernel options were changed as part of this correction.
+Consequently, do not remove KernelSU features merely to save 26 KB. The stock 32-MiB boot-image payload leaves substantial room for the current candidate. Exact partition metadata and the tablet's current boot-state properties can still be collected read-only, but the AVB authentication and exact-image acceptance questions remain distinct. No kernel options were changed as part of this correction.
 
 
 ## Read-only device evidence collector
