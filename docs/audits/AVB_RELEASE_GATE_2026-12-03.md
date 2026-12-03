@@ -39,7 +39,7 @@ AOSP's generic AVB design distinguishes LOCKED and UNLOCKED states: in the gener
 
 If the goal is to retain verification while using a custom OS in a LOCKED state, a separate user-controlled trust chain would require device-specific evidence that this exact bootloader supports enrolling and validating a custom AVB public key. No such acceptance evidence is currently recorded.
 
-### 2. Boot descriptor coverage / size
+### 2. Boot descriptor coverage / image layout
 
 The latest controlled same-LLD comparison from build #289 records:
 - KernelSU Image.gz: 15,869,505 bytes
@@ -50,18 +50,21 @@ The latest controlled same-LLD comparison from build #289 records:
 - boot page size: 2,048 bytes
 - stock AVB boot descriptor coverage: 17,734,160 bytes
 
-Using the previously verified stock boot-v2 layout, the KernelSU candidate exceeds the stock descriptor coverage by approximately 26,091 bytes after page alignment.
+Using the previously verified stock boot-v2 layout, the KernelSU candidate's kernel+ramdisk+DTB data extends approximately 26,091 bytes beyond the byte range covered by the stock boot hash descriptor after page alignment.
 
-Reducing the image enough to fit inside the covered range would address only this layout/size constraint. It would **not** make the modified bytes match the stock signed digest.
+**Important correction:** descriptor coverage is not, by itself, the physical boot-partition capacity and does not prove that the image cannot fit in the partition or that the bootloader must reject it solely for being larger than the descriptor's `image_size`. It means those trailing bytes are outside that descriptor's hash coverage. The modified bytes inside the covered range already produce a digest mismatch against stock vbmeta, which is independently fatal in a LOCKED verification flow. Actual partition capacity and Samsung's UNLOCKED verification behavior still need device-specific evidence.
+
+Reducing the image to fit inside the descriptor range would avoid leaving a tail outside that hash descriptor, but it would **not** make the changed bytes match Samsung's signed digest or authenticate the image.
 
 ## Safe engineering disposition
 
 1. Preserve the stock vbmeta and stock firmware evidence as immutable baselines.
 2. Keep the current CI output labelled compile-only.
-3. Do not edit AVB flags, remove verification, or label a custom vbmeta as Samsung-signed.
-4. Do not package a candidate as flashable while the trust-chain acceptance and complete partition inventory are unknown.
-5. If an independently supported custom-key trust path is ever documented for this exact bootloader, review it as a separate project with read-only evidence first. Do not infer it from the unlocked state.
-6. Re-run a complete AVB audit against the exact boot, vbmeta, and logical-partition images before making any release claim.
+3. Treat the 26,091-byte figure as a hash-coverage gap, not a proven physical partition overflow or a proven boot rejection condition.
+4. Do not edit AVB flags, remove verification, or label a custom vbmeta as Samsung-signed.
+5. Do not package a candidate as flashable while the trust-chain acceptance and complete partition inventory are unknown.
+6. If an independently supported custom-key trust path is ever documented for this exact bootloader, review it as a separate project with read-only evidence first. Do not infer it from the unlocked state.
+7. Re-run a complete AVB audit against the exact boot, vbmeta, and logical-partition images before making any release claim.
 
 ## Firmware evidence boundary
 
@@ -97,3 +100,12 @@ References:
 - avbroot prerequisites (modern A/B and custom-key-capable bootloader): https://github.com/chenxiaolong/avbroot
 
 **Follow-up status: no supported custom-key enrollment path established for SM-T225; no AVB or device state changed.**
+
+
+## Follow-up correction — descriptor coverage is not partition capacity
+
+The earlier wording that described the ~26,091-byte overrun as a size blocker was too strong. The figure is the amount by which the candidate's page-aligned kernel+ramdisk+DTB data extends beyond the stock boot hash descriptor's recorded `image_size`. That is a **hash coverage boundary**, not a measurement of the physical boot partition's capacity.
+
+A descriptor does not automatically impose a physical maximum equal to its `image_size`; bytes beyond that range are simply not covered by that descriptor. Whether a bootloader accepts the full image depends on partition bounds, boot image parsing, and its verification policy. The stock digest mismatch remains a separate and decisive issue for a LOCKED verification path.
+
+Consequently, do not spend effort removing KernelSU features merely to save 26 KB on the assumption that this number is a partition overflow. First establish actual boot partition size and Samsung's unlocked-state behavior from device-specific read-only evidence. No kernel options were changed as part of this correction.
