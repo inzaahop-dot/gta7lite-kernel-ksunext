@@ -189,7 +189,7 @@ def extract_pit_from_download_7z(path: Path) -> tuple[bytes, str]:
             source = archive.extractfile(pit_members[0])
             if source is None:
                 raise RuntimeError("Could not read PIT member from CSC archive")
-            return source.read(), f"{csc_archives[0}:{pit_members[0].name}"
+            return source.read(), f"{csc_archives[0]}:{pit_members[0].name}"
     except tarfile.TarError as exc:
         raise RuntimeError(f"Could not parse CSC TAR.MD5 container: {exc}") from exc
 
