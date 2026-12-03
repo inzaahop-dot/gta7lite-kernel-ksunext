@@ -55,3 +55,10 @@ AOSP documents that `/dev/block/by-name` symlinks are established through device
 The first dedicated CI attempt (#1, run ID `47138370542`) passed shell syntax validation but failed the mocked partition-size step because the mock symlink target basename did not match the fake sysfs directory name. This was a test-fixture mismatch, not a device result. The fixture was corrected to model a `/dev/sda36` node and matching `/sys/class/block/sda36/size`.
 
 The repeat run #2 (`47138496010`) passed both mocked-data tests and the missing-directory test. The collector itself was not changed between those test attempts; the correction was to the CI fixture.
+
+
+## External PIT catalog lead — not accepted as device evidence
+
+A public third-party PIT catalog lists `GTA7LITE_EUR_OPEN.pit` under model SM-T225: https://www.full-repair-firmware.com/p/pit-files.html
+
+This is only a lead. The PIT binary itself was not downloaded, its hash and internal partition records were not validated, and the catalog does not establish that this file matches the tablet's current SKZ / T225XXSBEYE4 firmware. No partition capacity is inferred from that listing and it is not used to approve a boot image. The device's own read-only sysfs partition sizes remain the preferred evidence.
