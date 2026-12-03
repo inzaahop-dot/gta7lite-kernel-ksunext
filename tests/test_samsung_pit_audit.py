@@ -14,13 +14,13 @@ SPEC.loader.exec_module(pit)
 
 
 def entry(name, raw_value, count):
-    name_b = name.encode("ascii").ljust(32, b"\\0")
-    filename = (name + ".img").encode("ascii").ljust(32, b"\\0")
-    return struct.pack("<9I", 0, 2, 1, 5, 1, raw_value, count, 0, 0) + name_b + filename + b"\\0" * 32
+    name_b = name.encode("ascii").ljust(32, b"\0")
+    filename = (name + ".img").encode("ascii").ljust(32, b"\0")
+    return struct.pack("<9I", 0, 2, 1, 5, 1, raw_value, count, 0, 0) + name_b + filename + b"\0" * 32
 
 
 def sample(*entries):
-    return struct.pack("<II", pit.PIT_MAGIC, len(entries)) + b"\\0" * 20 + b"".join(entries)
+    return struct.pack("<II", pit.PIT_MAGIC, len(entries)) + b"\0" * 20 + b"".join(entries)
 
 
 class PitParserTests(unittest.TestCase):
@@ -45,9 +45,9 @@ class PitParserTests(unittest.TestCase):
 
     def test_invalid_magic_and_truncation(self):
         with self.assertRaises(ValueError):
-            pit.parse_pit(b"BAD!" + b"\\0" * 40)
+            pit.parse_pit(b"BAD!" + b"\0" * 40)
         with self.assertRaises(ValueError):
-            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 1) + b"\\0" * 20)
+            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 1) + b"\0" * 20)
 
 
 if __name__ == "__main__":
