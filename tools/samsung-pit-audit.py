@@ -109,6 +109,11 @@ def extract_pit_from_download_7z(path: Path) -> tuple[bytes, str]:
 
     # If PIT was separately stored at the 7z root, extract it directly.
     direct_pit = [p for p in member_paths if Path(p).name.upper() in PIT_NAMES]
+    if len(direct_pit) > 1:
+        raise RuntimeError(
+            "Expected at most one root-level GTA7LITE PIT in Download.7z; found: "
+            + ", ".join(direct_pit)
+        )
     if direct_pit:
         extracted = _run_7z(["e", "-so", str(path), direct_pit[0]], capture_bytes=True)
         return extracted.stdout, direct_pit[0]
