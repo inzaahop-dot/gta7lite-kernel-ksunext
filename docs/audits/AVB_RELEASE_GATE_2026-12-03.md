@@ -183,3 +183,15 @@ It does **not** establish that the user's exact T225XXSBEYE4 bootloader accepts 
 4. **Our KernelSU image:** compile/static checks pass; no complete candidate has been authenticated or boot-tested on the target.
 
 The project will keep the release gate **HOLD**. This research updates the evidence classification only; no third-party package was downloaded, no vbmeta was altered, and no device operation occurred.
+
+
+## Correction — the exact PIT file is already in the supplied Download.7z
+
+The earlier stock archive inventory `docs/build-reports/run-46710910687-stock-vendor-archive-inventory.md` lists `GTA7LITE_EUR_OPEN.pit` inside the CSC TAR.MD5 member of the user's previously supplied `Download.7z`. The PIT is therefore not missing and must not be requested again.
+
+A read-only parser has been added at `tools/samsung-pit-audit.py`. It can parse a raw PIT or inspect `Download.7z` and extract the PIT from the CSC TAR.MD5 using 7z. Dedicated CI run #5 passed parser syntax and synthetic V1/V2 table tests:
+https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47143449528
+
+**The actual user PIT has not yet been parsed.** The current evidence records its presence in the uploaded archive, but not the BOOT/VBMETA entries. Thus the exact PIT capacities remain pending a parse of that exact binary. The 32-MiB stock boot.img payload already provides the independent lower-bound reasoning recorded above; it should not be confused with the exact PIT entry size.
+
+No PIT was flashed, no device was connected, and no partition or bootloader state was changed.
