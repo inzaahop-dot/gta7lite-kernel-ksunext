@@ -191,7 +191,7 @@ class PitParserTests(unittest.TestCase):
             SimpleNamespace(stdout=self._tar_md5(tar_buffer.getvalue())),
         ]
         with patch.object(pit, "_run_7z", side_effect=responses):
-            with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT; found 2"):
+            with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT in CSC TAR.MD5; found 2"):
                 pit.extract_pit_from_download_7z(Path("Download.7z"))
 
     def test_download_archive_rejects_malformed_csc_tar(self):
@@ -215,7 +215,7 @@ class PitParserTests(unittest.TestCase):
             SimpleNamespace(stdout=self._tar_md5(tar_buffer.getvalue())),
         ]
         with patch.object(pit, "_run_7z", side_effect=responses):
-            with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT; found 0"):
+            with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT in CSC TAR.MD5; found 0"):
                 pit.extract_pit_from_download_7z(Path("Download.7z"))
 
 
