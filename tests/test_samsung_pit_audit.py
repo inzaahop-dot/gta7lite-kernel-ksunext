@@ -14,18 +14,18 @@ SPEC.loader.exec_module(pit)
 
 
 def entry(name, raw_value, count, *, identifier=1, flash_name=None):
-    name_b = name.encode("ascii")[:31].ljust(32, b"\\0")
-    filename = (flash_name or (name + ".img")).encode("ascii")[:31].ljust(32, b"\\0")
+    name_b = name.encode("ascii")[:31].ljust(32, b"\0")
+    filename = (flash_name or (name + ".img")).encode("ascii")[:31].ljust(32, b"\0")
     return (
         struct.pack("<9I", 0, 2, identifier, 5, 1, raw_value, count, 0, 0)
-        + name_b + filename + b"\\0" * 32
+        + name_b + filename + b"\0" * 32
     )
 
 
 def sample(*entries, trailing=b""):
     return (
         struct.pack("<II", pit.PIT_MAGIC, len(entries))
-        + b"\\0" * 20
+        + b"\0" * 20
         + b"".join(entries)
         + trailing
     )
@@ -68,15 +68,15 @@ class PitParserTests(unittest.TestCase):
 
     def test_invalid_magic_and_truncation(self):
         with self.assertRaisesRegex(ValueError, "Invalid PIT magic"):
-            pit.parse_pit(b"BAD!" + b"\\0" * 40)
+            pit.parse_pit(b"BAD!" + b"\0" * 40)
         with self.assertRaisesRegex(ValueError, "Truncated PIT"):
-            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 1) + b"\\0" * 20)
+            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 1) + b"\0" * 20)
 
     def test_zero_and_implausible_entry_counts_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "Implausible PIT entry count"):
-            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 0) + b"\\0" * 20)
+            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 0) + b"\0" * 20)
         with self.assertRaisesRegex(ValueError, "Implausible PIT entry count"):
-            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 4097) + b"\\0" * 20)
+            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 4097) + b"\0" * 20)
 
     def test_report_keeps_raw_values_and_explicit_caveats(self):
         parsed = pit.parse_pit(sample(
