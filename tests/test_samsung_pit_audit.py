@@ -101,7 +101,7 @@ class PitParserTests(unittest.TestCase):
             info.size = len(pit_bytes)
             archive.addfile(info, io.BytesIO(pit_bytes))
         csc_tar = tar_buffer.getvalue()
-        listing = "\\n".join([
+        listing = "\n".join([
             "Path = Download.7z",
             "Path = BL_T225.tar.md5",
             "Path = CSC_OXM_T225.tar.md5",
@@ -121,8 +121,8 @@ class PitParserTests(unittest.TestCase):
 
     def test_download_archive_rejects_missing_or_ambiguous_csc(self):
         listings = [
-            "Path = Download.7z\\nPath = BL_T225.tar.md5",
-            "Path = Download.7z\\nPath = CSC_A.tar.md5\\nPath = CSC_B.tar.md5",
+            "Path = Download.7z\nPath = BL_T225.tar.md5",
+            "Path = Download.7z\nPath = CSC_A.tar.md5\nPath = CSC_B.tar.md5",
         ]
         for listing in listings:
             with self.subTest(listing=listing):
@@ -135,7 +135,7 @@ class PitParserTests(unittest.TestCase):
         with tarfile.open(fileobj=tar_buffer, mode="w"):
             pass
         responses = [
-            SimpleNamespace(stdout="Path = Download.7z\\nPath = CSC_OXM_T225.tar.md5"),
+            SimpleNamespace(stdout="Path = Download.7z\nPath = CSC_OXM_T225.tar.md5"),
             SimpleNamespace(stdout=tar_buffer.getvalue()),
         ]
         with patch.object(pit, "_run_7z", side_effect=responses):
