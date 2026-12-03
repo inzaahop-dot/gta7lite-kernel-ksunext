@@ -129,3 +129,31 @@ sh tools/t225-readonly-boot-evidence.sh
 ```
 
 The output will help establish whether the actual boot/vbmeta partitions have enough capacity and what boot-state properties are exposed on this exact device. It still cannot prove Samsung bootloader acceptance of a modified image; that remains a separate unresolved trust-policy question. No device action has been performed by adding this script.
+
+
+## Capacity reconciliation using the previously supplied cfg.7z baseline
+
+The earlier project report `docs/build-reports/SM-T225-offline-validation-matrix.md` records the stock BEYE4 boot-image audit from the user's `cfg.7z` upload:
+
+- Stock `boot.img` raw payload length: **33,554,432 bytes (32 MiB)**.
+- Header v2, page size 2,048 bytes.
+- Stock ramdisk: 1,480,439 bytes.
+- Embedded base-DTB table: 407,377 bytes.
+- Primary vbmeta's `boot` descriptor covers 17,734,160 bytes.
+- The supplied `vbmeta.img` is 7,424 bytes as a firmware image file; that is not its physical partition capacity.
+
+Using the latest #289 KernelSU kernel payload (15,869,505 bytes), unchanged stock ramdisk and base-DTB table, and Android boot-v2 page alignment:
+
+- The kernel+ramdisk+base-DTB data reaches byte **17,760,256**.
+- This is **26,096 bytes** beyond the stock descriptor's 17,734,160-byte hash coverage.
+- It is still **15,794,176 bytes below** the 33,554,432-byte stock boot-image payload length.
+
+### Corrected physical-capacity interpretation
+
+The exact physical `boot` PIT entry has not been re-parsed in the current evidence set. However, the supplied stock firmware's 32-MiB `boot.img` is the payload intended for the device's boot partition, so it establishes a strong lower bound of at least 32 MiB for a partition that accepts that unmodified stock payload. The current KernelSU payload layout is materially smaller than that lower bound. Therefore, the earlier 26-KiB descriptor overrun is **not evidence of a physical boot-partition overflow** and is not a reason to remove KernelSU features.
+
+The remaining independent issue is AVB authentication: the modified kernel changes bytes covered by the stock signed boot descriptor, so the existing OEM descriptor digest no longer matches. The 32-MiB size reconciliation does not repair that digest and does not prove that Samsung's unlocked bootloader accepts the modified image.
+
+The exact physical capacity of the `vbmeta` partition is still not established by the 7,424-byte `vbmeta.img` file length. Since the release path does not require editing or replacing stock vbmeta, that unknown is not a reason to alter vbmeta. Preserve the stock image and do not manufacture a claimed Samsung signature.
+
+**Updated disposition:** boot-image capacity is no longer treated as a blocker based on the 26-KiB hash-coverage difference; stock AVB digest mismatch and device-specific bootloader acceptance remain unresolved. No device action has been performed.
