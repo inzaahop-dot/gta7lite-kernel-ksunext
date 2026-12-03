@@ -6,6 +6,7 @@ on:
       - work/t225-beye4-lld-validation
     paths:
       - "tools/t225-readonly-boot-evidence.sh"
+      - "tools/t225-boot-capacity-audit.py"
       - ".github/workflows/t225-readonly-evidence-script-check.yml"
   pull_request:
     paths:
@@ -79,3 +80,12 @@ jobs:
           grep -Fq 'Partition by-name directory unavailable' "$tmp/report.txt"
           grep -Fq 'No partition metadata was collected.' "$tmp/report.txt"
           echo 'PASS: missing partition directory is reported without failing or writing'
+
+      - name: Check boot-v2 capacity arithmetic
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/t225-boot-capacity-audit.py --check | tee "$RUNNER_TEMP/boot-capacity-audit.txt"
+          grep -Fq 'candidate_data_end_aligned_bytes=17760256' "$RUNNER_TEMP/boot-capacity-audit.txt"
+          grep -Fq 'descriptor_coverage_gap_bytes=26096' "$RUNNER_TEMP/boot-capacity-audit.txt"
+          grep -Fq 'margin_vs_stock_boot_img_bytes=15794176' "$RUNNER_TEMP/boot-capacity-audit.txt"
