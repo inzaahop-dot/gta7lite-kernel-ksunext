@@ -107,7 +107,7 @@ def _verify_and_strip_tar_md5(data: bytes) -> bytes:
         raise RuntimeError("CSC TAR.MD5 is too small to contain an MD5 footer")
 
     tail = data[-512:]
-    last_null = tail.rfind(b"\\x00")
+    last_null = tail.rfind(b"\x00")
     if last_null < 0:
         raise RuntimeError("Could not find TAR/MD5 footer separator")
 
