@@ -143,6 +143,57 @@ class PitParserTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT"):
                 pit.extract_pit_from_download_7z(Path("Download.7z"))
 
+    def test_download_archive_rejects_multiple_root_pit_candidates(self):
+        listing = "\n".join([
+            "Path = Download.7z",
+            "Path = GTA7LITE_EUR_OPEN.pit",
+            "Path = GTA7LITE_CHN_OPEN.PIT",
+        ])
+        with patch.object(pit, "_run_7z", return_value=SimpleNamespace(stdout=listing)) as run_7z:
+            with self.assertRaisesRegex(RuntimeError, "at most one root-level"):
+                pit.extract_pit_from_download_7z(Path("Download.7z"))
+        run_7z.assert_called_once()
+
+    def test_download_archive_rejects_duplicate_pit_members_in_csc(self):
+        pit_bytes = sample(entry("BOOT", 1, 2))
+        tar_buffer = io.BytesIO()
+        with tarfile.open(fileobj=tar_buffer, mode="w") as archive:
+            for name in ("GTA7LITE_EUR_OPEN.pit", "folder/GTA7LITE_CHN_OPEN.PIT"):
+                info = tarfile.TarInfo(name)
+                info.size = len(pit_bytes)
+                archive.addfile(info, io.BytesIO(pit_bytes))
+        responses = [
+            SimpleNamespace(stdout="Path = Download.7z\nPath = CSC_OXM_T225.tar.md5"),
+            SimpleNamespace(stdout=tar_buffer.getvalue()),
+        ]
+        with patch.object(pit, "_run_7z", side_effect=responses):
+            with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT; found 2"):
+                pit.extract_pit_from_download_7z(Path("Download.7z"))
+
+    def test_download_archive_rejects_malformed_csc_tar(self):
+        responses = [
+            SimpleNamespace(stdout="Path = Download.7z\nPath = CSC_OXM_T225.tar.md5"),
+            SimpleNamespace(stdout=b"not a tar archive"),
+        ]
+        with patch.object(pit, "_run_7z", side_effect=responses):
+            with self.assertRaisesRegex(RuntimeError, "Could not parse CSC TAR.MD5"):
+                pit.extract_pit_from_download_7z(Path("Download.7z"))
+
+    def test_download_archive_ignores_non_regular_pit_member(self):
+        tar_buffer = io.BytesIO()
+        with tarfile.open(fileobj=tar_buffer, mode="w") as archive:
+            info = tarfile.TarInfo("GTA7LITE_EUR_OPEN.pit")
+            info.type = tarfile.SYMTYPE
+            info.linkname = "elsewhere"
+            archive.addfile(info)
+        responses = [
+            SimpleNamespace(stdout="Path = Download.7z\nPath = CSC_OXM_T225.tar.md5"),
+            SimpleNamespace(stdout=tar_buffer.getvalue()),
+        ]
+        with patch.object(pit, "_run_7z", side_effect=responses):
+            with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT; found 0"):
+                pit.extract_pit_from_download_7z(Path("Download.7z"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
