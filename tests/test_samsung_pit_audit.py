@@ -2,6 +2,7 @@
 """Regression tests for structural-only Samsung PIT parsing."""
 import importlib.util
 import hashlib
+import json
 import io
 import struct
 import tarfile
@@ -218,6 +219,33 @@ class PitParserTests(unittest.TestCase):
         with patch.object(pit, "_run_7z", side_effect=responses):
             with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT in CSC TAR.MD5; found 0"):
                 pit.extract_pit_from_download_7z(Path("Download.7z"))
+
+
+    def test_cli_self_test_returns_success(self):
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["samsung-pit-audit.py", "--self-test"]), patch.object(sys, "stdout", output):
+            self.assertEqual(pit.main(), 0)
+        self.assertIn("PASS:", output.getvalue())
+
+    def test_cli_json_emits_raw_structure(self):
+        raw = sample(entry("BOOT", 1167568, 65536, identifier=5))
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["samsung-pit-audit.py", "sample.pit", "--json"]), patch.object(
+            pit, "load_pit", return_value=(raw, "sample.pit")
+        ), patch.object(sys, "stdout", output):
+            self.assertEqual(pit.main(), 0)
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["status"], "STRUCTURE_PARSED_RAW")
+        self.assertEqual(report["all_entries"][0]["block_size_or_start"], 1167568)
+        self.assertEqual(report["capacity_calculation"], "NOT_PROVIDED")
+
+    def test_cli_invalid_pit_returns_error_code_two(self):
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["samsung-pit-audit.py", "bad.pit"]), patch.object(
+            pit, "load_pit", return_value=(b"BAD", "bad.pit")
+        ), patch.object(sys, "stderr", output):
+            self.assertEqual(pit.main(), 2)
+        self.assertIn("FAIL:", output.getvalue())
 
 
 if __name__ == "__main__":
