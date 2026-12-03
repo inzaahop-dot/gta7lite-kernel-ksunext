@@ -99,3 +99,22 @@ Interpretation and limits:
 - The currently retrieved conversation context does not contain the full boot/vbmeta PIT entry records or their exact physical capacities. Do not state that no firmware/PIT evidence was supplied; state narrowly that boot/vbmeta capacity remains unproven from the evidence currently retrievable.
 
 Accordingly, no further upload of the already supplied `super` files or boot image is requested. The next step is to reconcile these recorded values with the existing firmware/PIT audit artifacts and identify whether the boot/vbmeta PIT entries were captured in a prior report.
+
+
+## Correction — the user's own Download.7z already contains the PIT
+
+The earlier repository inventory `docs/build-reports/run-46710910687-stock-vendor-archive-inventory.md` explicitly lists `GTA7LITE_EUR_OPEN.pit` inside the CSC TAR.MD5 member of the user's already supplied `Download.7z`. Therefore the PIT was already provided; the external catalog entry is only corroboration and is not the source we need to use.
+
+The current working limitation is narrower: the archive member inventory was recorded, but the exact PIT partition-entry table was not included in that report. The PIT binary has not yet been parsed in this run. Do not ask the user to upload `Download.7z` again.
+
+Added `tools/samsung-pit-audit.py`, which accepts either:
+- the extracted raw `.pit` file; or
+- the already supplied `Download.7z`, extracting only the CSC TAR.MD5 and the PIT member read-only (requires `7z` / `7zz` on PATH).
+
+The parser decodes the 28-byte header and 132-byte partition records, lists every partition, and reports BOOT/VBMETA entries and calculated capacities. Its V2 capacity calculation clearly labels the 512-byte block-unit assumption; do not rely on that estimate unless the exact table's layout and unit convention are confirmed. The script does not use Odin, connect to a device, write partitions, or change firmware.
+
+Automated synthetic fixtures are added for PIT V1 and V2 parsing, capacity arithmetic, and invalid-magic rejection. Passing these tests validates parser logic against synthetic samples only; the user's actual PIT results still need to be recorded separately.
+
+Reference for the Samsung PIT structure and the 28-byte/132-byte record layout: Heimdall libpit source, https://github.com/Benjamin-Dobell/Heimdall/blob/master/libpit/source/libpit.cpp and https://github.com/Benjamin-Dobell/Heimdall/blob/master/libpit/source/libpit.h.
+
+**Evidence boundary:** we know the correct PIT filename exists in the user's CSC archive. We do not yet claim the exact BOOT or VBMETA capacities until that exact binary has been parsed and its values recorded.
