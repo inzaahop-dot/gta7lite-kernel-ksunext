@@ -118,3 +118,20 @@ Automated synthetic fixtures are added for PIT V1 and V2 parsing, capacity arith
 Reference for the Samsung PIT structure and the 28-byte/132-byte record layout: Heimdall libpit source, https://github.com/Benjamin-Dobell/Heimdall/blob/master/libpit/source/libpit.cpp and https://github.com/Benjamin-Dobell/Heimdall/blob/master/libpit/source/libpit.h.
 
 **Evidence boundary:** we know the correct PIT filename exists in the user's CSC archive. We do not yet claim the exact BOOT or VBMETA capacities until that exact binary has been parsed and its values recorded.
+
+
+## PIT parser CI result — run #5
+
+The parser syntax issue caught by run #4 was corrected in commit `12f811e2de26d4fc2f67868c9b0644a357df0bf5`.
+
+Dedicated lightweight workflow run #5:
+- Run ID: `47143449528`
+- URL: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47143449528
+- Result: **success**
+- POSIX shell checks: PASS
+- Read-only partition metadata mock tests: PASS
+- Boot-v2 capacity arithmetic checks: PASS
+- PIT parser `py_compile`: PASS
+- Synthetic PIT V1 and V2 parsing, capacity math, invalid-magic rejection: PASS
+
+The successful run validates the parser against synthetic PIT records. The actual PIT inside the previously supplied `Download.7z` has not yet been parsed, so its real BOOT/VBMETA record sizes are not stated here. No full kernel build is required for these checks, and no tablet/device operation occurred.
