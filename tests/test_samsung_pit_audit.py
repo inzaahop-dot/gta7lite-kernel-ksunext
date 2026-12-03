@@ -98,7 +98,7 @@ class PitParserTests(unittest.TestCase):
         return payload + b"\n" + hashlib.md5(payload).hexdigest().encode("ascii")
 
     def test_tar_md5_footer_is_verified_and_removed(self):
-        payload = b"synthetic tar payload\\0" * 50
+        payload = b"synthetic tar payload\0" * 50
         wrapped = self._tar_md5(payload)
         self.assertEqual(pit._verify_and_strip_tar_md5(wrapped), payload)
 
@@ -107,12 +107,12 @@ class PitParserTests(unittest.TestCase):
             pit._verify_and_strip_tar_md5(b"not a tar.md5 file" + b"\0" * 32)
 
     def test_tar_md5_rejects_malformed_footer(self):
-        payload = b"payload\\0" * 80
+        payload = b"payload\0" * 80
         with self.assertRaisesRegex(RuntimeError, "32-character hexadecimal"):
             pit._verify_and_strip_tar_md5(payload + b"\n" + b"z" * 32)
 
     def test_tar_md5_rejects_checksum_mismatch(self):
-        payload = b"payload\\0" * 80
+        payload = b"payload\0" * 80
         wrong = b"0" * 32
         with self.assertRaisesRegex(RuntimeError, "checksum mismatch"):
             pit._verify_and_strip_tar_md5(payload + b"\n" + wrong)
@@ -161,7 +161,7 @@ class PitParserTests(unittest.TestCase):
             pass
         responses = [
             SimpleNamespace(stdout="Path = Download.7z\nPath = CSC_OXM_T225.tar.md5"),
-            SimpleNamespace(stdout=tar_buffer.getvalue()),
+            SimpleNamespace(stdout=self._tar_md5(tar_buffer.getvalue())),
         ]
         with patch.object(pit, "_run_7z", side_effect=responses):
             with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT"):
@@ -188,7 +188,7 @@ class PitParserTests(unittest.TestCase):
                 archive.addfile(info, io.BytesIO(pit_bytes))
         responses = [
             SimpleNamespace(stdout="Path = Download.7z\nPath = CSC_OXM_T225.tar.md5"),
-            SimpleNamespace(stdout=tar_buffer.getvalue()),
+            SimpleNamespace(stdout=self._tar_md5(tar_buffer.getvalue())),
         ]
         with patch.object(pit, "_run_7z", side_effect=responses):
             with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT; found 2"):
@@ -212,7 +212,7 @@ class PitParserTests(unittest.TestCase):
             archive.addfile(info)
         responses = [
             SimpleNamespace(stdout="Path = Download.7z\nPath = CSC_OXM_T225.tar.md5"),
-            SimpleNamespace(stdout=tar_buffer.getvalue()),
+            SimpleNamespace(stdout=self._tar_md5(tar_buffer.getvalue())),
         ]
         with patch.object(pit, "_run_7z", side_effect=responses):
             with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT; found 0"):
