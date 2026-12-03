@@ -7,6 +7,7 @@ on:
     paths:
       - "tools/t225-readonly-boot-evidence.sh"
       - "tools/t225-boot-capacity-audit.py"
+      - "tools/samsung-pit-audit.py"
       - ".github/workflows/t225-readonly-evidence-script-check.yml"
   pull_request:
     paths:
@@ -89,3 +90,10 @@ jobs:
           grep -Fq 'candidate_data_end_aligned_bytes=17760256' "$RUNNER_TEMP/boot-capacity-audit.txt"
           grep -Fq 'descriptor_coverage_gap_bytes=26096' "$RUNNER_TEMP/boot-capacity-audit.txt"
           grep -Fq 'margin_vs_stock_boot_img_bytes=15794176' "$RUNNER_TEMP/boot-capacity-audit.txt"
+
+      - name: Validate Samsung PIT parser with synthetic V1 and V2 tables
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/samsung-pit-audit.py
+          python3 tools/samsung-pit-audit.py --self-test
