@@ -1,38 +1,52 @@
 # PIT parser correction status — 2026-12-03
 
-## Scope
+## Scope and evidence boundary
 
-This note records a conservative parser correction on branch `work/t225-beye4-lld-validation`. It does not claim that the user's original firmware archive was opened or that the real SM-T225 PIT was parsed in this execution.
+This note records a conservative structural-parser correction on branch `work/t225-beye4-lld-validation`. It does not claim that the original firmware archive was opened in the CI environment or that the real SM-T225 PIT was parsed during this audit.
 
-## Parser change
+## Parser behavior
 
-`tools/samsung-pit-audit.py` now defaults to `--layout raw`:
-- It structurally parses the PIT header and entries.
-- It preserves `block_size_or_start` and `block_count` as raw encoded values.
-- It does not infer V1/V2 from whether values happen to be equal or different.
-- It leaves `capacity_bytes` and `capacity_mib` unset in raw mode.
-- Capacity arithmetic is available only when the caller explicitly selects `--layout v1` or `--layout v2`; such output is labelled as an explicit interpretation, not a detected fact.
-- `--layout auto` is rejected.
+`tools/samsung-pit-audit.py` now performs structural parsing only:
+- validates the PIT magic, entry count, and minimum encoded length;
+- preserves `block_size_or_start` and `block_count` exactly as raw 32-bit values;
+- does not infer a PIT layout from equality or inequality of field values;
+- does not offer V1/V2 capacity calculations;
+- does not multiply the raw fields or report a physical partition capacity.
 
-An explicit interpretation is not proof that its units match this device's PIT convention. The BOOT/VBMETA capacities must not be used as verified physical partition sizes until independently corroborated.
+This is deliberate. The field's device/format-specific semantics and units have not been independently established for the SM-T225 PIT. A raw structural parse is not a partition-map validation.
 
-## Regression coverage added
+## Regression coverage
 
-- `tests/test_samsung_pit_audit.py`: checks raw-field preservation, no capacity in raw mode, explicit V1/V2 arithmetic, rejection of auto-detection, report semantics, invalid magic, and truncated input.
-- `.github/workflows/t225-pit-parser-tests.yml`: dedicated Python 3.12 workflow for compilation, unittest discovery, and the parser self-test.
+`tests/test_samsung_pit_audit.py` checks:
+- default raw parsing and preservation of both encoded values;
+- no inferred capacity in generated reports;
+- preservation of distinct raw values across entries;
+- rejection of invalid magic and truncated input.
 
-The workflow file is active in GitHub Actions. A successful run has not yet been confirmed in this report; do not describe the tests as passing until a run result is inspected.
+`.github/workflows/t225-pit-parser-tests.yml` runs Python compilation, unittest discovery, and the parser self-test on the target branch. A workflow file being present is not evidence that a run succeeded. Record a PASS only after inspecting a completed GitHub Actions run and its job steps.
 
 ## Real firmware PIT status
 
-The original `Download.7z` is known from prior inventory to contain a CSC TAR.MD5 member with `GTA7LITE_EUR_OPEN.pit`. In the current execution, the materialized archive could not be read by the available container runtime. Therefore:
-- no PIT bytes were extracted in this execution;
-- no PIT SHA-256 was independently calculated in this execution;
-- no real BOOT/VBMETA raw values are asserted here;
-- the reported RECOVERY arithmetic (75,776 × 512 = 38,797,312 bytes) remains prior evidence for RECOVERY only and does not establish BOOT/VBMETA semantics.
+The supplied archive was previously identified as containing `GTA7LITE_EUR_OPEN.pit` inside the CSC TAR.MD5 member. However, the archive bytes were not accessible to the execution environment during this audit. Therefore:
+- no PIT bytes were extracted or parsed here;
+- no PIT SHA-256 is claimed;
+- no BOOT or VBMETA entry values are claimed;
+- no partition capacity or offset is validated from the real PIT.
 
-## Release decision
+The recovery-size observation from earlier work is separate evidence and does not establish BOOT/VBMETA geometry.
 
-**HOLD — DO NOT FLASH.**
+## Pull request scope
 
-This parser correction reduces the risk of presenting an unproven capacity as fact. It does not resolve Samsung AVB authentication, establish bootloader acceptance, or make a flashable image safe. The successful kernel build remains compile-only evidence.
+PR #9 is not the PIT-parser change request: its head branch is `spec-kit/t225-audit-baseline`, and its changed-file list concerns the PRISM/OPTICS FEC and KernelSU safety-gate audit. Do not describe PR #9 as containing the PIT parser commits. The PIT parser changes are on `work/t225-beye4-lld-validation`; they need a dedicated PR if they are to be reviewed and merged independently.
+
+## Release gate
+
+- Structural parser: implementation updated; CI result must be tied to a verified run URL.
+- Real PIT: NOT VERIFIED.
+- BOOT/VBMETA physical geometry: NOT VERIFIED.
+- Samsung bootloader acceptance / AVB signature compatibility: NOT VERIFIED.
+- Runtime boot and module loading: NOT TESTED.
+
+**Decision: HOLD — DO NOT FLASH.**
+
+A successful parser unit test cannot establish Samsung bootloader acceptance, AVB validity, physical partition capacity, or runtime compatibility.
