@@ -96,12 +96,14 @@ class PitParserTests(unittest.TestCase):
         self.assertTrue(any("PIT describes the partition map" in note for note in report["notes"]))
 
     def _tar_md5(self, payload):
-        return payload + b"\n" + hashlib.md5(payload).hexdigest().encode("ascii")
+        checked_payload = payload + b"\0"
+        footer = hashlib.md5(checked_payload).hexdigest().encode("ascii")
+        return checked_payload + footer + b"  synthetic.tar\n"
 
     def test_tar_md5_footer_is_verified_and_removed(self):
         payload = b"synthetic tar payload" + bytes([0]) * 50;
         wrapped = self._tar_md5(payload)
-        self.assertEqual(pit._verify_and_strip_tar_md5(wrapped), payload)
+        self.assertEqual(pit._verify_and_strip_tar_md5(wrapped), payload + b"\0")
 
     def test_tar_md5_rejects_missing_footer(self):
         with self.assertRaisesRegex(RuntimeError, "valid MD5 checksum"):
@@ -116,7 +118,7 @@ class PitParserTests(unittest.TestCase):
         payload = b"payload" + bytes([0]) * 80;
         wrong = b"0" * 32
         with self.assertRaisesRegex(RuntimeError, "checksum mismatch"):
-            pit._verify_and_strip_tar_md5(payload + b"\n" + wrong)
+            pit._verify_and_strip_tar_md5(payload + b"\0" + wrong + b"  synthetic.tar\n")
 
     def test_download_archive_extracts_only_the_csc_pit_member(self):
         self.assertIn("GTA7LITE_EUR_OPEN.PIT", pit.PIT_NAMES)
