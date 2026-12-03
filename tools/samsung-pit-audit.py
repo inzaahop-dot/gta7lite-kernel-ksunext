@@ -147,7 +147,7 @@ def extract_pit_from_download_7z(path: Path) -> tuple[bytes, str]:
             member_paths.append(line[len("Path = ") :].strip())
 
     # If PIT was separately stored at the 7z root, extract it directly.
-    direct_pit = [p for p in member_paths if Path(p).name.upper() in PIT_NAMES]
+    direct_pit = [p for p in member_paths if Path(p).parent == Path(".") and Path(p).name.upper() in PIT_NAMES]
     if len(direct_pit) > 1:
         raise RuntimeError(
             "Expected at most one root-level GTA7LITE PIT in Download.7z; found: "
