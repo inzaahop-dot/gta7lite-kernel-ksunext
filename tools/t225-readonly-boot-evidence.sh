@@ -4,6 +4,9 @@
 
 set -u
 
+BY_NAME_ROOT="${T225_BY_NAME_ROOT:-}"
+SYS_BLOCK_ROOT="${T225_SYS_BLOCK_ROOT:-/sys/class/block}"
+
 echo "=== SM-T225 read-only boot / AVB evidence ==="
 echo "Collection time: $(date 2>/dev/null || echo unavailable)"
 echo "Kernel release: $(uname -r 2>/dev/null || echo unavailable)"
@@ -34,43 +37,60 @@ else
 fi
 echo
 
-echo "=== Partition metadata (no partition contents are read) ==="
-BY_NAME="/dev/block/by-name"
-if [ ! -d "$BY_NAME" ]; then
-  echo "$BY_NAME unavailable to this shell"
-  echo "Trying common Samsung by-name locations is intentionally omitted; no device nodes are modified."
-  exit 0
+# Samsung devices expose by-name links at different locations. Prefer an
+# explicit test override, otherwise check common read-only lookup locations.
+if [ -z "$BY_NAME_ROOT" ]; then
+  for candidate in \
+    /dev/block/by-name \
+    /dev/block/bootdevice/by-name \
+    /dev/block/platform/*/by-name; do
+    if [ -d "$candidate" ]; then
+      BY_NAME_ROOT="$candidate"
+      break
+    fi
+  done
 fi
 
-for name in \
-  boot boot_a boot_b vbmeta vbmeta_a vbmeta_b \
-  vbmeta_system vbmeta_system_a vbmeta_system_b \
-  recovery dtbo super system vendor product odm system_ext \
-  metadata userdata; do
-  node="$BY_NAME/$name"
-  [ -e "$node" ] || [ -L "$node" ] || continue
+echo "=== Partition metadata (no partition contents are read) ==="
+if [ -z "$BY_NAME_ROOT" ] || [ ! -d "$BY_NAME_ROOT" ]; then
+  echo "Partition by-name directory unavailable to this shell."
+  echo "Checked /dev/block/by-name, /dev/block/bootdevice/by-name, and /dev/block/platform/*/by-name."
+  echo "No partition metadata was collected."
+else
+  echo "Using by-name directory: $BY_NAME_ROOT"
+  found=0
+  for name in \
+    boot boot_a boot_b vbmeta vbmeta_a vbmeta_b \
+    vbmeta_system vbmeta_system_a vbmeta_system_b \
+    recovery dtbo super system vendor product odm system_ext \
+    metadata userdata; do
+    node="$BY_NAME_ROOT/$name"
+    [ -e "$node" ] || [ -L "$node" ] || continue
+    found=1
 
-  target=""
-  if command -v readlink >/dev/null 2>&1; then
-    target="$(readlink -f "$node" 2>/dev/null || readlink "$node" 2>/dev/null || true)"
-  fi
-  [ -n "$target" ] || target="$node"
-  block="${target##*/}"
-  sys_size="/sys/class/block/$block/size"
+    target=""
+    if command -v readlink >/dev/null 2>&1; then
+      target="$(readlink -f "$node" 2>/dev/null || readlink "$node" 2>/dev/null || true)"
+    fi
+    [ -n "$target" ] || target="$node"
+    block="${target##*/}"
+    sys_size="$SYS_BLOCK_ROOT/$block/size"
 
-  if [ -r "$sys_size" ]; then
-    sectors="$(cat "$sys_size" 2>/dev/null)"
-    case "$sectors" in
-      ''|*[!0-9]*) printf '%s -> %s; sectors=<unreadable>\n' "$name" "$target" ;;
-      *)
-        bytes="$(awk -v s="$sectors" 'BEGIN { printf "%.0f", s * 512 }')"
-        printf '%s -> %s; sectors=%s; bytes=%s\n' "$name" "$target" "$sectors" "$bytes"
-        ;;
-    esac
-  else
-    printf '%s -> %s; sysfs size unavailable to this shell\n' "$name" "$target"
-  fi
-done
+    if [ -r "$sys_size" ]; then
+      sectors="$(cat "$sys_size" 2>/dev/null)"
+      case "$sectors" in
+        ''|*[!0-9]*) printf '%s -> %s; sectors=<unreadable>\n' "$name" "$target" ;;
+        *)
+          bytes="$(awk -v s="$sectors" 'BEGIN { printf "%.0f", s * 512 }')"
+          printf '%s -> %s; sectors=%s; bytes=%s\n' "$name" "$target" "$sectors" "$bytes"
+          ;;
+      esac
+    else
+      printf '%s -> %s; sysfs size unavailable (%s)\n' "$name" "$target" "$sys_size"
+    fi
+  done
+  [ "$found" -eq 1 ] || echo "No selected partition names found in $BY_NAME_ROOT."
+fi
 
 echo
 echo "=== End ==="
