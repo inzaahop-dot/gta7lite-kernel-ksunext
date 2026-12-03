@@ -74,3 +74,26 @@ Prior reports verify selected stock inputs and the five root descriptors listed 
 - Project size analysis and build #289 evidence: ../build-reports/IMAGE_SIZE_ANALYSIS_2026-12-02.md
 
 **Final status: compile PASS; stock AVB authentication for modified boot FAIL; custom trust path UNPROVEN; flash readiness NO.**
+
+## Follow-up research — custom-key support and unlocked-state semantics
+
+Research checked on 2026-12-03:
+
+- AOSP AVB's generic bootflow says that, in the UNLOCKED state, the bootloader is not required to verify the OS signing key or enforce rollback-index checks. AOSP also requires an explicit warning that verification is not occurring. This describes the generic AVB contract; it does not prove that Samsung's proprietary boot chain on T225XXSBEYE4 follows that exact behavior for every covered partition.
+- AOSP documents the `avb_custom_key` enrollment interface as a **Pixel 2 and later device-specific example**. It is not a universal AVB partition or a generic MediaTek feature. No T225XXSBEYE4 evidence has been found showing a corresponding custom-key partition, supported enrollment interface, or locked-state acceptance of a user key.
+- The `avbroot` project explicitly requires modern A/B OTA support and a bootloader that accepts a custom public key, normally through `fastboot flash avb_custom_key`. This project does not establish those prerequisites for SM-T225. Its tooling is therefore not a validated route for this tablet.
+- A community guide for SM-T227U describes a different carrier variant and firmware path. It is not evidence for the user's SM-T225 LTE / T225XXSBEYE4 bootloader and is not adopted as a procedure.
+
+### What can and cannot be concluded
+
+1. AOSP's generic unlocked-mode behavior makes an unverified boot path conceptually possible on compliant implementations, but Samsung's exact implementation remains unproven from the evidence currently available.
+2. A custom-key, locked-state verified boot path is **not demonstrated** for this model/build. Do not assume Pixel's `avb_custom_key` behavior transfers to Samsung.
+3. No AVB flags, vbmeta images, rollback metadata, or bootloader settings were changed.
+4. The remaining safe next step is read-only collection of the tablet's actual boot-state properties and partition metadata when the device is available, then compare them with the stock firmware's verified AVB descriptors. This is evidence collection only, not a flash test.
+
+References:
+- AOSP AVB recommended bootflow and unlocked-state semantics: https://android.googlesource.com/platform/external/avb/+/android17-release/README.md
+- AOSP AVB device-specific custom-key example (Pixel 2 and later): https://android.googlesource.com/platform/external/avb/+/e1d19cd97c2b619f94f2f4f3404ac82e2c0297bd/
+- avbroot prerequisites (modern A/B and custom-key-capable bootloader): https://github.com/chenxiaolong/avbroot
+
+**Follow-up status: no supported custom-key enrollment path established for SM-T225; no AVB or device state changed.**
