@@ -35,7 +35,9 @@ AVB hash descriptors bind covered image bytes to digest values recorded in signe
 
 The stock Samsung signing key is not available in this project. Recomputing a digest is not a signature, and editing a vbmeta descriptor cannot recreate Samsung's signature. No procedure in this project will claim or simulate an OEM-authenticated image.
 
-A separate user-controlled trust chain would require device-specific evidence that the exact SM-T225 bootloader accepts an enrolled custom AVB public key and the corresponding vbmeta format. Bootloader-unlocked status alone is not proof of that capability. No such acceptance evidence is currently recorded.
+AOSP's generic AVB design distinguishes LOCKED and UNLOCKED states: in the generic UNLOCKED flow, the bootloader is not required to verify the OS signing key and must warn that verification is not occurring. That is an **unverified boot path**, not a repaired/authenticated AVB chain. Samsung's proprietary bootloader behavior on this exact SM-T225 build has not been independently demonstrated by the current evidence, so we will not assume that it accepts a particular modified image merely because the unlock state was previously reported.
+
+If the goal is to retain verification while using a custom OS in a LOCKED state, a separate user-controlled trust chain would require device-specific evidence that this exact bootloader supports enrolling and validating a custom AVB public key. No such acceptance evidence is currently recorded.
 
 ### 2. Boot descriptor coverage / size
 
