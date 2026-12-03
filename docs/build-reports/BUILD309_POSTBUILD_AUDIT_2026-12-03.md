@@ -44,7 +44,7 @@ The seven MediaTek clock descriptor arrays audited in this build are retained as
 
 - No boot.img was assembled, so no new candidate boot-image AVB digest was calculated.
 - The previously established stock AVB digest mismatch for a modified boot image remains unresolved; no Samsung signing key or device-specific custom-key acceptance path is established.
-- The real SM-T225 PIT has not been parsed in this execution. BOOT/VBMETA physical partition geometry remains unverified.
+- The real SM-T225 PIT was parsed in a separate read-only audit from the supplied `Download.7z`; see [PR #13](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/pull/13). That audit records the exact PIT SHA-256 and confirms BOOT (32 MiB), RECOVERY (37 MiB), and VBMETA/VBMETA_SYSTEM/VBMETA_VENDOR (64 KiB each), plus SUPER geometry. This is separate evidence and does not change the compile-only nature of build #309.
 - No tablet was connected; no boot, recovery, module-load, suspend/resume, touch, audio, charging, or performance runtime test was performed.
 - A successful compile and static preflight do not prove that the Samsung bootloader accepts the image.
 
@@ -53,13 +53,13 @@ The seven MediaTek clock descriptor arrays audited in this build are retained as
 - PIT parser tests run #9: PASS (structural parser and synthetic regression tests only): https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47164811801
 - Read-only evidence script checks run #10: PASS (mocked fixtures only): https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47164757182
 
-The PIT parser status report remains authoritative: raw structural parsing only; no inferred capacity; no real PIT SHA or BOOT/VBMETA values claimed.
+The earlier PIT-parser status note described synthetic parser tests and is superseded for physical geometry by the actual-PIT audit in [PR #13](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/pull/13). The parser preserves raw fields; the geometry interpretation is scoped to this exact PIT and cross-checked against image lengths and contiguous boundaries.
 
 ## Next safe engineering work
 
 1. Preserve build #309 as the latest successful compile-only baseline.
 2. Keep the three baseline duplicate-export warnings visible and assess whether their module build selection can be cleaned without changing stock runtime behavior.
-3. Reconcile the real PIT from the previously supplied firmware archive only when its exact bytes are available to the audit environment; retain raw field values until format semantics are independently validated.
+3. Keep the actual-PIT geometry report linked and preserve its format-specific caveats; do not generalize its field interpretation to other Samsung PIT variants.
 4. Continue read-only AVB/partition evidence collection. Do not construct or publish a flashable package until the boot image layout, partition geometry, and Samsung boot acceptance constraints have independent evidence.
 
 **Final disposition: BUILD PASS; STATIC PREFLIGHT PASS; RUNTIME NOT TESTED; AVB / PIT RELEASE GATES OPEN; HOLD — DO NOT FLASH.**
