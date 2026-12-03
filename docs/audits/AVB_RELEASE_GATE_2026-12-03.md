@@ -109,3 +109,23 @@ The earlier wording that described the ~26,091-byte overrun as a size blocker wa
 A descriptor does not automatically impose a physical maximum equal to its `image_size`; bytes beyond that range are simply not covered by that descriptor. Whether a bootloader accepts the full image depends on partition bounds, boot image parsing, and its verification policy. The stock digest mismatch remains a separate and decisive issue for a LOCKED verification path.
 
 Consequently, do not spend effort removing KernelSU features merely to save 26 KB on the assumption that this number is a partition overflow. First establish actual boot partition size and Samsung's unlocked-state behavior from device-specific read-only evidence. No kernel options were changed as part of this correction.
+
+
+## Read-only device evidence collector
+
+Added `tools/t225-readonly-boot-evidence.sh` for the next evidence pass on the tablet.
+
+The script only reads:
+- a small allowlist of boot-related Android properties via `getprop`;
+- the names and symlink targets of selected entries in `/dev/block/by-name`;
+- corresponding sysfs partition sector counts in `/sys/class/block/*/size`.
+
+It does not read partition contents, write block devices, alter AVB properties, invoke Odin/Heimdall/fastboot, reboot, or change device settings. It is designed to be run as an ordinary shell user; inaccessible properties or sysfs entries are reported as unavailable rather than bypassed.
+
+When the tablet is available, run it from a shell with:
+
+```sh
+sh tools/t225-readonly-boot-evidence.sh
+```
+
+The output will help establish whether the actual boot/vbmeta partitions have enough capacity and what boot-state properties are exposed on this exact device. It still cannot prove Samsung bootloader acceptance of a modified image; that remains a separate unresolved trust-policy question. No device action has been performed by adding this script.
