@@ -1,0 +1,10 @@
+Stock vs KernelSU config parity
+Changed options: 6
+CONFIG_KSU: stock=n KernelSU=y
+CONFIG_KSU_ALLOWLIST_WORKAROUND: stock=<missing> KernelSU=n
+CONFIG_KSU_DEBUG: stock=<missing> KernelSU=n
+CONFIG_KSU_DISABLE_MANAGER: stock=<missing> KernelSU=n
+CONFIG_KSU_DISABLE_POLICY: stock=<missing> KernelSU=n
+CONFIG_KSU_MANUAL_HOOK: stock=<missing> KernelSU=y
+Unexpected non-KSU changes: 0
+RESULT: PASS

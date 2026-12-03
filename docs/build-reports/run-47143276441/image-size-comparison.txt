@@ -1,0 +1,37 @@
+stock-config Image.gz bytes: 15810389
+stock-config Image.gz SHA-256: d530cf7bfb5ad741e207c9acf3f9f1e23248d559947d0fddc7c5a6dd9738bf3d
+stock-config decompressed Image bytes: 32452624
+stock-config decompressed Image SHA-256: de8673f8ac5211909eb60e2d7cc73ee99bff7aa41f7d0b63626371989f2da4b7
+KernelSU-config Image.gz bytes: 15869640
+KernelSU-config Image.gz SHA-256: d4f66075b190ec7ebb37d0f3392e2857ec8e791c0b7250034d8811eb75365e1e
+KernelSU-config decompressed Image bytes: 32649232
+KernelSU-config decompressed Image SHA-256: 6a68c2a9a09403e0b72f80886eacd6c4e8354015e21c48634a4ae6d8f6f67345
+Compressed size delta (KernelSU - stock): +59,251 bytes
+Decompressed size delta (KernelSU - stock): +196,608 bytes
+Both images gzip integrity: PASS
+Control: same pinned Samsung OSRC source archives and same pinned Clang/LLD toolchain.
+Scope: source tree is workflow-prepared; stock control is not a pristine Samsung rebuild.
+
+ELF section size deltas (KernelSU - stock):
+.altinstr_replacement: 157,776 -> 158,060 (+284 bytes)
+.altinstructions: 389,172 -> 389,736 (+564 bytes)
+.bss: 7,306,048 -> 7,474,432 (+168,384 bytes)
+.data: 2,443,912 -> 2,444,840 (+928 bytes)
+.debug_abbrev: 3,897,887 -> 3,933,648 (+35,761 bytes)
+.debug_frame: 2,789,616 -> 2,803,032 (+13,416 bytes)
+.debug_info: 197,704,395 -> 199,946,240 (+2,241,845 bytes)
+.debug_line: 18,955,965 -> 18,903,574 (-52,391 bytes)
+.debug_loc: 63,357,468 -> 63,591,522 (+234,054 bytes)
+.debug_ranges: 8,240,480 -> 8,268,224 (+27,744 bytes)
+.debug_str: 5,450,973 -> 5,466,260 (+15,287 bytes)
+.exit.text: 36,784 -> 37,872 (+1,088 bytes)
+.init.data: 544,736 -> 562,208 (+17,472 bytes)
+.init.text: 531,860 -> 533,660 (+1,800 bytes)
+.rodata: 9,749,252 -> 9,857,924 (+108,672 bytes)
+.strtab: 3,662,979 -> 3,672,573 (+9,594 bytes)
+.symtab: 4,429,392 -> 4,444,728 (+15,336 bytes)
+.text: 17,878,360 -> 17,943,960 (+65,600 bytes)
+__bug_table: 122,520 -> 122,628 (+108 bytes)
+__ex_table: 22,096 -> 22,136 (+40 bytes)
+__modver: 1,688 -> 3,448 (+1,760 bytes)
+__param: 21,160 -> 21,320 (+160 bytes)
