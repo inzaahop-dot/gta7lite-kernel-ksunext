@@ -81,7 +81,7 @@ The ELF debug sections also differ, but should not be treated as boot-image byte
 - DTBO overlay audit passes: Samsung overlay structure, 61 root fragments, nested local fixups, compatible strings, revision metadata, fixups, and symbols.
 - Three duplicate-export warnings remain: `tpd_get_boot_mode`, `accdet_read_audio_res`, and `accdet_late_init`. They are known duplicate exports and have not been removed.
 
-## AVB and boot-image size constraint
+## AVB hash coverage and boot-image layout
 
 The verified stock boot-v2 components have these relevant sizes:
 
@@ -103,7 +103,7 @@ AVB hash descriptors are signed metadata for image integrity; changing covered i
 - The controlled same-LLD comparison measures a +59,430 B compressed and +196,608 B decompressed Image delta for this KernelSU build.
 - The historical #263-to-#279 size jump cannot be attributed to LLD alone.
 - Recompressing the existing Image at maximum gzip compression does not reduce its size.
-- The candidate remains 26,096 B beyond the stock AVB boot descriptor coverage in the page-aligned layout, before addressing the digest mismatch.
+- The candidate's page-aligned kernel+ramdisk+DTB data extends 26,096 B beyond the stock boot hash descriptor's coverage; this is a coverage gap, not a proven physical partition overflow. The digest mismatch remains unresolved.
 - No drivers or kernel features have been disabled to chase the size limit.
 - This remains compile and offline analysis only. **Do not flash either artifact.**
 
@@ -129,6 +129,13 @@ https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47130050870
 - DTBO overlay, kernel release, gzip integrity, ARM64 Image magic, kheaders normalization, and ARM64 read-only source audits passed.
 - The diagnostic step now tolerates absent optional SELinux backport object files; the full workflow and artifact upload succeeded.
 
-The latest compressed-size delta leaves the prior AVB layout calculation effectively unchanged: with the same stock ramdisk and base DTB, the KernelSU candidate exceeds the stock boot descriptor coverage by approximately 26,091 B after page alignment (the prior controlled calculation was 26,096 B). This is a size estimate using the previously verified stock boot-v2 components, not a freshly assembled or authenticated boot image.
+The latest compressed-size delta leaves the prior AVB hash-coverage calculation effectively unchanged: with the same stock ramdisk and base DTB, the KernelSU candidate's page-aligned data extends approximately 26,091 B beyond the stock boot hash descriptor (the prior controlled calculation was 26,096 B). This is a coverage-gap estimate, not evidence of physical partition overflow. It uses previously verified stock boot-v2 components, not a freshly assembled or authenticated boot image.
 
 **Important:** this CI artifact is explicitly compile-only. The manifest confirms no boot image or flashable package was created and no device operation occurred. The successful build does not resolve the stock AVB digest mismatch or establish bootloader acceptance. Do not flash.
+
+
+## Interpretation correction — hash coverage versus partition capacity
+
+The ~26 KB figure in this report is the amount by which the candidate's page-aligned kernel+ramdisk+DTB data extends beyond the stock boot hash descriptor's `image_size`. It must not be interpreted as a proven boot-partition size limit or as proof that the bootloader rejects an image for this reason alone. A hash descriptor only authenticates its recorded byte range; bytes outside that range are not covered by that descriptor. Physical partition capacity and bootloader parsing/verification behavior require separate evidence.
+
+No KernelSU feature removal or kernel configuration change is justified solely by this coverage-gap number. The stock digest mismatch for modified bytes inside the descriptor remains unresolved.
