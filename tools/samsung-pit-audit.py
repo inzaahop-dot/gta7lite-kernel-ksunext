@@ -196,7 +196,7 @@ def _make_synthetic_entry(name: str, *, block_size_or_start: int, block_count: i
 
 
 def self_test() -> None:
-    header = struct.pack("<II", PIT_MAGIC, 2) + b"\\x00" * 20
+    header = struct.pack("<II", PIT_MAGIC, 2) + b"\x00" * 20
     data = header + _make_synthetic_entry("BOOT", block_size_or_start=512, block_count=65536) + _make_synthetic_entry("VBMETA", block_size_or_start=131072, block_count=1024)
     parsed = parse_pit(data)
     assert parsed.layout == "raw"
@@ -206,7 +206,7 @@ def self_test() -> None:
     assert report["status"] == "STRUCTURE_PARSED_RAW"
     assert report["capacity_calculation"] == "NOT_PROVIDED"
     assert "capacity_bytes" not in report["all_entries"][0]
-    for invalid in (b"BAD!" + b"\\x00" * 40, struct.pack("<II", PIT_MAGIC, 1) + b"\\x00" * 20):
+    for invalid in (b"BAD!" + b"\x00" * 40, struct.pack("<II", PIT_MAGIC, 1) + b"\x00" * 20):
         try:
             parse_pit(invalid)
         except ValueError:
