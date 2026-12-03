@@ -106,3 +106,29 @@ AVB hash descriptors are signed metadata for image integrity; changing covered i
 - The candidate remains 26,096 B beyond the stock AVB boot descriptor coverage in the page-aligned layout, before addressing the digest mismatch.
 - No drivers or kernel features have been disabled to chase the size limit.
 - This remains compile and offline analysis only. **Do not flash either artifact.**
+
+
+## Follow-up validation — successful CI build #289 (2026-12-03)
+
+Run #289 completed successfully after the Clang compatibility-link and optional-object diagnostic fixes:
+
+https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47130050870
+
+- Workflow head commit: `1461b0bed476b365f8863c664ccbcd5ba7f5d9a2`
+- Artifact ID: `15737832507`
+- Downloaded evidence archive SHA-256: `25d4484010d34ad72a3f17f17885d4f828ce5368f7f7aadca0b011ab9da26e29`
+- Toolchain: AOSP Clang r383902 / LLD 11.0.1; `lld-selection.txt` confirms Kbuild selected the pinned `toolchain/bin/ld.lld`.
+- Kernel release: `4.19.191-28847731-abT225XXSBEYE4`.
+- KernelSU Next source commit: `e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a`; manager target remains Stable 3.4.2 build 33355, UAPI 5.
+- `Image.gz` SHA-256: `12e654e19a000ecf2ea2c7666c165c305a81434bbbfe8187de772e7c48ad4f9f`; compressed size 15,869,505 B; decompressed ARM64 Image 32,649,232 B.
+- Stock-config control `Image.gz`: 15,810,118 B. Latest delta: +59,387 B compressed and +196,608 B decompressed.
+- `Module.symvers` remains byte-identical to stock control: 12,601 exports; no missing symbols or CRC mismatches.
+- `module_layout` symbol-type comparison remains byte-identical.
+- Config parity remains six KernelSU-only option differences and zero unexpected non-KSU changes.
+- Nine ARM64 modules pass static ELF machine and vermagic checks; MODPOST succeeded. No runtime loading was performed.
+- DTBO overlay, kernel release, gzip integrity, ARM64 Image magic, kheaders normalization, and ARM64 read-only source audits passed.
+- The diagnostic step now tolerates absent optional SELinux backport object files; the full workflow and artifact upload succeeded.
+
+The latest compressed-size delta leaves the prior AVB layout calculation effectively unchanged: with the same stock ramdisk and base DTB, the KernelSU candidate exceeds the stock boot descriptor coverage by approximately 26,091 B after page alignment (the prior controlled calculation was 26,096 B). This is a size estimate using the previously verified stock boot-v2 components, not a freshly assembled or authenticated boot image.
+
+**Important:** this CI artifact is explicitly compile-only. The manifest confirms no boot image or flashable package was created and no device operation occurred. The successful build does not resolve the stock AVB digest mismatch or establish bootloader acceptance. Do not flash.
