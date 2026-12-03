@@ -245,8 +245,7 @@ def main() -> int:
             sys.stdout,
             fieldnames=(
                 "partition_name", "identifier", "binary_type", "device_type",
-                "block_size_or_start", "block_count", "capacity_bytes", "capacity_mib",
-                "flash_filename",
+                "block_size_or_start", "block_count", "flash_filename",
             ),
         )
         writer.writeheader()
