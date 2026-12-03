@@ -3,10 +3,12 @@
 import struct
 import unittest
 from pathlib import Path
-import sys
+import importlib.util
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
-import samsung_pit_audit as pit
+MODULE_PATH = Path(__file__).resolve().parents[1] / "tools" / "samsung-pit-audit.py"
+SPEC = importlib.util.spec_from_file_location("samsung_pit_audit", MODULE_PATH)
+pit = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(pit)
 
 
 def entry(name, raw_value, count):
