@@ -157,3 +157,29 @@ The remaining independent issue is AVB authentication: the modified kernel chang
 The exact physical capacity of the `vbmeta` partition is still not established by the 7,424-byte `vbmeta.img` file length. Since the release path does not require editing or replacing stock vbmeta, that unknown is not a reason to alter vbmeta. Preserve the stock image and do not manufacture a claimed Samsung signature.
 
 **Updated disposition:** boot-image capacity is no longer treated as a blocker based on the 26-KiB hash-coverage difference; stock AVB digest mismatch and device-specific bootloader acceptance remain unresolved. No device action has been performed.
+
+
+## Same-model community boot-path evidence — 2026-12-03
+
+A device-specific public reference was found after the earlier statement that no SM-T225 custom-boot precedent was known:
+
+- Repository: https://github.com/Sistema2D/SM-T225
+- Release: `v1.0.0`, published 2026-08-28: https://github.com/Sistema2D/SM-T225/releases/tag/v1.0.0
+- The README explicitly targets Galaxy Tab A7 Lite LTE `SM-T225 / gta7lite`, Android 14, MT6765, and describes a LineageOS 21 GSI setup using Magisk modules and a TWRP recovery.
+- Its release assets include `TWRP_v2.2_gta7lite.tar`, `Magisk-v30.7.apk`, and `vbmeta_disabled.tar`. The README lists the SHA-256 for the disabled-vbmeta package as `5d1a74d12c22018452fde93b15c69712cfd1e49fa051d7e69771f2567557f185`.
+- The project warns that unlocking wipes the tablet and permanently trips the Knox fuse.
+
+### What this evidence changes
+
+It is a same-model community precedent for a custom recovery / GSI environment on SM-T225. It makes the generic claim that the model has no custom-boot ecosystem too strong; that claim is withdrawn.
+
+It does **not** establish that the user's exact T225XXSBEYE4 bootloader accepts this project's KernelSU image, nor that the third-party release was tested on the same firmware revision or bootloader state. Its inclusion of a `vbmeta_disabled.tar` is important: the described path uses disabled verification rather than a Samsung-signed modified boot chain or a demonstrated user-enrolled AVB key. It is not evidence that verified boot has been repaired.
+
+### Updated risk classification
+
+1. **Stock 32-MiB boot-image capacity:** the #289 candidate data fits comfortably within the stock payload lower bound, as calculated above.
+2. **Unlocked / verification-disabled custom environment:** a public same-model precedent exists, but the third-party artifacts are not adopted or recommended by this project and are not an acceptance test for our kernel.
+3. **Cryptographically verified custom boot:** still unproven. No Samsung signing key or device-confirmed user-key enrollment path is available.
+4. **Our KernelSU image:** compile/static checks pass; no complete candidate has been authenticated or boot-tested on the target.
+
+The project will keep the release gate **HOLD**. This research updates the evidence classification only; no third-party package was downloaded, no vbmeta was altered, and no device operation occurred.
