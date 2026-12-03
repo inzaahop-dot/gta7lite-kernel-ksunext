@@ -1,0 +1,81 @@
+name: T225 read-only evidence script checks
+
+on:
+  push:
+    branches:
+      - work/t225-beye4-lld-validation
+    paths:
+      - "tools/t225-readonly-boot-evidence.sh"
+      - ".github/workflows/t225-readonly-evidence-script-check.yml"
+  pull_request:
+    paths:
+      - "tools/t225-readonly-boot-evidence.sh"
+      - ".github/workflows/t225-readonly-evidence-script-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shell-and-mock-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate POSIX shell syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh -n tools/t225-readonly-boot-evidence.sh
+
+      - name: Test property and partition-size reporting with mock sysfs
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          mkdir -p "$tmp/by-name" "$tmp/sys/block/sda36" "$tmp/mockbin"
+          : > "$tmp/dev-sda36"
+          ln -s "$tmp/dev-sda36" "$tmp/by-name/boot_a"
+          printf '2048\n' > "$tmp/sys/block/sda36/size"
+
+          cat > "$tmp/mockbin/getprop" <<'MOCK'
+          #!/bin/sh
+          case "${1:-}" in
+            ro.product.model) printf '%s\n' 'SM-T225' ;;
+            ro.boot.verifiedbootstate) printf '%s\n' 'orange' ;;
+            ro.boot.flash.locked) printf '%s\n' '0' ;;
+            *) exit 0 ;;
+          esac
+          MOCK
+          chmod +x "$tmp/mockbin/getprop"
+
+          PATH="$tmp/mockbin:$PATH" \
+            T225_BY_NAME_ROOT="$tmp/by-name" \
+            T225_SYS_BLOCK_ROOT="$tmp/sys/block" \
+            sh tools/t225-readonly-boot-evidence.sh > "$tmp/report.txt"
+
+          grep -Fq 'ro.product.model=SM-T225' "$tmp/report.txt"
+          grep -Fq 'ro.boot.verifiedbootstate=orange' "$tmp/report.txt"
+          grep -Fq 'ro.boot.flash.locked=0' "$tmp/report.txt"
+          grep -Fq 'boot_a -> ' "$tmp/report.txt"
+          grep -Fq 'sectors=2048; bytes=1048576' "$tmp/report.txt"
+          grep -Fq 'No AVB state, partition, boot image, or device setting was changed.' "$tmp/report.txt"
+
+          echo 'PASS: mocked properties and 512-byte-sector size conversion'
+
+      - name: Test graceful handling when by-name is unavailable
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          T225_BY_NAME_ROOT="$tmp/not-present" \
+            sh tools/t225-readonly-boot-evidence.sh > "$tmp/report.txt"
+
+          grep -Fq 'Partition by-name directory unavailable' "$tmp/report.txt"
+          grep -Fq 'No partition metadata was collected.' "$tmp/report.txt"
+          echo 'PASS: missing partition directory is reported without failing or writing'
