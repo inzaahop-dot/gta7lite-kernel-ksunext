@@ -153,7 +153,7 @@ def load_pit(path: Path) -> tuple[bytes, str]:
     return path.read_bytes(), str(path)
 
 
-def build_report(pit: ParsedPit, source: str) -> dict
+def build_report(pit: ParsedPit, source: str) -> dict:
     entries = []
     for entry in pit.entries:
         item = asdict(entry)
