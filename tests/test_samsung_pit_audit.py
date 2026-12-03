@@ -134,7 +134,7 @@ class PitParserTests(unittest.TestCase):
         ])
         responses = [
             SimpleNamespace(stdout=listing),
-            SimpleNamespace(stdout=csc_tar),
+            SimpleNamespace(stdout=self._tar_md5(csc_tar)),
         ]
         with patch.object(pit, "_run_7z", side_effect=responses) as run_7z:
             extracted, source = pit.extract_pit_from_download_7z(Path("Download.7z"))
