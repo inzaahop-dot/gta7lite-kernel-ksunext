@@ -4,10 +4,12 @@ import struct
 import unittest
 from pathlib import Path
 import importlib.util
+import sys
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "tools" / "samsung-pit-audit.py"
 SPEC = importlib.util.spec_from_file_location("samsung_pit_audit", MODULE_PATH)
 pit = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = pit
 SPEC.loader.exec_module(pit)
 
 
