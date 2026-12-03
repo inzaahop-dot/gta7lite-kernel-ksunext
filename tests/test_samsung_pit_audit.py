@@ -98,7 +98,7 @@ class PitParserTests(unittest.TestCase):
         return payload + b"\n" + hashlib.md5(payload).hexdigest().encode("ascii")
 
     def test_tar_md5_footer_is_verified_and_removed(self):
-        payload = b"synthetic tar payload\0" * 50
+        payload = b"synthetic tar payload" + bytes([0]) * 50;
         wrapped = self._tar_md5(payload)
         self.assertEqual(pit._verify_and_strip_tar_md5(wrapped), payload)
 
@@ -107,12 +107,12 @@ class PitParserTests(unittest.TestCase):
             pit._verify_and_strip_tar_md5(b"not a tar.md5 file" + b"\0" * 32)
 
     def test_tar_md5_rejects_malformed_footer(self):
-        payload = b"payload\0" * 80
+        payload = b"payload" + bytes([0]) * 80;
         with self.assertRaisesRegex(RuntimeError, "32-character hexadecimal"):
             pit._verify_and_strip_tar_md5(payload + b"\n" + b"z" * 32)
 
     def test_tar_md5_rejects_checksum_mismatch(self):
-        payload = b"payload\0" * 80
+        payload = b"payload" + bytes([0]) * 80;
         wrong = b"0" * 32
         with self.assertRaisesRegex(RuntimeError, "checksum mismatch"):
             pit._verify_and_strip_tar_md5(payload + b"\n" + wrong)
@@ -197,7 +197,7 @@ class PitParserTests(unittest.TestCase):
     def test_download_archive_rejects_malformed_csc_tar(self):
         responses = [
             SimpleNamespace(stdout="Path = Download.7z\nPath = CSC_OXM_T225.tar.md5"),
-            SimpleNamespace(stdout=self._tar_md5(b"not a tar archive" + b"\0" * 1024)),
+            SimpleNamespace(stdout=self._tar_md5(b"not a tar archive" + bytes([0]) * 1024)),
         ]
         with patch.object(pit, "_run_7z", side_effect=responses):
             with self.assertRaisesRegex(RuntimeError, "Could not parse CSC TAR.MD5"):
