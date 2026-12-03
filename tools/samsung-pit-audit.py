@@ -56,8 +56,8 @@ def _decode_fixed_string(raw: bytes) -> str:
     return raw.split(b"\x00", 1)[0].decode("ascii", errors="replace").strip()
 
 
-def parse_pit(data: bytes, layout: str = "raw", v2_block_bytes: int = 512) -> ParsedPit:
-    """Parse PIT structure without guessing block_size_or_start semantics."""
+def parse_pit(data: bytes) -> ParsedPit:
+    """Parse PIT structure only; do not infer offsets, units, or capacities."""
     if len(data) < PIT_HEADER_SIZE:
         raise ValueError(f"PIT is too short: {len(data)} bytes")
     magic, count = struct.unpack_from("<II", data, 0)
@@ -81,22 +81,7 @@ def parse_pit(data: bytes, layout: str = "raw", v2_block_bytes: int = 512) -> Pa
             flash_filename=_decode_fixed_string(data[off + 68:off + 100]),
             fota_filename=_decode_fixed_string(data[off + 100:off + 132]),
         ))
-    if layout not in {"raw", "v1", "v2"}:
-        raise ValueError(f"Unsupported PIT interpretation: {layout}; use raw, v1, or v2")
-    if layout == "v1":
-        raw_values = {e.block_size_or_start for e in entries}
-        if len(raw_values) != 1 or next(iter(raw_values)) <= 0:
-            raise ValueError("Explicit V1 interpretation requires one shared nonzero block-size field")
-    if layout == "v2" and v2_block_bytes <= 0:
-        raise ValueError("V2 block byte unit must be positive")
-    return ParsedPit(count, layout, tuple(entries), len(data) - expected_end)
-
-
-def entry_size_bytes(pit: ParsedPit, entry: PitEntry, v2_block_bytes: int) -> int:
-    if pit.layout == "raw":
-        raise ValueError("Capacity is unavailable in raw mode; choose an explicit PIT interpretation")
-    unit = entry.block_size_or_start if pit.layout == "v1" else v2_block_bytes
-    return unit * entry.block_count
+    return ParsedPit(count, "raw", tuple(entries), len(data) - expected_end)
 
 
 def _run_7z(args: list[str], *, capture_bytes: bool = False):
@@ -168,15 +153,12 @@ def load_pit(path: Path) -> tuple[bytes, str]:
     return path.read_bytes(), str(path)
 
 
-def build_report(pit: ParsedPit, source: str, v2_block_bytes: int) -> dict:
+def build_report(pit: ParsedPit, source: str) -> dict
     entries = []
     for entry in pit.entries:
         item = asdict(entry)
         item["block_size_or_offset_raw"] = entry.block_size_or_start
         item["block_count_raw"] = entry.block_count
-        capacity = entry_size_bytes(pit, entry, v2_block_bytes) if pit.layout != "raw" else None
-        item["capacity_bytes"] = capacity
-        item["capacity_mib"] = round(capacity / (1024 * 1024), 6) if capacity is not None else None
         entries.append(item)
     names = {e.partition_name.upper(): e for e in pit.entries}
     focus = {}
@@ -187,21 +169,18 @@ def build_report(pit: ParsedPit, source: str, v2_block_bytes: int) -> dict:
                 "identifier": entry.identifier,
                 "block_size_or_offset_raw": entry.block_size_or_start,
                 "block_count_raw": entry.block_count,
-                "capacity_bytes": entry_size_bytes(pit, entry, v2_block_bytes) if pit.layout != "raw" else None,
-                "capacity_interpretation": pit.layout,
             }
     return {
-        "status": "STRUCTURE_PARSED_RAW" if pit.layout == "raw" else "STRUCTURE_PARSED_WITH_EXPLICIT_ASSUMPTION",
+        "status": "STRUCTURE_PARSED_RAW",
         "source": source, "magic": f"0x{PIT_MAGIC:08x}", "entry_count": pit.entry_count,
-        "capacity_interpretation": pit.layout,
-        "v2_block_bytes_assumption": v2_block_bytes if pit.layout == "v2" else None,
+        "capacity_calculation": "NOT_PROVIDED",
         "trailing_bytes_after_entries": pit.trailing_bytes,
         "boot_and_vbmeta_entries": focus, "all_entries": entries,
         "notes": [
             "Read-only structural parse; no device communication or writes.",
             "Raw mode reports block_size_or_start and block_count exactly as encoded and does not calculate capacity.",
-            "V1/V2 capacity values are calculations under an explicit caller-selected interpretation, never a format detection result.",
-            "Capacity must not be treated as validated until the exact PIT convention and units are independently established.",
+            "No capacity is calculated: block_size_or_start may encode a start/offset field, not a byte unit.",
+            "Do not multiply raw PIT fields or infer physical partition sizes without an independently validated device-specific layout.",
             "PIT describes the partition map, not AVB signature validity or bootloader acceptance.",
         ],
     }
@@ -217,34 +196,22 @@ def _make_synthetic_entry(name: str, *, block_size_or_start: int, block_count: i
 
 
 def self_test() -> None:
-    header = struct.pack("<II", PIT_MAGIC, 2) + b"\x00" * 20
-    same = header + _make_synthetic_entry("BOOT", block_size_or_start=512, block_count=65536) + _make_synthetic_entry("VBMETA", block_size_or_start=512, block_count=1024)
-    raw = parse_pit(same)
-    assert raw.layout == "raw" and raw.entries[0].block_size_or_start == 512
-    assert raw.entries[0].block_count == 65536
-    try:
-        entry_size_bytes(raw, raw.entries[0], 512)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("raw mode must not calculate capacity")
-    assert entry_size_bytes(parse_pit(same, layout="v1"), raw.entries[0], 512) == 33_554_432
-    varied = header + _make_synthetic_entry("BOOT", block_size_or_start=131072, block_count=65536) + _make_synthetic_entry("VBMETA", block_size_or_start=196608, block_count=1024)
-    raw_varied = parse_pit(varied)
-    assert raw_varied.entries[0].block_size_or_start == 131072
-    assert entry_size_bytes(parse_pit(varied, layout="v2", v2_block_bytes=512), raw_varied.entries[0], 512) == 33_554_432
-    try:
-        parse_pit(same, layout="auto")
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("automatic layout detection must be rejected")
-    try:
-        parse_pit(b"BAD!" + b"\x00" * 40)
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("invalid magic was accepted")
+    header = struct.pack("<II", PIT_MAGIC, 2) + b"\\x00" * 20
+    data = header + _make_synthetic_entry("BOOT", block_size_or_start=512, block_count=65536) + _make_synthetic_entry("VBMETA", block_size_or_start=131072, block_count=1024)
+    parsed = parse_pit(data)
+    assert parsed.layout == "raw"
+    assert parsed.entries[0].block_size_or_start == 512
+    assert parsed.entries[0].block_count == 65536
+    report = build_report(parsed, "synthetic.pit")
+    assert report["status"] == "STRUCTURE_PARSED_RAW"
+    assert report["capacity_calculation"] == "NOT_PROVIDED"
+    assert "capacity_bytes" not in report["all_entries"][0]
+    for invalid in (b"BAD!" + b"\\x00" * 40, struct.pack("<II", PIT_MAGIC, 1) + b"\\x00" * 20):
+        try:
+            parse_pit(invalid)
+        except ValueError:
+            continue
+        raise AssertionError("invalid or truncated PIT was accepted")
 
 
 def main() -> int:
@@ -252,18 +219,12 @@ def main() -> int:
     parser.add_argument("input", nargs="?", help="raw .pit or Download.7z file")
     parser.add_argument("--json", action="store_true", help="emit JSON")
     parser.add_argument("--csv", action="store_true", help="emit partition rows as CSV")
-    parser.add_argument("--layout", choices=("raw", "v1", "v2"), default="raw",
-                        help="explicit capacity interpretation; raw default does not calculate capacity")
-    parser.add_argument(
-        "--v2-block-bytes", type=int, default=512,
-        help="byte unit for V2 block_count values (default: 512)"
-    )
     parser.add_argument("--self-test", action="store_true", help="run built-in synthetic tests")
     args = parser.parse_args()
 
     if args.self_test:
         self_test()
-        print("PASS: synthetic PIT V1/V2 parsing, capacity math, and invalid-magic rejection")
+        print("PASS: raw PIT structure, field preservation, no capacity inference, invalid/truncated rejection")
         if not args.input:
             return 0
     if not args.input:
@@ -271,8 +232,8 @@ def main() -> int:
 
     try:
         raw, source = load_pit(Path(args.input))
-        pit = parse_pit(raw, layout=args.layout, v2_block_bytes=args.v2_block_bytes)
-        report = build_report(pit, source, args.v2_block_bytes)
+        pit = parse_pit(raw)
+        report = build_report(pit, source)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 2
@@ -294,15 +255,14 @@ def main() -> int:
     else:
         print(f"Source: {source}")
         print(f"PIT entries: {pit.entry_count}")
-        print(f"Capacity interpretation: {pit.layout}")
-        print("Name             ID       Raw Block/Offset  Raw Count    Capacity (bytes)")
+        print("Interpretation: raw structure only; capacity is not calculated")
+        print("Name             ID       Raw Block/Offset  Raw Count")
         for row in report["all_entries"]:
             print(
                 f"{row['partition_name'][:16]:16} "
                 f"{row['identifier']:>5} "
                 f"{row['block_size_or_start']:>16} "
-                f"{row['block_count']:>12} "
-                f"{str(row['capacity_bytes']) if row['capacity_bytes'] is not None else 'NOT-CALCULATED':>22}"
+                f"{row['block_count']:>12}"
             )
         print("\nBOOT/VBMETA summary:")
         print(json.dumps(report["boot_and_vbmeta_entries"], indent=2))
