@@ -135,3 +135,15 @@ Dedicated lightweight workflow run #5:
 - Synthetic PIT V1 and V2 parsing, capacity math, invalid-magic rejection: PASS
 
 The successful run validates the parser against synthetic PIT records. The actual PIT inside the previously supplied `Download.7z` has not yet been parsed, so its real BOOT/VBMETA record sizes are not stated here. No full kernel build is required for these checks, and no tablet/device operation occurred.
+
+
+## Latest build status correction — run #298
+
+The earlier statement that build #289 was the latest validated kernel build is superseded. Build #298 completed successfully on 2026-12-03:
+- Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47138496179
+- Artifact ID: `15745864108`; artifact remains compile-only.
+- Kernel `Image.gz` SHA-256: `09a956bd43f33ad8368520254b1319fe05952cc5238ffd9d00a2a9effba471a7`.
+- Static image, kernel release, ABI, module preflight, and DTBO checks passed.
+- No boot image was generated and no tablet operation occurred.
+
+The exact PIT is still known to be present in the already supplied `Download.7z`; do not request another upload. Its exact BOOT/VBMETA entries have not yet been added to the report. Synthetic parser tests do not substitute for parsing that original PIT binary.
