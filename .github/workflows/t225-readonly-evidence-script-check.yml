@@ -36,9 +36,9 @@ jobs:
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
 
-          mkdir -p "$tmp/by-name" "$tmp/sys/block/sda36" "$tmp/mockbin"
-          : > "$tmp/dev-sda36"
-          ln -s "$tmp/dev-sda36" "$tmp/by-name/boot_a"
+          mkdir -p "$tmp/by-name" "$tmp/sys/block/sda36" "$tmp/dev" "$tmp/mockbin"
+          : > "$tmp/dev/sda36"
+          ln -s "$tmp/dev/sda36" "$tmp/by-name/boot_a"
           printf '2048\n' > "$tmp/sys/block/sda36/size"
 
           cat > "$tmp/mockbin/getprop" <<'MOCK'
