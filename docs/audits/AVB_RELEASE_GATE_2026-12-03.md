@@ -195,3 +195,32 @@ https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47143449528
 **The actual user PIT has not yet been parsed.** The current evidence records its presence in the uploaded archive, but not the BOOT/VBMETA entries. Thus the exact PIT capacities remain pending a parse of that exact binary. The 32-MiB stock boot.img payload already provides the independent lower-bound reasoning recorded above; it should not be confused with the exact PIT entry size.
 
 No PIT was flashed, no device was connected, and no partition or bootloader state was changed.
+
+
+## Latest compile validation — build #298 (2026-12-03)
+
+Build #298 supersedes #289 as the latest successful compile/static-validation run:
+- Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47138496179
+- Run ID: `47138496179`; conclusion: success.
+- Commit: `1753275ede85f48eb23198503b1e61fe2156daa2`.
+- Artifact ID: `15745864108`; artifact size: 35,262,067 bytes.
+- Artifact name: `t225-beye4-kernelsu-compile-only`.
+- Artifact manifest explicitly states compile-only; no boot image or flashable package was created; no device operation occurred.
+
+Build #298 evidence:
+- KernelSU `Image.gz`: 15,867,906 bytes; SHA-256 `09a956bd43f33ad8368520254b1319fe05952cc5238ffd9d00a2a9effba471a7`.
+- Decompressed ARM64 Image: 32,649,232 bytes; gzip integrity, ARM64 magic, and exact stock kernel release all PASS.
+- Same-LLD stock-config control: 15,809,932 bytes; compressed KernelSU delta: +57,974 bytes; decompressed delta: +196,608 bytes.
+- LLD 11.0.1 selected for the final link.
+- Stock and KernelSU configs differ in exactly six KernelSU-related options; zero unexpected non-KSU config differences.
+- Stock and KernelSU `Module.symvers` are ABI-identical: 12,601 exports, no missing symbols, no CRC mismatches.
+- `module_layout` symbol-type files are byte-identical.
+- Nine archived ARM64 modules pass static architecture and vermagic checks; no runtime module loading is claimed.
+- DTBO overlay audit passes (61 root fragments, 9 nested local-fixup fragment records).
+- Three known duplicate-export warnings remain: `tpd_get_boot_mode`, `accdet_read_audio_res`, and `accdet_late_init`.
+
+The build also includes the reviewed MediaTek clock-table lifetime correction: seven clock descriptor arrays previously marked init-only are retained as resident data because their platform-driver probe paths consume them after init memory may be freed. This is a source-lifetime correction, not a runtime test.
+
+The #298 kernel payload still fits well within the previously verified 32-MiB stock boot-image payload lower bound. With the unchanged stock ramdisk and base-DTB container, page-aligned kernel+ramdisk+DTB end remains 17,760,256 bytes. This does not change the AVB conclusion: the modified bytes covered by the stock signed boot descriptor do not match Samsung's digest, and no Samsung-specific unlocked acceptance or custom-key trust path has been demonstrated.
+
+**Updated release status: build/ABI/static preflight PASS at #298; AVB authentication for a modified boot image FAIL against stock metadata; device boot acceptance UNPROVEN; flash readiness NO.**
