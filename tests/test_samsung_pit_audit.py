@@ -131,6 +131,7 @@ class PitParserTests(unittest.TestCase):
             "Path = BL_T225.tar.md5",
             "Path = CSC_OXM_T225.tar.md5",
             "Path = HOME_CSC_OXM_T225.tar.md5",
+            "Path = nested/GTA7LITE_EUR_OPEN.pit",
         ])
         responses = [
             SimpleNamespace(stdout=listing),
