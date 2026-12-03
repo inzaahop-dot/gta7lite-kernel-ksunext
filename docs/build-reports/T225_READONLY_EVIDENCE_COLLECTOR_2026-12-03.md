@@ -48,3 +48,10 @@ AOSP documents that `/dev/block/by-name` symlinks are established through device
 ## Release status
 
 **HOLD — compile-only artifact #289 remains the latest validated kernel build. No boot image is authenticated or approved for flashing.** The collector provides the next safe evidence step; it does not change the AVB trust decision.
+
+
+## Test-fixture correction
+
+The first dedicated CI attempt (#1, run ID `47138370542`) passed shell syntax validation but failed the mocked partition-size step because the mock symlink target basename did not match the fake sysfs directory name. This was a test-fixture mismatch, not a device result. The fixture was corrected to model a `/dev/sda36` node and matching `/sys/class/block/sda36/size`.
+
+The repeat run #2 (`47138496010`) passed both mocked-data tests and the missing-directory test. The collector itself was not changed between those test attempts; the correction was to the CI fixture.
