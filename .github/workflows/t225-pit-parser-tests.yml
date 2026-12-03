@@ -1,0 +1,36 @@
+name: T225 Samsung PIT parser tests
+
+on:
+  push:
+    branches:
+      - work/t225-beye4-lld-validation
+    paths:
+      - "tools/samsung-pit-audit.py"
+      - "tests/test_samsung_pit_audit.py"
+      - ".github/workflows/t225-pit-parser-tests.yml"
+  pull_request:
+    paths:
+      - "tools/samsung-pit-audit.py"
+      - "tests/test_samsung_pit_audit.py"
+      - ".github/workflows/t225-pit-parser-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pit-parser-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile parser and tests
+        run: python -m py_compile tools/samsung-pit-audit.py tests/test_samsung_pit_audit.py
+      - name: Run parser regression tests
+        run: python -m unittest discover -s tests -p "test_samsung_pit_audit.py" -v
+      - name: Run parser self-test
+        run: python tools/samsung-pit-audit.py --self-test
