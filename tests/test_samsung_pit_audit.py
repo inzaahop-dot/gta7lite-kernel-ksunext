@@ -13,14 +13,22 @@ sys.modules[SPEC.name] = pit
 SPEC.loader.exec_module(pit)
 
 
-def entry(name, raw_value, count):
-    name_b = name.encode("ascii").ljust(32, b"\0")
-    filename = (name + ".img").encode("ascii").ljust(32, b"\0")
-    return struct.pack("<9I", 0, 2, 1, 5, 1, raw_value, count, 0, 0) + name_b + filename + b"\0" * 32
+def entry(name, raw_value, count, *, identifier=1, flash_name=None):
+    name_b = name.encode("ascii")[:31].ljust(32, b"\\0")
+    filename = (flash_name or (name + ".img")).encode("ascii")[:31].ljust(32, b"\\0")
+    return (
+        struct.pack("<9I", 0, 2, identifier, 5, 1, raw_value, count, 0, 0)
+        + name_b + filename + b"\\0" * 32
+    )
 
 
-def sample(*entries):
-    return struct.pack("<II", pit.PIT_MAGIC, len(entries)) + b"\0" * 20 + b"".join(entries)
+def sample(*entries, trailing=b""):
+    return (
+        struct.pack("<II", pit.PIT_MAGIC, len(entries))
+        + b"\\0" * 20
+        + b"".join(entries)
+        + trailing
+    )
 
 
 class PitParserTests(unittest.TestCase):
@@ -37,17 +45,49 @@ class PitParserTests(unittest.TestCase):
         self.assertEqual(report["capacity_calculation"], "NOT_PROVIDED")
         self.assertNotIn("capacity_bytes", report["all_entries"][0])
 
-    def test_distinct_raw_values_are_preserved(self):
-        parsed = pit.parse_pit(sample(entry("BOOT", 131072, 65536), entry("VBMETA", 196608, 1024)))
+    def test_distinct_raw_values_and_entry_order_are_preserved(self):
+        parsed = pit.parse_pit(sample(
+            entry("BOOT", 131072, 65536, identifier=5),
+            entry("VBMETA", 196608, 1024, identifier=14),
+        ))
+        self.assertEqual([x.partition_name for x in parsed.entries], ["BOOT", "VBMETA"])
+        self.assertEqual([x.identifier for x in parsed.entries], [5, 14])
         self.assertEqual([x.block_size_or_start for x in parsed.entries], [131072, 196608])
         self.assertEqual([x.block_count for x in parsed.entries], [65536, 1024])
-        self.assertEqual(parsed.layout, "raw")
+
+    def test_fixed_width_names_are_decoded(self):
+        parsed = pit.parse_pit(sample(entry("VBMETA_SYSTEM", 123, 456)))
+        self.assertEqual(parsed.entries[0].partition_name, "VBMETA_SYSTEM")
+        self.assertEqual(parsed.entries[0].flash_filename, "VBMETA_SYSTEM.img")
+
+    def test_trailing_bytes_are_reported_but_not_parsed_as_entries(self):
+        parsed = pit.parse_pit(sample(entry("BOOT", 1, 2), trailing=b"opaque-tail"))
+        self.assertEqual(parsed.entry_count, 1)
+        self.assertEqual(parsed.trailing_bytes, len(b"opaque-tail"))
+        self.assertEqual(len(parsed.entries), 1)
 
     def test_invalid_magic_and_truncation(self):
-        with self.assertRaises(ValueError):
-            pit.parse_pit(b"BAD!" + b"\0" * 40)
-        with self.assertRaises(ValueError):
-            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 1) + b"\0" * 20)
+        with self.assertRaisesRegex(ValueError, "Invalid PIT magic"):
+            pit.parse_pit(b"BAD!" + b"\\0" * 40)
+        with self.assertRaisesRegex(ValueError, "Truncated PIT"):
+            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 1) + b"\\0" * 20)
+
+    def test_zero_and_implausible_entry_counts_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Implausible PIT entry count"):
+            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 0) + b"\\0" * 20)
+        with self.assertRaisesRegex(ValueError, "Implausible PIT entry count"):
+            pit.parse_pit(struct.pack("<II", pit.PIT_MAGIC, 4097) + b"\\0" * 20)
+
+    def test_report_keeps_raw_values_and_explicit_caveats(self):
+        parsed = pit.parse_pit(sample(
+            entry("BOOT", 1167568, 65536, identifier=5),
+            entry("VBMETA", 256000, 128, identifier=14),
+        ))
+        report = pit.build_report(parsed, "verified-sample.pit")
+        self.assertEqual(report["entry_count"], 2)
+        self.assertEqual(report["boot_and_vbmeta_entries"]["BOOT"]["block_size_or_offset_raw"], 1167568)
+        self.assertEqual(report["boot_and_vbmeta_entries"]["VBMETA"]["block_count_raw"], 128)
+        self.assertTrue(any("PIT describes the partition map" in note for note in report["notes"]))
 
 
 if __name__ == "__main__":
