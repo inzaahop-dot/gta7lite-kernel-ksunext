@@ -94,6 +94,7 @@ class PitParserTests(unittest.TestCase):
         self.assertTrue(any("PIT describes the partition map" in note for note in report["notes"]))
 
     def test_download_archive_extracts_only_the_csc_pit_member(self):
+        self.assertIn("GTA7LITE_EUR_OPEN.PIT", pit.PIT_NAMES)
         pit_bytes = sample(entry("BOOT", 1167568, 65536, identifier=5))
         tar_buffer = io.BytesIO()
         with tarfile.open(fileobj=tar_buffer, mode="w") as archive:
