@@ -12,6 +12,7 @@ on:
       - 'docs/**'
       - 'tools/t225-readonly-boot-evidence.sh'
       - 'tools/t225-boot-capacity-audit.py'
+      - 'tools/samsung-pit-audit.py'
       - '.github/workflows/t225-readonly-evidence-script-check.yml'
       - '.github/workflows/t225-beye4-kernelsu-compile-test.yml'
 
