@@ -1,0 +1,4 @@
+Android (6443078 based on r383902) clang version 11.0.1 (https://android.googlesource.com/toolchain/llvm-project b397f81060ce6d701042b782172ed13bee898b79)
+Target: x86_64-unknown-linux-gnu
+Thread model: posix
+InstalledDir: /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin
