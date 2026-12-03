@@ -1504,10 +1504,17 @@ jobs:
             "$nm" -S --size-sort --defined-only source/out/drivers/kernelsu/built-in.a | tail -n 100
             echo
             echo "=== Largest KSU hook/backport object symbols ==="
-            "$nm" -S --size-sort --defined-only \
-              source/out/fs/namespace.o source/out/kernel/seccomp.o \
+            hook_objects=()
+            for object in source/out/fs/namespace.o source/out/kernel/seccomp.o \
               source/out/security/selinux/hooks.o source/out/security/selinux/selinuxfs.o \
-              source/out/security/selinux/xfrm.o 2>/dev/null | tail -n 120
+              source/out/security/selinux/xfrm.o; do
+              if [ -f "$object" ]; then hook_objects+=("$object"); fi
+            done
+            if [ "${#hook_objects[@]}" -gt 0 ]; then
+              "$nm" -S --size-sort --defined-only "${hook_objects[@]}" 2>/dev/null | tail -n 120
+            else
+              echo "No separately emitted KSU hook/backport objects in this configuration."
+            fi
           } > evidence/kernel-size-object-audit.txt
           test -s evidence/kernel-size-object-audit.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
