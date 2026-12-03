@@ -34,3 +34,5 @@ jobs:
         run: python -m unittest discover -s tests -p "test_samsung_pit_audit.py" -v
       - name: Run parser self-test
         run: python tools/samsung-pit-audit.py --self-test
+
+# Structural-only parser: CI intentionally checks raw PIT fields without capacity inference.
