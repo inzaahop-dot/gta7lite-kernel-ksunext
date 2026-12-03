@@ -124,8 +124,8 @@ def _verify_and_strip_tar_md5(data: bytes) -> bytes:
     if not re.fullmatch(r"[0-9a-fA-F]{32}", expected_hex):
         raise RuntimeError("CSC TAR.MD5 footer is not a 32-character hexadecimal digest")
 
-    # Samsung's footer is preceded by one line-feed; the checksum covers
-    # the complete TAR payload, including its terminating zero blocks.
+    # Samsung appends a NUL separator, then a text footer ending in LF.
+    # The checksum covers the TAR bytes plus that NUL separator.
     payload_size = len(data) - len(footer_line) - 1
     if payload_size <= 0 or payload_size > len(data):
         raise RuntimeError("Invalid CSC TAR.MD5 payload/footer boundary")
