@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Regression tests for structural-only Samsung PIT parsing."""
 import importlib.util
+import io
 import struct
+import tarfile
 import sys
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "tools" / "samsung-pit-audit.py"
@@ -88,6 +92,55 @@ class PitParserTests(unittest.TestCase):
         self.assertEqual(report["boot_and_vbmeta_entries"]["BOOT"]["block_size_or_offset_raw"], 1167568)
         self.assertEqual(report["boot_and_vbmeta_entries"]["VBMETA"]["block_count_raw"], 128)
         self.assertTrue(any("PIT describes the partition map" in note for note in report["notes"]))
+
+    def test_download_archive_extracts_only_the_csc_pit_member(self):
+        pit_bytes = sample(entry("BOOT", 1167568, 65536, identifier=5))
+        tar_buffer = io.BytesIO()
+        with tarfile.open(fileobj=tar_buffer, mode="w") as archive:
+            info = tarfile.TarInfo("GTA7LITE_EUR_OPEN.pit")
+            info.size = len(pit_bytes)
+            archive.addfile(info, io.BytesIO(pit_bytes))
+        csc_tar = tar_buffer.getvalue()
+        listing = "\\n".join([
+            "Path = Download.7z",
+            "Path = BL_T225.tar.md5",
+            "Path = CSC_OXM_T225.tar.md5",
+            "Path = HOME_CSC_OXM_T225.tar.md5",
+        ])
+        responses = [
+            SimpleNamespace(stdout=listing),
+            SimpleNamespace(stdout=csc_tar),
+        ]
+        with patch.object(pit, "_run_7z", side_effect=responses) as run_7z:
+            extracted, source = pit.extract_pit_from_download_7z(Path("Download.7z"))
+        self.assertEqual(extracted, pit_bytes)
+        self.assertIn("CSC_OXM_T225.tar.md5:GTA7LITE_EUR_OPEN.pit", source)
+        self.assertEqual(run_7z.call_count, 2)
+        self.assertIn("CSC_OXM_T225.tar.md5", run_7z.call_args_list[1].args[0])
+        self.assertNotIn("HOME_CSC", run_7z.call_args_list[1].args[0])
+
+    def test_download_archive_rejects_missing_or_ambiguous_csc(self):
+        listings = [
+            "Path = Download.7z\\nPath = BL_T225.tar.md5",
+            "Path = Download.7z\\nPath = CSC_A.tar.md5\\nPath = CSC_B.tar.md5",
+        ]
+        for listing in listings:
+            with self.subTest(listing=listing):
+                with patch.object(pit, "_run_7z", return_value=SimpleNamespace(stdout=listing)):
+                    with self.assertRaisesRegex(RuntimeError, "Expected one CSC"):
+                        pit.extract_pit_from_download_7z(Path("Download.7z"))
+
+    def test_download_archive_rejects_missing_pit_member(self):
+        tar_buffer = io.BytesIO()
+        with tarfile.open(fileobj=tar_buffer, mode="w"):
+            pass
+        responses = [
+            SimpleNamespace(stdout="Path = Download.7z\\nPath = CSC_OXM_T225.tar.md5"),
+            SimpleNamespace(stdout=tar_buffer.getvalue()),
+        ]
+        with patch.object(pit, "_run_7z", side_effect=responses):
+            with self.assertRaisesRegex(RuntimeError, "Expected one GTA7LITE PIT"):
+                pit.extract_pit_from_download_7z(Path("Download.7z"))
 
 
 if __name__ == "__main__":
