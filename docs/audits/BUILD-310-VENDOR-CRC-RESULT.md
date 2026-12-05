@@ -51,3 +51,65 @@ It was not uploaded to this repository in this commit; the repository records th
 ## Next engineering task
 
 Extend the parser to decode `__ksymtab` records and relocations, then re-run the audit with explicit per-import provider evidence. After that, verify module load order and the full runtime module inventory. This audit result does not authorize installing or flashing Build #310.
+
+## Follow-up: exact export-record and full import audit
+
+The user subsequently ran two independent Termux checks against the ten extracted stock modules and the Build #310 ZIP.
+
+### Exact export-record/CRC pairing
+
+A corrected parser paired the relocation to each __ksymtab_strings entry with its corresponding __kcrctab record by table slot. It returned:
+
+```text
+wmt_drv.ko:
+Exports: 110 CRCs: 110
+MATCH: 110
+ERRORS: 0
+
+wmt_chrdev_wifi.ko:
+Exports: 18 CRCs: 18
+MATCH: 18
+ERRORS: 0
+
+FINAL: PASS
+```
+
+This resolved the earlier false failure caused by the first script treating the relocation symbol .text as the export name for fw_log_wifi_write_log_to_file. The actual export name is obtained from the string-table relocation; the CRC record matches that name.
+
+### Full ten-module import audit
+
+The follow-up audit used the original ten stock vendor modules, their __versions sections, the Build #310 Module.symvers, and the export/CRC records parsed from the stock modules. User-provided console output:
+
+```text
+Kernel Module.symvers entries: 12601
+Kernel CRC matches: 909
+Kernel CRC mismatches: 0
+Imports absent from Module.symvers: 74
+Matched by vendor module exports: 74
+Vendor CRC mismatches: 0
+Unresolved imports: 0
+Duplicate provider cases: 0
+Export-table errors: 0
+RESULT: PASS
+```
+
+Five stock modules emitted a readelf warning that __ksymtab_strings was absent and were parsed as having zero exports; the remaining parsed providers included 110 exports from wmt_drv.ko, 18 from wmt_chrdev_wifi.ko, and the other discovered exports from the relevant stock modules. The 74 imports absent from kernel Module.symvers all matched a provider export CRC with no duplicate provider reported.
+
+### Interpretation and boundaries
+
+- Static imported-symbol CRC audit: PASS — 983/983 imports accounted for (909 kernel + 74 stock-vendor providers).
+- Provider export/CRC pairing: PASS for the parsed vendor export tables; the two principal provider modules independently passed 110/110 and 18/18.
+- CRC mismatches: 0; unresolved imports: 0; duplicate providers: 0.
+- The full audit script was run locally from Termux; this report records the user-supplied output. The local script itself has not yet been committed as a reproducible repository tool.
+- This remains a static audit. It does not prove that modules load successfully at runtime, that module initialization/order and device-tree bindings work, that Wi-Fi/Bluetooth/GPS function on hardware, or that Samsung's boot chain accepts a resulting image.
+
+## Updated status after follow-up
+
+- Kernel Module.symvers CRC comparison: PASS — 909 matches, 0 mismatches
+- Vendor provider export/CRC comparison: PASS — 74 matches, 0 mismatches
+- Unresolved imports: 0
+- Duplicate providers: 0
+- Runtime module loading and hardware behavior: NOT TESTED
+- Boot image integration/signing and boot-chain acceptance: NOT ESTABLISHED
+- Installation approval: HOLD — DO NOT FLASH
+
