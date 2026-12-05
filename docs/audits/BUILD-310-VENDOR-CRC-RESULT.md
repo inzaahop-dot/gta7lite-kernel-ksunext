@@ -404,3 +404,18 @@ A recursive search found no `insmod`, `modprobe`, `modules.load`, or `.ko` refer
 Next step: inspect file types, sizes, fstab contents, and ramdisk build.prop. Do not execute the extracted `init` binary; only inspect it as data.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: stock ramdisk fstab and build metadata
+
+The user inspected the extracted ramdisk:
+- `init` is a stripped, statically linked 64-bit ARM Android executable (BuildID `82296f4543d11e3a9fb077d23f1150a3`); it was not executed.
+- `dpolicy` is opaque binary data (4,833 bytes).
+- `fstab.mt6765` and `fstab.mt8768` are ASCII text and appear identical in the supplied output. Both carry preprocessor provenance for the MT6765 fstab source.
+- The fstab configures logical first-stage mounts for system, system_ext, vendor, product, and odm; userdata is F2FS with file-based encryption/metadata encryption options.
+- Ramdisk build.prop identifies the target as Samsung SM-T225 / gta7lite / gta7litexx and fingerprint `samsung/gta7litexx/gta7lite:12/SP1A.210812.016/T225XXSBEYE4:user/release-keys`.
+- The ramdisk bootimage properties report Android 12 / SDK 31 despite the device firmware context being described as Android 14. This is recorded as a metadata discrepancy to investigate, not proof by itself of a wrong image; no conclusion should be drawn without comparing the stock boot image against the exact AP and device build provenance.
+- No kernel modules or module-loader directives were found in the extracted ramdisk file set.
+
+Next read-only check: hash-compare the two fstab files, then inspect strings from the static `init` executable (without running it) for references to first-stage init, fstab selection, module loading, and boot configuration. Keep the opaque `dpolicy` untouched.
+
+**Release gate: HOLD — DO NOT FLASH.**
