@@ -1,0 +1,79 @@
+name: T225 BEYE4 AVB source configuration audit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/t225-avb-source-audit.yml"
+    branches:
+      - work/t225-beye4-lld-validation
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-avb-config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install archive tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends unzip
+
+      - name: Download and verify pinned Samsung OSRC archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work evidence
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
+          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
+          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
+          sha256sum work/*.zip > evidence/archive-sha256.txt
+          unzip -Z1 work/t220.zip > evidence/t220-outer-members.txt
+          unzip -Z1 work/t225-delta.zip > evidence/t225-delta-outer-members.txt
+          unzip -p work/t220.zip Platform.tar.gz > work/Platform.tar.gz
+          unzip -p work/t225-delta.zip T225XXSBEYE4_kernel.tar.gz > work/T225XXSBEYE4_kernel.tar.gz
+          test -s work/Platform.tar.gz
+          test -s work/T225XXSBEYE4_kernel.tar.gz
+          sha256sum work/Platform.tar.gz work/T225XXSBEYE4_kernel.tar.gz > evidence/nested-archive-sha256.txt
+
+      - name: Select platform build configuration files without executing source
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -tzf work/Platform.tar.gz > evidence/platform-members.txt
+          tar -tzf work/T225XXSBEYE4_kernel.tar.gz > evidence/t225-kernel-delta-members.txt
+          grep -E '(^|/)(BoardConfig[^/]*\\.mk|device\\.mk|AndroidProducts\\.mk|.*[Aa][Vv][Bb].*|.*[Vv][Bb][Mm][Ee][Tt][Aa].*)$' evidence/platform-members.txt \
+            | grep -Ei 'gta7lite|samsung|mediatek|(^|/)device/' \
+            > evidence/selected-platform-config-paths.txt || true
+          if [ -s evidence/selected-platform-config-paths.txt ]; then
+            mkdir -p work/platform-selected
+            tar -xzf work/Platform.tar.gz -C work/platform-selected -T evidence/selected-platform-config-paths.txt --no-same-owner --no-same-permissions
+            grep -RInE 'BOARD_AVB|AVB.*(KEY|ROLLBACK|VBMETA)|VBMETA(_SYSTEM|_VENDOR)?|avbtool|rollback_index' work/platform-selected \
+              > evidence/avb-config-matches.txt || true
+          else
+            : > evidence/avb-config-matches.txt
+          fi
+          grep -Ei '(^|/)(BoardConfig[^/]*\\.mk|device\\.mk|AndroidProducts\\.mk|.*[Aa][Vv][Bb].*|.*[Vv][Bb][Mm][Ee][Tt][Aa].*)$|gta7lite' evidence/t225-kernel-delta-members.txt \
+            > evidence/t225-delta-config-paths.txt || true
+          {
+            echo "Project commit: $GITHUB_SHA"
+            echo "Samsung OSRC mirror archives were checked against pinned SHA-256 values."
+            echo "Platform archive was inspected by listing and selective extraction of build-configuration candidates only."
+            echo "No archive-provided scripts, makefiles, binaries, or build steps were executed."
+            echo "No kernel compilation, image creation, signing, publishing, partition access, or device operation was performed."
+            echo "An empty match file means no matching AVB declarations were found in the selected candidate files; it does not prove that no such settings exist elsewhere."
+          } > evidence/manifest.txt
+
+      - name: Upload AVB source audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: t225-beye4-avb-source-audit
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
