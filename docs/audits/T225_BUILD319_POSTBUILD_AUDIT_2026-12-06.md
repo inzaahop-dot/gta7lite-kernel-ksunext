@@ -16,7 +16,7 @@ This is a compile-only artifact. It is not a boot image, flashable package, or d
 
 - Run conclusion: `success`.
 - Main job: `compile-ksu-kernel`, conclusion `success`.
-- All 34 main workflow steps completed successfully.
+- All 34 main workflow steps reached a completed state: 33 succeeded and the configured OSRC provenance step was skipped.
 - The provenance recording step was skipped as configured; no other step failed.
 - Stock-config ABI control: PASS.
 - KernelSU Next kernel compile: PASS.
