@@ -183,3 +183,27 @@ The factory init path contains a modprobe command mentioning `helloworld.ko` and
 This is a static inventory comparison, not proof that the eight non-overlapping modules should be removed. Before any image packaging, establish each module's intended source partition, built-in/module status, required init rule, dependency/load order, and whether the target stock kernel expects it as a loadable module.
 
 **Release gate: HOLD — DO NOT FLASH.** Build #310 is still compile/audit output only; no verified flashable boot image, Samsung signing/boot-chain acceptance, or runtime validation has been established.
+
+## Follow-up: Build #310 config and module metadata inventory
+
+The user inspected the Build #310 audit ZIP. The archive contains these relevant top-level metadata entries:
+
+```text
+System.map
+configure.log
+modules.order
+modules.order-stock-baseline
+vmlinux-program-headers.txt
+vmlinux-section-headers.txt
+vmlinux-stock-baseline-section-headers.txt
+```
+
+It does not contain a standalone `.config`, `modules.builtin`, or `modules.load` in the paths matched by the user's inventory command. It does contain the nine previously recorded `.ko` files and two `modules.order` files (Build #310 and stock baseline).
+
+This means the next audit should inspect the actual contents of `modules.order`, the diff against `modules.order-stock-baseline`, and the relevant config evidence in `configure.log` / any embedded config artifacts. Do not infer the effective kernel config from the mere presence of a module in the ZIP.
+
+### Current question
+
+Why are eight Build #310 modules outside the stock vendor `modules.load` inventory present in the artifact, and are they intended to be loadable modules, built-in replacements, or optional features? This remains unresolved pending order/config/source analysis.
+
+**Release gate: HOLD — DO NOT FLASH.**
