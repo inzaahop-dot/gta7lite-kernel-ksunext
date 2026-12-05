@@ -124,6 +124,7 @@ Different:
 - `System.map` and VMLinux section layouts differ.
 - Build #314 embedded kheaders archive: 3,490,656 bytes; Build #319: 3,491,436 bytes (+780).
 - The build timestamps and `SOURCE_DATE_EPOCH` differ; the generated `compile.h` hash and embedded kheaders archive hash therefore differ.
+- The compile workflow derives `SOURCE_DATE_EPOCH` from `git show -s --format=%ct "$GITHUB_SHA"`. Therefore a documentation-only commit changes the embedded build timestamp even when kernel source archives, configs, and toolchain are unchanged. This is the direct reason the current timestamp is not a fixed project-wide reproducibility value.
 - The KernelSU VMLinux `.rodata` section is 1,024 bytes larger in #319, while `__modver` is 1,024 bytes smaller. The section-layout changes cancel at the following section boundary, but the reason for the `__modver` size delta is not explained by the current reports.
 
 Interpretation:
@@ -133,7 +134,7 @@ Interpretation:
 - This is not a compile failure and does not invalidate the ABI checks, but the reproducibility claim must remain open.
 
 Recommended next static investigation:
-1. Pin `SOURCE_DATE_EPOCH` to a fixed project value for reproducibility builds instead of the workflow start time.
+1. Replace the commit-derived `SOURCE_DATE_EPOCH` with a fixed, documented project epoch for reproducibility builds; documentation-only commits should not alter the kernel build timestamp.
 2. Compare the exact generated `__modver` section contents and the linker input object list between the two runs.
 3. Identify the 1,024-byte section-size change before treating the image as byte-reproducible.
 4. Repeat two builds with the same source, config, toolchain, environment and fixed timestamp, then compare Image, VMLinux section sizes, System.map, and embedded kheaders archive.
