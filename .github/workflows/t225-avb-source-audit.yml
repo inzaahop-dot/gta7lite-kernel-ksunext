@@ -7,6 +7,7 @@ on:
       - ".github/workflows/t225-avb-source-audit.yml"
     branches:
       - work/t225-beye4-lld-validation
+      - fix/t225-avb-audit-shell-continuation
 
 permissions:
   contents: read
