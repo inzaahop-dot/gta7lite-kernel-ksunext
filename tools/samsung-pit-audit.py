@@ -102,42 +102,43 @@ def _run_7z(args: list[str], *, capture_bytes: bool = False):
 
 
 def _verify_and_strip_tar_md5(data: bytes) -> bytes:
-    """Verify Samsung's appended MD5 footer and return the TAR payload."""
-    if len(data) < 34:
+    """Verify the appended md5sum-style footer and return the TAR payload."""
+    if len(data) < 36:
         raise RuntimeError("CSC TAR.MD5 is too small to contain an MD5 footer")
 
-    tail = data[-512:]
-    last_null = tail.rfind(b"\x00")
-    if last_null < 0:
-        raise RuntimeError("Could not find TAR/MD5 footer separator")
-
-    footer_bytes = tail[last_null + 1:]
-    try:
-        footer_text = footer_bytes.decode("ascii")
-    except UnicodeDecodeError as exc:
-        raise RuntimeError("CSC TAR.MD5 footer is not ASCII") from exc
-
-    footer_line = footer_text.splitlines()[-1] if footer_text.splitlines() else ""
-    if len(footer_line) < 32:
-        raise RuntimeError("Could not find a valid MD5 checksum at end of CSC TAR.MD5")
-    expected_hex = footer_line[:32]
-    if not re.fullmatch(r"[0-9a-fA-F]{32}", expected_hex):
-        raise RuntimeError("CSC TAR.MD5 footer is not a 32-character hexadecimal digest")
-
-    # Samsung appends a NUL separator, then a text footer ending in LF.
-    # The checksum covers the TAR bytes plus that NUL separator.
-    payload_size = len(data) - len(footer_line) - 1
-    if payload_size <= 0 or payload_size > len(data):
-        raise RuntimeError("Invalid CSC TAR.MD5 payload/footer boundary")
-    payload = data[:payload_size]
-    actual_hex = hashlib.md5(payload).hexdigest()
-    if actual_hex.lower() != expected_hex.lower():
+    # The supplied SM-T225 CSC uses the conventional footer:
+    # 32 hexadecimal MD5 characters, two spaces, the TAR filename, and LF.
+    # The digest covers the TAR payload only (not the footer or a NUL byte).
+    tail_start = max(0, len(data) - 512)
+    tail = data[tail_start:]
+    match = re.search(
+        rb"(?m)^([0-9a-fA-F]{32})  ([^\r\n]+)(?:\r?\n)?\Z",
+        tail,
+    )
+    if match is None:
         raise RuntimeError(
-            f"CSC TAR.MD5 checksum mismatch: expected {expected_hex.lower()}, "
+            "Could not find a valid md5sum-style footer at end of CSC TAR.MD5"
+        )
+
+    try:
+        footer_name = match.group(2).decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise RuntimeError("CSC TAR.MD5 footer filename is not ASCII") from exc
+    if not footer_name.lower().endswith(".tar"):
+        raise RuntimeError("CSC TAR.MD5 footer filename does not end in .tar")
+
+    expected_hex = match.group(1).decode("ascii").lower()
+    payload_end = tail_start + match.start()
+    if payload_end <= 0:
+        raise RuntimeError("Invalid CSC TAR.MD5 payload/footer boundary")
+    payload = data[:payload_end]
+    actual_hex = hashlib.md5(payload).hexdigest()
+    if actual_hex != expected_hex:
+        raise RuntimeError(
+            f"CSC TAR.MD5 checksum mismatch: expected {expected_hex}, "
             f"calculated {actual_hex}"
         )
     return payload
-
 
 def extract_pit_from_download_7z(path: Path) -> tuple[bytes, str]:
     listing = _run_7z(["l", "-slt", str(path)])
