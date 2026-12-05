@@ -317,3 +317,19 @@ No separate `vendor_boot`, `init_boot`, `vendor_dlkm`, `system_dlkm`, or `odm_dl
 The next investigation target is the contents of the stock `boot.img.lz4` ramdisk and its init configuration, after extracting/decompressing it read-only. The vendor partition remains the known location of the ten stock vendor modules already audited. Do not infer that the boot image contains modules until unpacked and inspected.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: stock boot image extraction
+
+The user extracted the original `boot.img.lz4` from the SM-T225 BEYE4 AP archive to:
+
+`$HOME/t225-ap-audit/boot-audit/boot.img.lz4`
+
+Observed:
+- File size: approximately 17 MiB
+- SHA-256 of compressed LZ4 payload: `ac5cca024eb8f600f9401096ee8313dc0c35c4189599f7448dd58fe521d788df`
+- Available tools: `lz4`, `unpack_bootimg`, and `file`
+- `magiskboot` was not found in PATH.
+
+Next step: decompress the LZ4 payload into a separate file and inspect its file type/hash before any unpacking. No boot image contents have been altered and no image has been flashed.
+
+**Release gate: HOLD — DO NOT FLASH.**
