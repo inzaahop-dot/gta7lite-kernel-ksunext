@@ -133,11 +133,11 @@ The candidate has not been demonstrated to boot on the SM-T225. No Samsung-signe
 | DTB and IKHEADERS static checks | PASS |
 | Expected KSU config delta | PASS |
 | CRCs for symbols present in kernel Module.symvers | PASS (909 matches, 0 mismatches) |
-| Provider mapping for 74 missing symbols | PARTIAL |
-| Vendor-to-vendor CRC verification | NOT COMPLETE |
+| Candidate provider CRC mapping for 74 missing symbols | PASS (74 matches reported by static script; export-record proof pending) |
+| Vendor-to-vendor CRC candidate comparison | PASS (74 matches reported; exact `__ksymtab` relocation proof pending) |
 | Full runtime module loading | NOT TESTED |
 | Device boot test | NOT TESTED |
 | Samsung boot-chain acceptance | NOT ESTABLISHED |
 | Installation approval | **HOLD** |
 
-**Next engineering task:** implement a reproducible `vendor-module-crc-audit` that parses the ELF symbol tables, `__ksymtab`, relevant relocations, and `__versions` from the stock vendor modules; emits a per-import provider/CRC verdict; and fails closed on unresolved or ambiguous providers.
+**Latest audit result:** the committed `vendor-module-crc-audit.py` reported 909 `KERNEL_MATCH` and 74 `VENDOR_MATCH`, with no mismatch, unresolved, or ambiguous classifications in the console output. See [the recorded result](BUILD-310-VENDOR-CRC-RESULT.md). The script still needs full `__ksymtab` relocation decoding before those candidate providers can be treated as proven kernel exports. Runtime module loading and Samsung boot-chain acceptance remain untested.
