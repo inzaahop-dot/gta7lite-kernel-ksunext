@@ -8,6 +8,7 @@ on:
       - work/t225-beye4-warning-audit
       - work/t225-module-abi-audit
       - work/t225-beye4-lld-validation
+      - audit/t225-reproducibility-forensics
     paths-ignore:
       - 'docs/**'
       - 'tools/t225-readonly-boot-evidence.sh'
@@ -136,7 +137,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          source_date_epoch="$(git show -s --format=%ct "$GITHUB_SHA")"
+          # Fixed audit-only epoch: 2026-12-01 00:00:00 UTC. Do not copy to production until repeat-build comparison passes.
+          source_date_epoch="1796083200"
           timestamp="$(date -u -d "@${source_date_epoch}" '+%a %b %-d %T UTC %Y')"
           {
             echo "SOURCE_DATE_EPOCH=${source_date_epoch}"
@@ -1533,6 +1535,33 @@ jobs:
             grep -E '^(CONFIG_(CC_OPTIMIZE_FOR_|DEBUG_INFO|DEBUG_KERNEL|DEBUG_|FTRACE|FUNCTION_TRACER|DYNAMIC_FTRACE|KPROBES|KRETPROBES|UPROBES|BPF|IKHEADERS|LTO_|MODULES|KALLSYMS|SLUB_DEBUG|PRINTK|SEC_DEBUG|MTK_MM_DEBUG))=|^# CONFIG_(DEBUG_INFO|DEBUG_KERNEL|DEBUG_|FTRACE|FUNCTION_TRACER|DYNAMIC_FTRACE|KPROBES|KRETPROBES|UPROBES|BPF|IKHEADERS|LTO_|SLUB_DEBUG|SEC_DEBUG|MTK_MM_DEBUG) is not set' source/out/.config
           } > evidence/kernel-size-breakdown.txt
           test -s evidence/kernel-size-breakdown.txt
+
+      - name: Capture vmlinux modver and linker-input forensic evidence
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          readelf="$GITHUB_WORKSPACE/toolchain/bin/llvm-readelf"
+          objdump="$GITHUB_WORKSPACE/toolchain/bin/llvm-objdump"
+          nm="$GITHUB_WORKSPACE/toolchain/bin/llvm-nm"
+          mkdir -p evidence/repro-forensics
+          "$readelf" -SW source/out/vmlinux > evidence/repro-forensics/vmlinux-sections.txt
+          "$readelf" -x __modver source/out/vmlinux > evidence/repro-forensics/vmlinux-modver-hex.txt 2>&1 || true
+          "$objdump" -h source/out/vmlinux > evidence/repro-forensics/vmlinux-sections-objdump.txt
+          cp source/out/.vmlinux.cmd evidence/repro-forensics/ 2>/dev/null || true
+          cp source/out/arch/arm64/kernel/vmlinux.lds evidence/repro-forensics/ 2>/dev/null || true
+          find source/out -type f -name '*.mod.o' -print | sort > evidence/repro-forensics/mod-object-list.txt
+          : > evidence/repro-forensics/mod-object-sections.txt
+          while IFS= read -r obj; do
+            [ -s "$obj" ] || continue
+            printf '\n=== %s ===\n' "$obj" >> evidence/repro-forensics/mod-object-sections.txt
+            "$readelf" -SW "$obj" 2>/dev/null | grep -E '__modver|\.modinfo|__versions|\.rodata' >> evidence/repro-forensics/mod-object-sections.txt || true
+            stat -c 'size_bytes=%s' "$obj" >> evidence/repro-forensics/mod-object-sections.txt
+          done < evidence/repro-forensics/mod-object-list.txt
+          "$nm" -S --size-sort --defined-only source/out/vmlinux > evidence/repro-forensics/vmlinux-symbols.txt
+          sha256sum evidence/repro-forensics/* > evidence/repro-forensics/SHA256SUMS
+          test -s evidence/repro-forensics/vmlinux-sections.txt
+          test -s evidence/repro-forensics/vmlinux-modver-hex.txt
           # Attribute the size delta to concrete KernelSU objects and the core files
           # modified by its compatibility hooks. Diagnostic only: no config/source edits.
           {
