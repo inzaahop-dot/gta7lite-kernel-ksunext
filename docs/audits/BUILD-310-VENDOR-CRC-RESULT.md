@@ -546,3 +546,51 @@ No matching property assignments were found in the extracted vendor `/etc` and i
 This mapping makes the dynamic paths consistent with the stock module inventory, but does not independently prove the runtime property values. Runtime property inspection or the exact property source would be needed for that. The normal init RCs and static module inventory remain consistent at the filename level.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+
+## Follow-up: SM-T225 bootloader Fastboot transport confirmation
+
+**Date:** 2026-12-05  
+**Device:** Samsung SM-T225 / gta7lite  
+**Host/tool:** TECNO POVA 5 with Bugjaeger  
+**Mode observed:** tablet screen displayed `Entering fastboot mode`
+
+The user connected the tablet to Bugjaeger while it was in the Fastboot screen. Bugjaeger displayed a device serial number and successfully executed a bootloader Fastboot variable request. The serial number is intentionally redacted from this repository report.
+
+User-provided response:
+
+```text
+(bootloader) serialno: [REDACTED]
+(bootloader) is-userspace: no
+all: Done!!
+Finished. Total time: 0.001s
+```
+
+A subsequent request:
+
+```text
+fastboot getvar product
+```
+
+returned:
+
+```text
+getvar:product
+FAILED (remote: 'GetVar Variable not found')
+Finished. Total time: 0.001s
+```
+
+### Interpretation
+
+- **Fastboot transport: CONFIRMED.** The tablet is detected by Bugjaeger and the bootloader returned a response to a Fastboot `getvar` request.
+- **Bootloader Fastboot, not fastbootd: CONFIRMED** by `is-userspace: no`.
+- **Product variable: NOT EXPOSED.** The `product` variable is unsupported or unavailable on this bootloader; this does not mean Fastboot is broken.
+- **Write/flash capability: NOT TESTED.** No unlock, flash, erase, boot, or partition-changing command was run.
+- **Recovery capability: PARTIALLY IMPROVED, NOT VALIDATED.** Fastboot is now a confirmed communication interface, but the set of permitted commands, partition access, and ability to recover a failed boot have not been established.
+- The serial number is not retained in the report to avoid publishing a device identifier.
+
+### Next safe audit step
+
+Continue with read-only bootloader capability discovery only. Do not infer flash permissions from successful `getvar serialno`. Any later command must be explicitly classified as read-only before use. No write operation is authorized by this result.
+
+**Release gate: HOLD — DO NOT FLASH.**
