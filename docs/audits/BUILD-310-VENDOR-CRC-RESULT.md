@@ -490,3 +490,15 @@ A read-only lookup of `/build.prop` in the extracted stock images returned:
 Important distinction: `ro.board.platform=mt6765` supports the MT6765 platform identification, but it does not by itself prove that `ro.hardware=mt6765`. The main init imports `/vendor/etc/init/hw/init.${ro.hardware}.rc`, so the exact `ro.hardware` value must still be found in the appropriate property source (for example vendor build properties, ramdisk property files, or imported init property assignments). Until then, the MT6765 init-chain classification is strongly supported by board metadata but the dynamic import resolution remains unconfirmed.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: extracted property-file search and a conditional init trigger
+
+A search across the already extracted ordinary files found only one property file: the stock boot ramdisk's `system/etc/ramdisk/build.prop`. No explicit `ro.hardware=` assignment was found in the extracted files.
+
+The vendor init files `init.mt6765.rc` and `init.mt8768.rc` both contain a trigger at line 1037:
+`on property:ro.board.platform=mt6753`.
+This is a property-triggered action, not an assignment to `ro.board.platform` and not evidence that the device platform is MT6753. The stock vendor build properties previously read from the image reported `ro.board.platform=mt6765`, so this trigger would not match that value if it remains unchanged at runtime. The purpose of this trigger needs surrounding RC context before interpretation.
+
+The main init's `ro.hardware` dynamic import remains unresolved. Do not equate `ro.board.platform` with `ro.hardware`.
+
+**Release gate: HOLD — DO NOT FLASH.**
