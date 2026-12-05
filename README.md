@@ -6,15 +6,15 @@ Read-only research and compile-validation project for the Samsung Galaxy Tab A7 
 
 **HOLD — DO NOT FLASH.**
 
-The latest fully audited kernel build is GitHub Actions compile-only run [#309](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47164811854). It passed compilation and static checks, including stock module ABI parity and DTBO structural checks. It is not a tested boot image, signed release, or proof of Samsung bootloader acceptance.
+The latest confirmed compile-only kernel build is GitHub Actions run [#310](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47496650669), completed successfully on 2026-12-05. Its artifact is `t225-beye4-kernelsu-compile-only` (SHA-256 `e0b23821e27ba1d1bf4ab84953372a2a6a112b8622e8f8afc198d81cfa258998`). The ARM64 `Image.gz` passed gzip/header/release checks; stock-vs-KernelSU module ABI comparison passed (12,601 exports, no CRC mismatches); nine ARM64 modules passed static vermagic checks; DTBO overlay and deterministic embedded-kheaders audits passed. Detailed gate status is in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md).
 
-A follow-up compile-only run [#310](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47496650669) is being used to revalidate the active work branch after the parser integration. Its result must be checked before replacing #309 as the latest confirmed build.
+This is still a compile-only artifact. It contains `Image.gz`, a DTB, modules, and evidence, but no rebuilt `boot.img`, no Samsung-signed image, and no flashable installer. It is not boot-tested and does not prove Samsung bootloader acceptance.
 
 The modified boot payload does not match the stock signed AVB boot descriptor. Samsung-specific acceptance and runtime behavior remain unproven. No approved flashable package is produced by this project.
 
 ## Project release gates
 
-The current gate-by-gate status is maintained in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md). It separates completed archive/compile checks from unresolved AVB, bootloader, runtime, and recovery requirements.
+The gate-by-gate status is maintained in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md). It separates completed archive/compile checks from unresolved AVB, bootloader, runtime, and recovery requirements.
 
 ## Verified firmware evidence
 
@@ -22,7 +22,6 @@ The current gate-by-gate status is maintained in [T225_RELEASE_GATES_2026-12-05.
 - The CSC TAR.MD5 member's appended MD5 footer was verified against the exact TAR payload.
 - The real `GTA7LITE_EUR_OPEN.pit` was extracted and its SHA-256 verified.
 - PIT geometry and its limitations are documented in [the real PIT audit](docs/audits/T225_REAL_PIT_GEOMETRY_2026-12-03.md).
-- Build #309's static post-build evidence is documented in the build audit PR history and Actions artifact.
 
 ## Active development
 
@@ -35,4 +34,4 @@ The PIT parser and regression tests are maintained in `tools/samsung-pit-audit.p
 - No partition writes, device flashing, or bootloader changes are performed by CI.
 - Compile success is not runtime validation.
 - PIT geometry is not AVB authentication.
-- A modified kernel must not be flashed until the exact boot chain, signing/verification policy, recovery path, and runtime stability are independently established.
+- A modified kernel must not be flashed until the exact boot chain, legitimate verification/signing path, recovery path, and runtime stability are independently established.
