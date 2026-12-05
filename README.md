@@ -16,7 +16,7 @@ The artifact contains compile outputs and evidence only. No rebuilt boot image, 
 
 - Current Build #313 release matrix: [T225_RELEASE_GATES_BUILD313_2026-12-05.md](docs/audits/T225_RELEASE_GATES_BUILD313_2026-12-05.md)
 - Build #313 post-build evidence: [T225_BUILD313_POSTBUILD_AUDIT_2026-12-05.md](docs/audits/T225_BUILD313_POSTBUILD_AUDIT_2026-12-05.md)
-- Real SM-T225 PIT geometry and limitations: [T225_REAL_PIT_GEOMETRY_2026-12-03.md](docs/audits/T225_REAL_PIT_GEOMETRY_2026-12-03.md)
+- Stock boot-chain input inventory and missing vbmeta_vendor input: [T225_BOOT_CHAIN_INPUT_INVENTORY_2026-12-05.md](docs/audits/T225_BOOT_CHAIN_INPUT_INVENTORY_2026-12-05.md)\n- Real SM-T225 PIT geometry and limitations: [T225_REAL_PIT_GEOMETRY_2026-12-03.md](docs/audits/T225_REAL_PIT_GEOMETRY_2026-12-03.md)
 
 ## Active development
 
