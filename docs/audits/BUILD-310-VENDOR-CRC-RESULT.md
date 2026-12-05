@@ -243,3 +243,51 @@ The stock-baseline file contains the exact same nine entries in the exact same o
 The previous concern that the eight non-overlapping modules were newly introduced by Build #310 is not supported. The exact stock-baseline `modules.order` match indicates they were also emitted by the baseline build. Continue by tracing their Kconfig/defconfig selections and comparing the actual stock defconfig with the Build #310 configuration evidence.
 
 **Release gate: HOLD — DO NOT FLASH.** Runtime loading, hardware behavior, boot image integration, and Samsung boot-chain acceptance remain untested or unestablished.
+
+## Follow-up: Build #310 configuration provenance and module selection
+
+The Build #310 workflow for run #310 (run ID `47496650669`, head commit `0a2bc65e53df74878ee32d4c39d980e559c35897`) was inspected directly from GitHub.
+
+The workflow's `Configure LTE BEYE4 kernel` step explicitly states that it starts from the captured SM-T225 BEYE4 running-kernel configuration for BOTH the stock ABI baseline and the KernelSU build. It performs:
+
+```bash
+cp T225-stock-config.txt source/out/.config
+source/scripts/config --file source/out/.config --enable KSU
+source/scripts/config --file source/out/.config --enable KSU_MANUAL_HOOK
+make ... olddefconfig
+```
+
+The same workflow later preserves/enforces `CONFIG_CC_OPTIMIZE_FOR_SIZE=y`. The build's stock-control and KernelSU configurations are compared in the workflow; earlier Build #310 evidence records only the six expected KSU-related config differences and zero unexpected non-KSU changes.
+
+The repository's `T225-stock-config.txt` is therefore the exact seed configuration named by the Build #310 workflow, not an unrelated defconfig guess. Its relevant module settings include:
+
+```text
+CONFIG_TCP_CONG_WESTWOOD=m
+CONFIG_TCP_CONG_HTCP=m
+CONFIG_SERIAL_OF_PLATFORM=m
+CONFIG_BATTERY_MT6359=m
+CONFIG_SND_SOC_MT6359_ACCDET=m
+CONFIG_USB_DUMMY_HCD=m
+CONFIG_MMC_SDHCI=m
+CONFIG_MMC_SDHCI_PLTFM=m
+CONFIG_TCP_CONG_WESTWOOD=m
+CONFIG_TCP_CONG_HTCP=m
+CONFIG_SERIAL_OF_PLATFORM=m
+CONFIG_BATTERY_MT6359=m
+CONFIG_SND_SOC_MT6359_ACCDET=m
+CONFIG_USB_DUMMY_HCD=m
+CONFIG_MMC_SDHCI=m
+CONFIG_MMC_SDHCI_PLTFM=m
+```
+
+The nine entries in Build #310 `modules.order` are unchanged relative to `modules.order-stock-baseline`. The configuration confirms that the named SDHCI, TCP congestion, USB dummy-HCD, MT6359 battery, MT6359 audio accessory-detect, and serial platform modules are selected as modules where their symbols are shown as `=m`. The module order itself supplies the nine output paths; `T225-stock-config.txt` supplies the captured stock configuration values.
+
+### Interpretation
+
+- The nine module outputs are not newly introduced by the KernelSU integration: Build #310 and stock-baseline `modules.order` are byte-for-byte identical.
+- The Build #310 workflow intentionally seeds both builds from the captured running SM-T225 configuration, then enables KernelSU and its manual hooks.
+- The original concern that eight of the nine modules were newly added by KSU is disproven.
+- The stock vendor `modules.load` is a separate runtime loading list; the presence of modules in `modules.order` does not mean they are listed for vendor boot loading. Their normal runtime role/load path must still be checked where applicable.
+- The archive still did not include the final generated `source/out/.config`; workflow source and the captured seed config establish the intended inputs, but preserving the exact generated final config in future artifacts would improve reproducibility and auditability.
+
+**Release gate: HOLD — DO NOT FLASH.** This configuration provenance does not validate boot-image integration, runtime module loading, hardware behavior, or Samsung boot-chain acceptance.
