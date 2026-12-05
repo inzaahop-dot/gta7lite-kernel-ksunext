@@ -1640,6 +1640,22 @@ jobs:
           test -s source/out/Module.symvers
           cp source/out/Module.symvers evidence/Module.symvers
 
+          # Preserve the built-in module inventory separately from loadable .ko outputs.
+          # modules.order describes build ordering; modules.builtin describes drivers
+          # linked into vmlinux and must not be packaged or loaded as standalone .ko files.
+          {
+            for metadata in modules.builtin modules.builtin.modinfo; do
+              source_file="source/out/$metadata"
+              if [ -s "$source_file" ]; then
+                cp "$source_file" "evidence/$metadata"
+                printf 'PRESENT: %s\n' "$metadata"
+                sha256sum "evidence/$metadata"
+              else
+                printf 'ABSENT_OR_EMPTY: %s\n' "$metadata"
+              fi
+            done
+          } > evidence/builtin-module-inventory.txt
+
           image="source/out/arch/arm64/boot/Image.gz"
           dtb="source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb"
           test -s "$image"
