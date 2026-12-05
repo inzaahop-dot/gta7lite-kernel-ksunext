@@ -469,3 +469,13 @@ The latest read-only grep output provides an import chain for the normal MT6765 
 This strengthens the static evidence for the normal vendor module load path, particularly `trace_mmstat` and `fpsgo`, and distinguishes it from factory/META paths. It does not prove successful runtime loading or device behavior. The five modules without `__ksymtab_strings` in the earlier full-vendor parser remain a parser-coverage caveat, though the 74 vendor-provided import matches were resolved through parsed exports with zero CRC mismatches.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: main init selects the vendor hardware RC dynamically
+
+The extracted stock system `/etc/init/hw/init.rc` contains:
+- `import /init.${ro.hardware}.rc`
+- `import /vendor/etc/init/hw/init.${ro.hardware}.rc`
+
+Therefore the normal vendor hardware init file is selected from the runtime `ro.hardware` property. The previously audited MT6765 module-load chain is applicable to normal boot only if the stock build's `ro.hardware` resolves to `mt6765`. The current grep output confirms the dynamic import expression, but does not itself establish the property value. Next verify `ro.hardware` in the stock vendor/system build properties or other authoritative build metadata before treating the MT6765 chain as fully selected.
+
+**Release gate: HOLD — DO NOT FLASH.**
