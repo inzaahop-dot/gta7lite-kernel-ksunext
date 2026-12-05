@@ -4,7 +4,7 @@
 
 **HOLD — DO NOT FLASH.**
 
-This repository has a successful compile-only candidate and verified firmware-layout evidence. It does not yet have a boot-tested, Samsung-authenticated, or approved installable kernel package.
+Compile-only build #310 succeeded and its artifact passed the static checks listed below. The project still has no boot-tested, Samsung-authenticated, or approved installable kernel package.
 
 ## Gate matrix
 
@@ -15,14 +15,28 @@ This repository has a successful compile-only candidate and verified firmware-la
 | CSC archive integrity | PASS | Original Download.7z SHA-256 and extracted CSC SHA-256 verified; actual appended CSC TAR.MD5 digest matches the 212,060,160-byte TAR payload. |
 | PIT extraction and structure | PASS | Exactly one regular GTA7LITE_EUR_OPEN.pit found in CSC; 7,932 bytes, 56 entries, SHA-256 recorded in the [PIT geometry audit](T225_REAL_PIT_GEOMETRY_2026-12-03.md). |
 | Partition geometry | PASS WITH SCOPE LIMIT | Device-specific 512-byte sector interpretation cross-checked against stock image lengths and contiguous ordinary partition boundaries. Does not prove AVB or bootloader policy. |
-| Kernel compilation | PASS — BUILD #309 | Compile-only run #309 succeeded; static post-build evidence is recorded in the build audit. Follow-up run #310 is revalidating the post-parser-integration work-branch head. |
-| Kernel module ABI | PASS — BUILD #309 | Stock-control and KSU Module.symvers parity and module_layout type checks passed in the #309 audit. Must be rechecked on the result of run #310. |
-| DTBO static structure | PASS — BUILD #309 | Overlay structure and fixup checks passed; no device-side overlay application was tested. |
+| Kernel compilation | PASS — BUILD #310 | [Run #310](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47496650669) completed successfully. ARM64 Image.gz gzip/header checks passed; kernel release exactly matches stock BEYE4. |
+| Kernel module ABI | PASS — BUILD #310 | 12,601 exported symbols; zero missing symbols, zero CRC mismatches, zero conflicting duplicate names. Stock and KSU Module.symvers are byte-identical; module_layout symbol types are byte-identical. |
+| Kernel config parity | PASS — BUILD #310 | Exactly six KSU-related config differences; zero unexpected non-KSU changes. |
+| Module static preflight | PASS — BUILD #310 | Nine ARM64 modules; all ELF machine types and vermagic strings match the exact target kernel release. Runtime module loading is not claimed. |
+| DTB / DTBO static checks | PASS — BUILD #310 | Compiled target DTB archived; DTBO overlay decompiles, has 61 root fragments, 9 nested local-fixup fragment records, expected Samsung/MT8768T compatibles, fixups and symbols. No device-side application tested. |
+| Embedded kernel headers | PASS — BUILD #310 | CONFIG_IKHEADERS archive exists; 8,798 entries; normalized timestamps and ownership; deterministic archive audit passed. |
 | Modified boot AVB digest | BLOCKED | Candidate modified boot payload does not match the stock signed AVB boot descriptor. No Samsung signing key or verified custom-key enrollment path is established. |
 | Samsung bootloader acceptance | UNKNOWN / BLOCKED | An unlocked bootloader is not proof that this modified image will be accepted by this exact Samsung firmware and boot chain. |
 | Runtime boot and stability | NOT TESTED | No KernelSU candidate has been booted on the tablet. No runtime, suspend/resume, LTE, Wi-Fi, camera, audio, or recovery validation exists. |
 | Recovery path | NOT VALIDATED | No tested recovery procedure for this exact modified image is established. |
-| Installable package | NOT APPROVED | No signed, flashable release is authorized by the current evidence. |
+| Installable package | NOT APPROVED | Build #310 is compile-only: it contains Image.gz, DTB, modules and evidence, but no rebuilt boot.img or flashable installer. No signed, flashable release is authorized by the current evidence. |
+
+## Build #310 artifact
+
+- Artifact: `t225-beye4-kernelsu-compile-only`
+- Artifact ZIP SHA-256: `e0b23821e27ba1d1bf4ab84953372a2a6a112b8622e8f8afc198d81cfa258998`
+- `Image.gz` SHA-256: `1a27b015ac34206832076ecb85529af8825e605c108ae51d1dafb60373adde62`
+- `Image.gz` size: 15,867,451 bytes; decompressed ARM64 Image: 32,649,232 bytes
+- DTB SHA-256: `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`
+- `Module.symvers` SHA-256: `c9121ab512d2286ca2c43ecc513b23975e0d7ecba9119362578277bb4816fd3b`
+- Kernel release: `4.19.191-28847731-abT225XXSBEYE4`
+- Three duplicate-export warnings remain: `tpd_get_boot_mode`, `accdet_read_audio_res`, and `accdet_late_init`; the same warnings were present in the stock-control build. They did not fail compilation, but are retained as audit notes.
 
 ## Verified archive values
 
