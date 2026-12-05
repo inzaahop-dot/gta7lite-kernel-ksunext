@@ -113,3 +113,73 @@ Five stock modules emitted a readelf warning that __ksymtab_strings was absent a
 - Boot image integration/signing and boot-chain acceptance: NOT ESTABLISHED
 - Installation approval: HOLD — DO NOT FLASH
 
+## Follow-up: stock boot module inventory versus Build #310
+
+The user inspected the original target AP's `vendor.img`, the extracted vendor init scripts, and the Build #310 artifact ZIP.
+
+### Build #310 module payload
+
+The artifact contains these nine modules:
+
+```text
+modules/drivers/mmc/host/sdhci-pltfm.ko
+modules/drivers/mmc/host/sdhci.ko
+modules/drivers/power/supply/mt6359_battery.ko
+modules/drivers/tty/serial/8250/8250_of.ko
+modules/drivers/usb/gadget/udc/dummy_hcd.ko
+modules/kernel/trace/trace_mmstat.ko
+modules/net/ipv4/tcp_htcp.ko
+modules/net/ipv4/tcp_westwood.ko
+modules/sound/soc/codecs/mt6359-accdet.ko
+```
+
+### Stock vendor modules.load
+
+The target stock `/vendor/lib/modules/modules.load` contains:
+
+```text
+trace_mmstat.ko
+bt_drv_connac1x.ko
+wmt_drv.ko
+connfem.ko
+fmradio_drv_mt6631.ko
+gps_drv.ko
+wmt_chrdev_wifi.ko
+wlan_drv_gen4m.ko
+fpsgo.ko
+met.ko
+```
+
+Only `trace_mmstat.ko` overlaps between the nine Build #310 artifact modules and this ten-entry vendor modules.load list. The other eight Build #310 modules are not named in this vendor modules.load file. This fact alone does not establish that they are unused or incompatible; they may be loaded by another mechanism, supplied from another partition, built in, or simply not needed by this vendor configuration. Their intended deployment and load policy must be justified before packaging.
+
+### Normal MT6765 init evidence
+
+The user searched the extracted vendor init scripts for the target MT6765 boot path. The relevant observed rules were:
+
+- `init.project.rc`: `exec_background ... /vendor/bin/modprobe -a -d /vendor/lib/modules helloworld.ko trace_mmstat.ko`
+- `init.mt6765.rc`: active `insmod /vendor/lib/modules/fpsgo.ko`; references to `mali.ko`, `m4u.ko`, `vcodec_kernel_driver.ko`, and `mjc_kernel_driver.ko` in the inspected region are commented out.
+- `init.wmt_drv.rc`: loads `wmt_drv.ko` on boot.
+- `init.connfem.rc`: loads `connfem.ko` on boot.
+- `init.bt_drv.rc`: loads the configured Bluetooth module on Connsys property events.
+- `init.wlan_drv.rc`: loads the configured Wi-Fi character module and configured WLAN generation module on Connsys readiness.
+- `init.gps_drv.rc`: loads the configured GPS character module on Connsys readiness.
+- `init.fmradio_drv.rc`: loads the configured FM module on Connsys readiness.
+
+No normal MT6765 init-script reference to `met.ko` was found in the inspected extracted files. It is present in `modules.load`, but its actual invocation path remains unconfirmed. The vendor image also contains `/bin/init.insmod.sh`, a script capable of processing a config file and invoking modprobe on `modules.load`; however, no `init.insmod.cfg` or invocation of this script was found in the inspected vendor/system init files. Do not infer that the full modules.load list is automatically loaded from the script's presence alone.
+
+The factory init path contains a modprobe command mentioning `helloworld.ko` and `mt6357-accdet.ko`; this is factory-mode configuration and is not evidence that Build #310's `mt6359-accdet.ko` is part of normal MT6765 boot.
+
+### Current assessment
+
+- Build #310 payload inventory: recorded, 9 modules.
+- Stock vendor modules.load inventory: recorded, 10 modules.
+- Direct overlap: 1 module (`trace_mmstat.ko`).
+- Other Build #310 modules absent from this vendor modules.load list: 8.
+- Normal MT6765 init rules: partially mapped as listed above.
+- `met.ko` load mechanism: unresolved.
+- `init.insmod.sh` invocation/configuration: not found in inspected locations.
+- Runtime module loading, module initialization, device-tree binding, and hardware function: not tested.
+
+This is a static inventory comparison, not proof that the eight non-overlapping modules should be removed. Before any image packaging, establish each module's intended source partition, built-in/module status, required init rule, dependency/load order, and whether the target stock kernel expects it as a loadable module.
+
+**Release gate: HOLD — DO NOT FLASH.** Build #310 is still compile/audit output only; no verified flashable boot image, Samsung signing/boot-chain acceptance, or runtime validation has been established.
