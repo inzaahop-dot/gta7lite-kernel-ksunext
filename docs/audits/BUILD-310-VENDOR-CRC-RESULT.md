@@ -594,3 +594,44 @@ Finished. Total time: 0.001s
 Continue with read-only bootloader capability discovery only. Do not infer flash permissions from successful `getvar serialno`. Any later command must be explicitly classified as read-only before use. No write operation is authorized by this result.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+
+## Follow-up: Build #310 artifact configuration correction and next-build inventory improvement
+
+A direct inspection of the exact Build #310 workflow at commit `0a2bc65e53df74878ee32d4c39d980e559c35897` confirmed that the final generated configuration is copied after the build:
+
+```bash
+cp source/out/.config evidence/kernel-config
+```
+
+Therefore, although the artifact does not use the literal filename `.config`, the final generated configuration **is present** as `evidence/kernel-config`. Earlier wording in this report that implied the final generated config was absent has been corrected.
+
+The workflow already archives:
+- `evidence/kernel-config` — final generated KSU configuration
+- `evidence/modules.order` — loadable-module build ordering
+- `evidence/Module.symvers` — exported symbol/CRC database
+- compiled `.ko` files and module metadata
+
+The Build #310 artifact inventory did not identify `modules.builtin` or `modules.builtin.modinfo`. These files distinguish drivers linked into `vmlinux` from loadable `.ko` outputs and are useful for resolving the difference between the build output inventory and the stock vendor module list.
+
+### CI change prepared for the next build
+
+Workflow `.github/workflows/t225-beye4-kernelsu-compile-test.yml` on branch `work/t225-beye4-lld-validation` was updated in commit:
+
+`6ebf14c66a69014dc0075b79cb4960e322f96f80`
+
+The archive step now conditionally copies generated `modules.builtin` and `modules.builtin.modinfo` into the evidence artifact and writes `builtin-module-inventory.txt` with presence/absence and SHA-256 records. The workflow distinguishes built-in module metadata from standalone loadable modules.
+
+This workflow-only commit does not change kernel source, configuration, KSU integration, or device images. No compile run was started as part of this metadata-only change; the workflow's push filter ignores changes to its own workflow file, and it remains manually dispatchable.
+
+### Next audit
+
+On the next compile-only run, inspect the archived built-in module inventory and reconcile:
+1. modules linked into `vmlinux`;
+2. modules emitted as `.ko` in `modules.order`;
+3. modules explicitly loaded by stock vendor init rules / `modules.load`;
+4. modules that are not present in the stock vendor module directory.
+
+This is an inventory and packaging audit only. It does not authorize adding/removing drivers or loading modules on the tablet.
+
+**Release gate: HOLD — DO NOT FLASH.**
