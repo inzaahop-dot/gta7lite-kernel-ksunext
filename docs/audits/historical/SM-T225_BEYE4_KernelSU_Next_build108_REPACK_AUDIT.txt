@@ -1,0 +1,19 @@
+SM-T225 BEYE4 / KernelSU Next Build #108 — OFFLINE REPACK AUDIT
+
+Output: SM-T225_BEYE4_KernelSU_Next_build108_ANALYSIS_ONLY.img
+Size: 33,554,432 bytes; SHA-256 abd54e6136afc6c04df470e32d5edeb29907203b6b0059514caa5530092fc2b3
+
+Inputs:
+Stock boot SHA-256 cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6
+Build #108 Image.gz size 15,885,907; SHA-256 8d46031aa26c3825751dc3078b61850ad3d82b48f0e10bedb1b46cce90a5dd31
+Decompressed ARM64 Image size 32,649,232; SHA-256 fb77009359fd1d30989d95448c322aff2085a1f5da0d1277d43b35ecd9bd8ff3
+Build DTB overlay SHA-256 6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31
+Stock embedded Samsung DTB SHA-256 3088df2ca4cd90a15bf5ab7e51dc70f80567411e7b1ca75c9970a64a9c456504
+
+Layout: Android boot v2, page size 2048, header 1660; kernel offset 2048, ramdisk offset 15888384 (size 1480439), embedded Samsung DTB offset 17369088 (size 407377), 703 trailing metadata bytes preserved; payload end 17777168; 32 MiB container.
+
+Read-back checks recorded PASS for header, kernel decompression/ARM64 magic, stock ramdisk and base DTB preservation, trailing metadata preservation, payload fit, and not substituting overlay for base DTB.
+
+Critical AVB limitation: original AVB footer and embedded signed vbmeta were removed. Standalone stock vbmeta remains stale for modified boot. No OEM key is available; bootloader acceptance is unverified.
+
+STATUS: STRUCTURAL OFFLINE CANDIDATE ONLY — NOT FLASHABLE. DO NOT FLASH.

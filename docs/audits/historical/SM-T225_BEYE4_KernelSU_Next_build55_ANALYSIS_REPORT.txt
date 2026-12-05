@@ -1,0 +1,66 @@
+SM-T225 BEYE4 KernelSU Next build #55 — ANALYSIS ONLY
+====================================================
+Status: STRUCTURE CHECK PASSED; NOT FLASHABLE / NOT SIGNED / NOT FOR INSTALLATION.
+No device operation was performed.
+
+Input files
+-----------
+Original boot.img SHA-256: cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6
+Original vbmeta.img SHA-256: dca0a0e647b715f405b71271251940d9f7d5cd2f01638f0ec8e97302d6c91852
+Build #55 Image.gz SHA-256: abbd23a66debbc6724281bae74a3437041a2264dc280f69916f403fc90111af4
+Build #55 Image.gz compressed size: 16046341 bytes
+Build #55 Image.gz decompressed size: 34703376 bytes
+Build #55 generated DTB SHA-256: 6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31 (37357 bytes)
+
+Original boot layout
+--------------------
+Partition image size: 33554432 bytes; page size: 2048; header version: 2
+Original kernel: offset 2048, size 15842433
+Ramdisk: offset 15845376, size 1480439
+Samsung DTB container: offset 17326080, size 407377, address 0x47880000
+AVB original_image_size: 17734160
+Embedded vbmeta: offset 17735680, size 2112
+AVB footer: offset 33554368, size 64, version 1.0
+
+Analysis candidate layout
+-------------------------
+Partition image size: 33554432 bytes
+New kernel: offset 2048, size 16046341
+Ramdisk: offset 16050176, size 1480439 (byte-identical to stock)
+Samsung DTB container: offset 17530880, size 407377 (byte-identical to stock)
+Trailing DTB metadata: 703 bytes (byte-identical to stock)
+New AVB original_image_size: 17938960
+Relocated embedded vbmeta: offset 17940480, size 2112
+AVB footer remains at partition end: 33554368
+
+AVB hash verification
+---------------------
+Stock descriptor matches original boot payload exactly.
+Candidate digest over old descriptor length mismatches: c45314e9ee723783f771c3f23679ba9062928974b797cf521255982055113e69
+Candidate digest over new image length: 2438fe8af1e753cbde18418a70e58588c85cebaf5f21c906008d3fb882a64140
+The embedded descriptor still declares the OLD image_size and OLD digest; it was not regenerated.
+External vbmeta.img has the same original boot descriptor and is also stale for this candidate.
+No private signing key was available or used; no AVB signature was forged or bypassed.
+
+Preservation checks
+-------------------
+Ramdisk, original Samsung DTB container and trailing 703-byte metadata preserved byte-for-byte.
+Original header fields other than kernel_size preserved.
+Original embedded vbmeta bytes preserved; only AVB footer pointers updated.
+Original vbmeta.img and boot.img not modified.
+
+Important compatibility notes
+-----------------------------
+The build artifact's separate 37357-byte DTB was NOT substituted; it is not byte-identical to the 407377-byte Samsung DTB container.
+The candidate compressed kernel is +203908 bytes versus stock; decompressed kernel is +2185216 bytes versus stock.
+The candidate has structurally updated AVB footer but intentionally stale signed hash descriptors. It must not be flashed or treated as bootable.
+
+Build manifest excerpt
+----------------------
+Build type: compile-only; no boot image or flashable package created.
+Target: SM-T225 LTE, T225XXSBEYE4, Linux 4.19.191.
+KernelSU Next: commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a, UAPI 5 compatibility patch.
+Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.
+Toolchain: AOSP Clang r383902 from pinned Gitiles commit 0e9e7035bf8ad42437c6156c5950eab13655b26c.
+Archive hashes are mirror integrity pins, not Samsung-authenticated signatures.
+No device operation was performed.

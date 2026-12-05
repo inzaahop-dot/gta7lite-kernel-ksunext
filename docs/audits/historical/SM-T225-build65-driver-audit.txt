@@ -1,0 +1,30 @@
+SM-T225 BEYE4 — Build #65 driver/configuration audit
+Date: 2026-11-29
+Artifact: t225-beye4-kernelsu-compile-only, run 46248623480
+
+Scope: static kernel-config and compiled target DTB audit. No image was flashed. This confirms selected options and DTB strings, not runtime operation.
+
+Confirmed built-in config categories:
+- ARM64 and MediaTek: CONFIG_ARM64=y, CONFIG_ARCH_MEDIATEK=y, CONFIG_MACH_MT6765=y, CONFIG_MTK_PLATFORM="mt6765".
+- Display: CONFIG_MTK_LCM=y, CONFIG_MTK_FB=y.
+- Touch: CONFIG_INPUT_TOUCHSCREEN=y, CONFIG_TOUCHSCREEN_MTK=y; FTS, Himax HX83102, ILI7806S and NT36xxx options selected; DTB contains focaltech_touch and cap_touch nodes.
+- Storage: MMC, MMC_BLOCK, MMC_MTK_PRO, MTK_EMMC_SUPPORT, cache and command-queue options.
+- Filesystems: EXT4 and F2FS built-in, including encryption support.
+- USB: MediaTek HDRC, OTG, dual-role and ConfigFS MTP.
+- Wireless: CFG80211, MAC80211, MTK_COMBO, MTK_COMBO_WIFI, WLAN; Bluetooth core and MTK BTIF; GPS combo support.
+- Power/charging: MT6357 battery, charger and regulator options; MTK charger and kernel power-off charging.
+- Thermal: THERMAL, MTK_THERMAL, MTK_LEGACY_THERMAL.
+- Camera/media: MTK image sensor, camera ISP and video codec options.
+- Audio: ALSA SoC, MT6357 codec and accessory detection.
+- KernelSU Next: CONFIG_KSU=y and CONFIG_KSU_MANUAL_HOOK=y.
+
+DTB strings: Samsung,Tab-A7-Lite EUR OPEN 00; Mediatek,MT8768T; focaltech_touch; cap_touch; panel@0; camera nodes; usb_type_c; slave_charger; speaker_amp.
+
+Caveats:
+1. Config presence is not runtime driver binding. Touch, display, Wi-Fi, Bluetooth, camera and audio require live probe validation.
+2. Multiple touchscreen families are compiled; live DTB and probe logs determine the active one.
+3. Exact Wi-Fi/BT chip and firmware/module dependencies require comparison with vendor image.
+4. Thermal and charging behavior need runtime comparison with stock.
+5. Compile success does not validate repacking, AVB, module ABI or bootloader acceptance.
+
+Conclusion: expected major driver subsystems and the T225/MT8768T target are present at static level. This is not a flash-readiness certification.
