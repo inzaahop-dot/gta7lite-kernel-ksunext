@@ -298,4 +298,7 @@ Neither archive contains `super.img`, `system.img`, `vendor.img`, `product.img`,
 
 This does **not** invalidate the prior provenance record that the user supplied a full AP TAR.MD5 and a separate `download.zip` containing extracted super files. Those earlier uploads are not currently mounted in this workspace; their exact bytes still need to be recovered before the remaining logical-partition AVB hashtree audit can be completed.
 
+
+- A recursive Library inventory on 2026-12-05 found no currently accessible file named as the full `AP_T225XXSBEYE4...tar.md5` or `download.zip`. The accessible archives are `Download.7z`, `Ap.7z`, and `cfg.7z`; prior conversation provenance for the older full AP and extracted-super upload remains preserved, but those original bytes are not currently retrievable from this Library listing.
+
 No device communication or partition writes occurred.
