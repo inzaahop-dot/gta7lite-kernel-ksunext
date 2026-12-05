@@ -73,3 +73,29 @@ No conclusion is drawn that the missing image is absent from the device, empty, 
 This is a read-only file and evidence inventory. No device partition was read or written. No flashing, bootloader operation, verification bypass, or runtime test was performed.
 
 **Disposition remains HOLD — DO NOT FLASH.**
+
+
+## AVB descriptor reconciliation from the earlier offline validation report
+
+The repository's earlier `docs/build-reports/SM-T225-offline-validation-matrix.md` records the following selected checks on the supplied stock firmware inputs:
+
+| Check | Recorded result | Scope |
+|---|---|---|
+| `vbmeta.img` AVB 1.0 header and SHA256_RSA4096 signature | PASS against the public key embedded in that vbmeta image | Self-consistency of the image/signature; does not establish that the embedded key chains to a Samsung-trusted root. |
+| `vbmeta_system.img` AVB 1.0 header and SHA256_RSA4096 signature | PASS against the public key embedded in that vbmeta image | Same trust limitation. |
+| Primary vbmeta `boot` hash descriptor | PASS | Salted SHA-256 matched the first 17,734,160 bytes of the supplied stock boot image. |
+| Primary vbmeta `recovery` hash descriptor | PASS | Salted SHA-256 matched the first 29,616,656 bytes of the supplied stock recovery image. |
+| System/vendor hashtree descriptors | NOT VERIFIED | The earlier report explicitly says the corresponding logical partition images were not included in `cfg.7z`. Descriptor presence must not be presented as successful hashtree verification. |
+| `vbmeta_vendor` partition payload | MISSING | The PIT entry is known, but no standalone payload was found in the extracted image set or, per the user's later check, in the AP archive. |
+
+This reconciles two distinct statements in earlier reports: the five root hash descriptors listed in the older AVB gate are not the same thing as hashtree descriptors for dynamic partitions. A descriptor can be present in metadata without its target image having been supplied and verified.
+
+### Current evidence boundary
+
+1. Stock boot and recovery descriptor checks are recorded as PASS for the earlier supplied stock inputs.
+2. The two vbmeta images' signatures were checked against their own embedded public keys; this is not proof of Samsung trust-chain acceptance.
+3. System/vendor hashtree verification remains unperformed in the cited offline report.
+4. The actual `vbmeta_vendor` partition contents remain unavailable in the files inspected/reported so far.
+5. None of these stock-baseline checks authenticates a modified KernelSU boot image. Build #313 produced no candidate boot image and no candidate AVB verification was run.
+
+No new AVB cryptographic computation was performed during this documentation update; the table above is a source reconciliation of previously recorded results.
