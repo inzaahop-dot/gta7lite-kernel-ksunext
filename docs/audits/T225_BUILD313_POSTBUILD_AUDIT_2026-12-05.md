@@ -78,3 +78,31 @@ Accordingly:
 4. Keep boot-chain, recovery, and device-runtime gates separate. Do not mark the candidate flash-ready based on compile, ABI, or stock AVB baseline checks.
 
 No device partition was read or written. No flashing or bootloader operation was performed.
+
+
+## Exact Build #313 module inventory and UAPI
+
+The nine compile outputs are:
+
+- `drivers/mmc/host/sdhci-pltfm.ko`
+- `drivers/mmc/host/sdhci.ko`
+- `drivers/power/supply/mt6359_battery.ko`
+- `drivers/tty/serial/8250/8250_of.ko`
+- `drivers/usb/gadget/udc/dummy_hcd.ko`
+- `kernel/trace/trace_mmstat.ko`
+- `net/ipv4/tcp_htcp.ko`
+- `net/ipv4/tcp_westwood.ko`
+- `sound/soc/codecs/mt6359-accdet.ko`
+
+These are compile outputs, not a recommended installation list. Against the previously audited stock vendor module inventory, only `trace_mmstat.ko` overlaps. Do not copy the other eight into the stock vendor module directory without a separate dependency and load-policy audit. In particular, the two MT6359 modules contain the duplicate-export providers described above.
+
+KernelSU compatibility evidence:
+- Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5.
+- Driver reports UAPI 5.
+- `EVENT_SERVICES` is present and the one-shot service path returns 1.
+- UAPI-6 preinit compatibility code is compiled but disabled by default.
+- UAPI-6 symbol-lookup extension is not used by the UAPI-5 manager.
+- The legacy Linux 4.19 seccomp path is retained to avoid unnecessary `task_struct` layout changes and MODVERSIONS CRC drift.
+- No manager-version spoofing is used.
+
+**Module decision:** keep the nine modules as evidence artifacts only; do not treat them as a vendor replacement bundle.
