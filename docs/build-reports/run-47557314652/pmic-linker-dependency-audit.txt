@@ -1,0 +1,1503 @@
+=== Selected generated configuration ===
+CONFIG_BATTERY_MT6357=y
+CONFIG_BATTERY_MT6359=m
+CONFIG_MTK_SND_SOC_CODEC="mt6357"
+CONFIG_SND_SOC_MT6357_ACCDET=y
+CONFIG_SND_SOC_MT6359_ACCDET=m
+
+=== Relevant Kconfig and Makefile definitions ===
+--- source/drivers/power/supply/Kconfig
+656-	depends on MFD_MT6397
+657-	default n
+658-	help
+659-	  Say Y to enable support for MTK battery Algorithm.
+660-	  It is fuel gauge algorithm , The driver get various
+661-	  battery information from hardware to calculate
+662-	  Battery percentage.
+663-
+664:config BATTERY_MT6357
+665-	tristate "MT6357 fuel gauge support"
+666-	depends on MFD_MT6397
+667-	depends on NET
+668-	default m
+669-	help
+670-	  Say Y to enable support for MT6357 battery driver.
+671-	  it measure battery current and temperature to provide
+672-	  battery information , It issues interrupt when trigger
+673-	  threshold is met.
+674-
+675:config BATTERY_MT6359
+676-	tristate "MT6359 fuel gauge support"
+677-	depends on MFD_MT6397
+678-	depends on NET
+679-	default m
+680-	help
+681-	  Say Y to enable support for MT6359 battery driver.
+682-	  it measure battery current and temperature to provide
+683-	  battery information , It issues interrupt when trigger
+684-	  threshold is met.
+685-
+686-config CHARGER_MT6360
+687-	tristate "Mediatek MT6360 Charger Driver"
+688-	depends on MFD_MT6360
+689-	depends on REGULATOR
+690-	select EXTCON
+691-	help
+692-	  Say Y here to enable MT6360 Charger Part.
+693-	  support High-Accuracy Voltage/Current Regulation,
+--- source/drivers/power/supply/Makefile
+30-obj-$(CONFIG_CHARGER_CROS_USBPD)	+= cros_usbpd-charger.o
+31-obj-$(CONFIG_CHARGER_BQ25601) += bq25601.o
+32-obj-$(CONFIG_CHARGER_RT9458) += rt9458.o
+33-obj-$(CONFIG_CHARGER_RT9465) += rt9465.o
+34-obj-$(CONFIG_CHARGER_RT9466) += rt9466.o
+35-obj-$(CONFIG_CHARGER_RT9467) += rt9467.o
+36-obj-$(CONFIG_CHARGER_RT9471) += rt9471.o
+37-obj-$(CONFIG_CHARGER_MT6360) += mt6360_charger.o
+38:obj-$(CONFIG_BATTERY_MT6357) += mt6357_battery.o
+39:mt6357_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o mtk_battery_algo.o  mt6357-gauge.o mtk_battery_daemon.o
+40:obj-$(CONFIG_BATTERY_MT6359) += mt6359_battery.o
+41:mt6359_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o mtk_battery_algo.o mtk_battery_daemon.o mt6359-gauge.o
+42:obj-$(CONFIG_CHARGER_TYPE_MT6357) += mt6357-charger-type.o
+43-obj-$(CONFIG_MTK_CHARGER) += charger_class.o mtk_basic_charger.o mtk_charger.o mtk_charger_algorithm_class.o mtk_charger_intf.o adapter_class.o mtk_pd_adapter.o mtk_pd.o mtk_pd_hal.o mtk_pulse_charger.o
+44-obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_20_SUPPORT) += mtk_pe2.o mtk_pe2_hal.o
+45-obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_SUPPORT) += mtk_pe.o mtk_pe_hal.o
+46-obj-$(CONFIG_MTK_PUMP_EXPRESS_40_SUPPORT) += mtk_pe4.o mtk_pe4_hal.o
+47:obj-$(CONFIG_CHARGER_MT6357) += mt6357-pulse-charger.o
+48-# HS03s for SR-AL5625-01-509 by wenyaqi at 20210527 start
+49-obj-$(CONFIG_CHARGER_BQ2560X) += bq2560x_charger.o
+50-# HS03s for SR-AL5625-01-509 by wenyaqi at 20210527 end
+51-# HS03s for SR-AL5625-01-510 by wenyaqi at 20210531 start
+52-obj-$(CONFIG_CHARGER_SGM41511) += sgm41511_charger.o
+53-# HS03s for SR-AL5625-01-510 by wenyaqi at 20210531 end
+54-# hs03s_NM code for SR-AL5625-01-646 by shixuanxuan at 20220414 start
+55-obj-$(CONFIG_CHARGER_SGM41513) += sgm41513_charger.o
+56-# hs03s_NM code for SR-AL5625-01-646 by shixuanxuan at 20220414 end
+57-# HS03s for SR-AL5625-01-543 by wenyaqi at 20210611 start
+58-obj-$(CONFIG_CHARGER_ETA6953) += eta6953_charger.o
+59-# HS03s for SR-AL5625-01-543 by wenyaqi at 20210611 end
+60-# HS03s for SR-AL5625-01-542 by wenyaqi at 20210609 start
+61-obj-$(CONFIG_CHARGER_SY6974) += sy6974_charger.o
+62-# HS03s for SR-AL5625-01-542 by wenyaqi at 20210609 end
+63-#HS04_T for DEAL6398A-1879 by shixuanxuan at 20221012 start
+64-obj-$(CONFIG_CHARGER_UPM6910) += upm6910_charger.o
+65-#HS04_T for DEAL6398A-1879 by shixuanxuan at 20221012 end
+--- source/sound/soc/codecs/Kconfig
+1348-	  MediaTek MT6359 is a codec which contain
+1349-	  three ADC for uplink path(MICs), and
+1350-	  three DAC for downlink path(handset,
+1351-	  headset, lineout).
+1352-
+1353-config SND_SOC_MT6366
+1354-	tristate
+1355-
+1356:config SND_SOC_MT6357_ACCDET
+1357-	tristate "MediaTek MT6357 ACCDET driver"
+1358-	default m
+1359-	help
+1360-	  ACCDET means Accessory Detection technology, MediaTek develop it
+1361-	  for ASoC codec soc-jack detection mechanism.
+1362-	  Select N if you don't have jack on board.
+1363-
+1364:config SND_SOC_MT6359_ACCDET
+1365-	tristate "MediaTek MT6359 ACCDET driver"
+1366-	default m
+1367-	help
+1368-	  ACCDET means Accessory Detection technology, MediaTek develop it
+1369-	  for ASoC codec soc-jack detection mechanism.
+1370-	  Select N if you don't have jack on board.
+1371-
+1372-config SND_SOC_MT6660
+1373-	tristate "Mediatek MT6660 speaker amplifier"
+1374-	depends on I2C
+1375-	select CRC32
+1376-	select CRYPTO_SHA256
+1377-	select CRYPTO_RSA
+1378-	help
+1379-	  MediaTek MT6660 is a smart power amplifier which contain
+1380-	  speaker protection, multi-band DRC, equalizer functions.
+1381-	  Select N if you don't have MT6660 on board.
+1382-	  Select M to build this as module.
+--- source/sound/soc/codecs/Makefile
+1-# SPDX-License-Identifier: GPL-2.0
+2-
+3-ifeq ($(CONFIG_SND_SOC_MT6359),y)
+4-  MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
+5-  subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
+6:  subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/accdet/mt6359
+7-else ifeq ($(CONFIG_SND_SOC_MT6359),m)
+8-  MTK_PLATFORM := $(subst ",,$(CONFIG_MTK_PLATFORM))
+9-  subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
+10:  subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/accdet/mt6359
+11-endif
+12-
+13-snd-soc-88pm860x-objs := 88pm860x-codec.o
+14-snd-soc-ab8500-codec-objs := ab8500-codec.o
+15-snd-soc-ac97-objs := ac97.o
+16-snd-soc-ad1836-objs := ad1836.o
+17-snd-soc-ad193x-objs := ad193x.o
+18-snd-soc-ad193x-spi-objs := ad193x-spi.o
+19-snd-soc-ad193x-i2c-objs := ad193x-i2c.o
+20-snd-soc-ad1980-objs := ad1980.o
+21-snd-soc-ad73311-objs := ad73311.o
+22-snd-soc-adau-utils-objs := adau-utils.o
+23-snd-soc-adau1373-objs := adau1373.o
+24-snd-soc-adau1701-objs := adau1701.o
+25-snd-soc-adau17x1-objs := adau17x1.o
+26-snd-soc-adau1761-objs := adau1761.o
+27-snd-soc-adau1761-i2c-objs := adau1761-i2c.o
+28-snd-soc-adau1761-spi-objs := adau1761-spi.o
+--
+112-snd-soc-max9850-objs := max9850.o
+113-snd-soc-max9860-objs := max9860.o
+114-snd-soc-mc13783-objs := mc13783.o
+115-snd-soc-ml26124-objs := ml26124.o
+116-snd-soc-msm8916-analog-objs := msm8916-wcd-analog.o
+117-snd-soc-msm8916-digital-objs := msm8916-wcd-digital.o
+118-snd-soc-mt6351-objs := mt6351.o
+119-snd-soc-mt6358-objs := mt6358.o
+120:snd-soc-mt6359-objs := mt6359.o
+121:snd-soc-mt6357-accdet-objs := mt6357-accdet.o
+122:snd-soc-mt6359-accdet-objs := mt6359-accdet.o
+123-snd-soc-mt6366-objs := mt6358.o
+124-snd-soc-mt6660-objs := mt6660.o
+125-snd-soc-nau8540-objs := nau8540.o
+126-snd-soc-nau8810-objs := nau8810.o
+127-snd-soc-nau8824-objs := nau8824.o
+128-snd-soc-nau8825-objs := nau8825.o
+129-snd-soc-hdmi-codec-objs := hdmi-codec.o
+130-snd-soc-pcm1681-objs := pcm1681.o
+131-snd-soc-pcm1789-codec-objs := pcm1789.o
+132-snd-soc-pcm1789-i2c-objs := pcm1789-i2c.o
+133-snd-soc-pcm179x-codec-objs := pcm179x.o
+134-snd-soc-pcm179x-i2c-objs := pcm179x-i2c.o
+135-snd-soc-pcm179x-spi-objs := pcm179x-spi.o
+136-snd-soc-pcm186x-objs := pcm186x.o
+137-snd-soc-pcm186x-i2c-objs := pcm186x-i2c.o
+138-snd-soc-pcm186x-spi-objs := pcm186x-spi.o
+139-snd-soc-pcm3008-objs := pcm3008.o
+140-snd-soc-pcm3168a-objs := pcm3168a.o
+--
+385-obj-$(CONFIG_SND_SOC_MAX9850)	+= snd-soc-max9850.o
+386-obj-$(CONFIG_SND_SOC_MAX9860)	+= snd-soc-max9860.o
+387-obj-$(CONFIG_SND_SOC_MC13783)	+= snd-soc-mc13783.o
+388-obj-$(CONFIG_SND_SOC_ML26124)	+= snd-soc-ml26124.o
+389-obj-$(CONFIG_SND_SOC_MSM8916_WCD_ANALOG) +=snd-soc-msm8916-analog.o
+390-obj-$(CONFIG_SND_SOC_MSM8916_WCD_DIGITAL) +=snd-soc-msm8916-digital.o
+391-obj-$(CONFIG_SND_SOC_MT6351)	+= snd-soc-mt6351.o
+392-obj-$(CONFIG_SND_SOC_MT6358)	+= snd-soc-mt6358.o
+393:obj-$(CONFIG_SND_SOC_MT6359)	+= snd-soc-mt6359.o
+394:obj-$(CONFIG_SND_SOC_MT6357_ACCDET) += mt6357-accdet.o
+395:obj-$(CONFIG_SND_SOC_MT6359_ACCDET) += mt6359-accdet.o
+396-obj-$(CONFIG_SND_SOC_MT6366)	+= snd-soc-mt6366.o
+397-obj-$(CONFIG_SND_SOC_MT6660)	+= snd-soc-mt6660.o
+398-obj-$(CONFIG_SND_SOC_NAU8540)   += snd-soc-nau8540.o
+399-obj-$(CONFIG_SND_SOC_NAU8810)   += snd-soc-nau8810.o
+400-obj-$(CONFIG_SND_SOC_NAU8824)   += snd-soc-nau8824.o
+401-obj-$(CONFIG_SND_SOC_NAU8825)   += snd-soc-nau8825.o
+402-obj-$(CONFIG_SND_SOC_HDMI_CODEC)	+= snd-soc-hdmi-codec.o
+403-obj-$(CONFIG_SND_SOC_PCM1681)	+= snd-soc-pcm1681.o
+404-obj-$(CONFIG_SND_SOC_PCM179X)	+= snd-soc-pcm179x-codec.o
+405-obj-$(CONFIG_SND_SOC_PCM1789_I2C)	+= snd-soc-pcm1789-i2c.o
+406-obj-$(CONFIG_SND_SOC_PCM1789)	+= snd-soc-pcm1789-codec.o
+407-obj-$(CONFIG_SND_SOC_PCM179X_I2C)	+= snd-soc-pcm179x-i2c.o
+408-obj-$(CONFIG_SND_SOC_PCM179X_SPI)	+= snd-soc-pcm179x-spi.o
+409-obj-$(CONFIG_SND_SOC_PCM186X)	+= snd-soc-pcm186x.o
+410-obj-$(CONFIG_SND_SOC_PCM186X_I2C)	+= snd-soc-pcm186x-i2c.o
+411-obj-$(CONFIG_SND_SOC_PCM186X_SPI)	+= snd-soc-pcm186x-spi.o
+412-obj-$(CONFIG_SND_SOC_PCM3008)	+= snd-soc-pcm3008.o
+413-obj-$(CONFIG_SND_SOC_PCM3168A)	+= snd-soc-pcm3168a.o
+--- source/drivers/misc/mediatek/accdet/Makefile
+1-subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/include/mt-plat/$(MTK_PLATFORM)/include
+2-subdir-ccflags-$(CONFIG_MACH_MT8167)+= -Werror -I$(srctree)/drivers/misc/mediatek/accdet/$(MTK_PLATFORM)
+3-
+4-#subdir-ccflags-y += -Werror -I$(srctree)/drivers/misc/mediatek/accdet/$(MTK_PLATFORM)
+5:subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6357)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6357
+6-subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6358)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6358
+7:subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6359)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6359
+8:subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6359P)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6359
+9:subdir-ccflags-$(CONFIG_MTK_PMIC_CHIP_MT6390)+= -I$(srctree)/drivers/misc/mediatek/accdet/mt6357
+10-
+11-obj-$(CONFIG_MTK_ACCDET) := accdet_drv.o
+12-
+13:obj-$(CONFIG_MTK_PMIC_CHIP_MT6357) += mt6357/
+14-obj-$(CONFIG_MTK_PMIC_CHIP_MT6358) += mt6358/
+15:obj-$(CONFIG_MTK_PMIC_CHIP_MT6359) += mt6359/
+16:obj-$(CONFIG_MTK_PMIC_CHIP_MT6359P) += mt6359/
+17:obj-$(CONFIG_MTK_PMIC_CHIP_MT6390) += mt6357/
+18-obj-$(CONFIG_MACH_MT8167) += mt8167/
+
+=== All PMIC symbol dependency references in Kconfig/Makefiles ===
+source/drivers/power/supply/Kconfig-656-	depends on MFD_MT6397
+source/drivers/power/supply/Kconfig-657-	default n
+source/drivers/power/supply/Kconfig-658-	help
+source/drivers/power/supply/Kconfig-659-	  Say Y to enable support for MTK battery Algorithm.
+source/drivers/power/supply/Kconfig-660-	  It is fuel gauge algorithm , The driver get various
+source/drivers/power/supply/Kconfig-661-	  battery information from hardware to calculate
+source/drivers/power/supply/Kconfig-662-	  Battery percentage.
+source/drivers/power/supply/Kconfig-663-
+source/drivers/power/supply/Kconfig:664:config BATTERY_MT6357
+source/drivers/power/supply/Kconfig-665-	tristate "MT6357 fuel gauge support"
+source/drivers/power/supply/Kconfig-666-	depends on MFD_MT6397
+source/drivers/power/supply/Kconfig-667-	depends on NET
+source/drivers/power/supply/Kconfig-668-	default m
+source/drivers/power/supply/Kconfig-669-	help
+source/drivers/power/supply/Kconfig-670-	  Say Y to enable support for MT6357 battery driver.
+source/drivers/power/supply/Kconfig-671-	  it measure battery current and temperature to provide
+source/drivers/power/supply/Kconfig-672-	  battery information , It issues interrupt when trigger
+source/drivers/power/supply/Kconfig-673-	  threshold is met.
+source/drivers/power/supply/Kconfig-674-
+source/drivers/power/supply/Kconfig:675:config BATTERY_MT6359
+source/drivers/power/supply/Kconfig-676-	tristate "MT6359 fuel gauge support"
+source/drivers/power/supply/Kconfig-677-	depends on MFD_MT6397
+source/drivers/power/supply/Kconfig-678-	depends on NET
+source/drivers/power/supply/Kconfig-679-	default m
+source/drivers/power/supply/Kconfig-680-	help
+source/drivers/power/supply/Kconfig-681-	  Say Y to enable support for MT6359 battery driver.
+source/drivers/power/supply/Kconfig-682-	  it measure battery current and temperature to provide
+source/drivers/power/supply/Kconfig-683-	  battery information , It issues interrupt when trigger
+source/drivers/power/supply/Kconfig-684-	  threshold is met.
+source/drivers/power/supply/Kconfig-685-
+source/drivers/power/supply/Kconfig-686-config CHARGER_MT6360
+source/drivers/power/supply/Kconfig-687-	tristate "Mediatek MT6360 Charger Driver"
+--
+source/drivers/power/supply/Makefile-30-obj-$(CONFIG_CHARGER_CROS_USBPD)	+= cros_usbpd-charger.o
+source/drivers/power/supply/Makefile-31-obj-$(CONFIG_CHARGER_BQ25601) += bq25601.o
+source/drivers/power/supply/Makefile-32-obj-$(CONFIG_CHARGER_RT9458) += rt9458.o
+source/drivers/power/supply/Makefile-33-obj-$(CONFIG_CHARGER_RT9465) += rt9465.o
+source/drivers/power/supply/Makefile-34-obj-$(CONFIG_CHARGER_RT9466) += rt9466.o
+source/drivers/power/supply/Makefile-35-obj-$(CONFIG_CHARGER_RT9467) += rt9467.o
+source/drivers/power/supply/Makefile-36-obj-$(CONFIG_CHARGER_RT9471) += rt9471.o
+source/drivers/power/supply/Makefile-37-obj-$(CONFIG_CHARGER_MT6360) += mt6360_charger.o
+source/drivers/power/supply/Makefile:38:obj-$(CONFIG_BATTERY_MT6357) += mt6357_battery.o
+source/drivers/power/supply/Makefile-39-mt6357_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o mtk_battery_algo.o  mt6357-gauge.o mtk_battery_daemon.o
+source/drivers/power/supply/Makefile:40:obj-$(CONFIG_BATTERY_MT6359) += mt6359_battery.o
+source/drivers/power/supply/Makefile-41-mt6359_battery-objs := mtk_battery_coulomb_service.o mtk_battery.o mtk_battery_algo.o mtk_battery_daemon.o mt6359-gauge.o
+source/drivers/power/supply/Makefile-42-obj-$(CONFIG_CHARGER_TYPE_MT6357) += mt6357-charger-type.o
+source/drivers/power/supply/Makefile-43-obj-$(CONFIG_MTK_CHARGER) += charger_class.o mtk_basic_charger.o mtk_charger.o mtk_charger_algorithm_class.o mtk_charger_intf.o adapter_class.o mtk_pd_adapter.o mtk_pd.o mtk_pd_hal.o mtk_pulse_charger.o
+source/drivers/power/supply/Makefile-44-obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_20_SUPPORT) += mtk_pe2.o mtk_pe2_hal.o
+source/drivers/power/supply/Makefile-45-obj-$(CONFIG_MTK_PUMP_EXPRESS_PLUS_SUPPORT) += mtk_pe.o mtk_pe_hal.o
+source/drivers/power/supply/Makefile-46-obj-$(CONFIG_MTK_PUMP_EXPRESS_40_SUPPORT) += mtk_pe4.o mtk_pe4_hal.o
+source/drivers/power/supply/Makefile-47-obj-$(CONFIG_CHARGER_MT6357) += mt6357-pulse-charger.o
+source/drivers/power/supply/Makefile-48-# HS03s for SR-AL5625-01-509 by wenyaqi at 20210527 start
+source/drivers/power/supply/Makefile-49-obj-$(CONFIG_CHARGER_BQ2560X) += bq2560x_charger.o
+source/drivers/power/supply/Makefile-50-# HS03s for SR-AL5625-01-509 by wenyaqi at 20210527 end
+source/drivers/power/supply/Makefile-51-# HS03s for SR-AL5625-01-510 by wenyaqi at 20210531 start
+source/drivers/power/supply/Makefile-52-obj-$(CONFIG_CHARGER_SGM41511) += sgm41511_charger.o
+--
+source/sound/soc/codecs/Kconfig-1348-	  MediaTek MT6359 is a codec which contain
+source/sound/soc/codecs/Kconfig-1349-	  three ADC for uplink path(MICs), and
+source/sound/soc/codecs/Kconfig-1350-	  three DAC for downlink path(handset,
+source/sound/soc/codecs/Kconfig-1351-	  headset, lineout).
+source/sound/soc/codecs/Kconfig-1352-
+source/sound/soc/codecs/Kconfig-1353-config SND_SOC_MT6366
+source/sound/soc/codecs/Kconfig-1354-	tristate
+source/sound/soc/codecs/Kconfig-1355-
+source/sound/soc/codecs/Kconfig:1356:config SND_SOC_MT6357_ACCDET
+source/sound/soc/codecs/Kconfig-1357-	tristate "MediaTek MT6357 ACCDET driver"
+source/sound/soc/codecs/Kconfig-1358-	default m
+source/sound/soc/codecs/Kconfig-1359-	help
+source/sound/soc/codecs/Kconfig-1360-	  ACCDET means Accessory Detection technology, MediaTek develop it
+source/sound/soc/codecs/Kconfig-1361-	  for ASoC codec soc-jack detection mechanism.
+source/sound/soc/codecs/Kconfig-1362-	  Select N if you don't have jack on board.
+source/sound/soc/codecs/Kconfig-1363-
+source/sound/soc/codecs/Kconfig:1364:config SND_SOC_MT6359_ACCDET
+source/sound/soc/codecs/Kconfig-1365-	tristate "MediaTek MT6359 ACCDET driver"
+source/sound/soc/codecs/Kconfig-1366-	default m
+source/sound/soc/codecs/Kconfig-1367-	help
+source/sound/soc/codecs/Kconfig-1368-	  ACCDET means Accessory Detection technology, MediaTek develop it
+source/sound/soc/codecs/Kconfig-1369-	  for ASoC codec soc-jack detection mechanism.
+source/sound/soc/codecs/Kconfig-1370-	  Select N if you don't have jack on board.
+source/sound/soc/codecs/Kconfig-1371-
+source/sound/soc/codecs/Kconfig-1372-config SND_SOC_MT6660
+source/sound/soc/codecs/Kconfig-1373-	tristate "Mediatek MT6660 speaker amplifier"
+source/sound/soc/codecs/Kconfig-1374-	depends on I2C
+source/sound/soc/codecs/Kconfig-1375-	select CRC32
+source/sound/soc/codecs/Kconfig-1376-	select CRYPTO_SHA256
+--
+source/sound/soc/codecs/Makefile-386-obj-$(CONFIG_SND_SOC_MAX9860)	+= snd-soc-max9860.o
+source/sound/soc/codecs/Makefile-387-obj-$(CONFIG_SND_SOC_MC13783)	+= snd-soc-mc13783.o
+source/sound/soc/codecs/Makefile-388-obj-$(CONFIG_SND_SOC_ML26124)	+= snd-soc-ml26124.o
+source/sound/soc/codecs/Makefile-389-obj-$(CONFIG_SND_SOC_MSM8916_WCD_ANALOG) +=snd-soc-msm8916-analog.o
+source/sound/soc/codecs/Makefile-390-obj-$(CONFIG_SND_SOC_MSM8916_WCD_DIGITAL) +=snd-soc-msm8916-digital.o
+source/sound/soc/codecs/Makefile-391-obj-$(CONFIG_SND_SOC_MT6351)	+= snd-soc-mt6351.o
+source/sound/soc/codecs/Makefile-392-obj-$(CONFIG_SND_SOC_MT6358)	+= snd-soc-mt6358.o
+source/sound/soc/codecs/Makefile-393-obj-$(CONFIG_SND_SOC_MT6359)	+= snd-soc-mt6359.o
+source/sound/soc/codecs/Makefile:394:obj-$(CONFIG_SND_SOC_MT6357_ACCDET) += mt6357-accdet.o
+source/sound/soc/codecs/Makefile:395:obj-$(CONFIG_SND_SOC_MT6359_ACCDET) += mt6359-accdet.o
+source/sound/soc/codecs/Makefile-396-obj-$(CONFIG_SND_SOC_MT6366)	+= snd-soc-mt6366.o
+source/sound/soc/codecs/Makefile-397-obj-$(CONFIG_SND_SOC_MT6660)	+= snd-soc-mt6660.o
+source/sound/soc/codecs/Makefile-398-obj-$(CONFIG_SND_SOC_NAU8540)   += snd-soc-nau8540.o
+source/sound/soc/codecs/Makefile-399-obj-$(CONFIG_SND_SOC_NAU8810)   += snd-soc-nau8810.o
+source/sound/soc/codecs/Makefile-400-obj-$(CONFIG_SND_SOC_NAU8824)   += snd-soc-nau8824.o
+source/sound/soc/codecs/Makefile-401-obj-$(CONFIG_SND_SOC_NAU8825)   += snd-soc-nau8825.o
+source/sound/soc/codecs/Makefile-402-obj-$(CONFIG_SND_SOC_HDMI_CODEC)	+= snd-soc-hdmi-codec.o
+source/sound/soc/codecs/Makefile-403-obj-$(CONFIG_SND_SOC_PCM1681)	+= snd-soc-pcm1681.o
+source/sound/soc/codecs/Makefile-404-obj-$(CONFIG_SND_SOC_PCM179X)	+= snd-soc-pcm179x-codec.o
+source/sound/soc/codecs/Makefile-405-obj-$(CONFIG_SND_SOC_PCM1789_I2C)	+= snd-soc-pcm1789-i2c.o
+source/sound/soc/codecs/Makefile-406-obj-$(CONFIG_SND_SOC_PCM1789)	+= snd-soc-pcm1789-codec.o
+source/sound/soc/codecs/Makefile-407-obj-$(CONFIG_SND_SOC_PCM179X_I2C)	+= snd-soc-pcm179x-i2c.o
+
+=== Exact source linker script ===
+/* SPDX-License-Identifier: GPL-2.0 */
+/*
+ * ld script to make ARM Linux kernel
+ * taken from the i386 version by Russell King
+ * Written by Martin Mares <mj@atrey.karlin.mff.cuni.cz>
+ */
+
+#include <asm-generic/vmlinux.lds.h>
+#include <asm/cache.h>
+#include <asm/kernel-pgtable.h>
+#include <asm/thread_info.h>
+#include <asm/memory.h>
+#include <asm/page.h>
+#include <asm/pgtable.h>
+
+#include "image.h"
+
+/* .exit.text needed in case of alternative patching */
+#define ARM_EXIT_KEEP(x)	x
+#define ARM_EXIT_DISCARD(x)
+
+OUTPUT_ARCH(aarch64)
+ENTRY(_text)
+
+jiffies = jiffies_64;
+
+
+#define HYPERVISOR_EXTABLE					\
+	. = ALIGN(SZ_8);					\
+	__start___kvm_ex_table = .;				\
+	*(__kvm_ex_table)					\
+	__stop___kvm_ex_table = .;
+
+#define HYPERVISOR_TEXT					\
+	/*						\
+	 * Align to 4 KB so that			\
+	 * a) the HYP vector table is at its minimum	\
+	 *    alignment of 2048 bytes			\
+	 * b) the HYP init code will not cross a page	\
+	 *    boundary if its size does not exceed	\
+	 *    4 KB (see related ASSERT() below)		\
+	 */						\
+	. = ALIGN(SZ_4K);				\
+	__hyp_idmap_text_start = .;			\
+	*(.hyp.idmap.text)				\
+	__hyp_idmap_text_end = .;			\
+	__hyp_text_start = .;				\
+	*(.hyp.text)					\
+	HYPERVISOR_EXTABLE				\
+	__hyp_text_end = .;
+
+#define IDMAP_TEXT					\
+	. = ALIGN(SZ_4K);				\
+	__idmap_text_start = .;				\
+	*(.idmap.text)					\
+	__idmap_text_end = .;
+
+#ifdef CONFIG_HIBERNATION
+#define HIBERNATE_TEXT					\
+	. = ALIGN(SZ_4K);				\
+	__hibernate_exit_text_start = .;		\
+	*(.hibernate_exit.text)				\
+	__hibernate_exit_text_end = .;
+#else
+#define HIBERNATE_TEXT
+#endif
+
+#ifdef CONFIG_UNMAP_KERNEL_AT_EL0
+#define TRAMP_TEXT					\
+	. = ALIGN(PAGE_SIZE);				\
+	__entry_tramp_text_start = .;			\
+	*(.entry.tramp.text)				\
+	. = ALIGN(PAGE_SIZE);				\
+	__entry_tramp_text_end = .;
+#else
+#define TRAMP_TEXT
+#endif
+
+/*
+ * The size of the PE/COFF section that covers the kernel image, which
+ * runs from stext to _edata, must be a round multiple of the PE/COFF
+ * FileAlignment, which we set to its minimum value of 0x200. 'stext'
+ * itself is 4 KB aligned, so padding out _edata to a 0x200 aligned
+ * boundary should be sufficient.
+ */
+PECOFF_FILE_ALIGNMENT = 0x200;
+
+#ifdef CONFIG_EFI
+#define PECOFF_EDATA_PADDING	\
+	.pecoff_edata_padding : { BYTE(0); . = ALIGN(PECOFF_FILE_ALIGNMENT); }
+#else
+#define PECOFF_EDATA_PADDING
+#endif
+
+SECTIONS
+{
+	/*
+	 * XXX: The linker does not define how output sections are
+	 * assigned to input sections when there are multiple statements
+	 * matching the same input section name.  There is no documented
+	 * order of matching.
+	 */
+	/DISCARD/ : {
+		ARM_EXIT_DISCARD(EXIT_TEXT)
+		ARM_EXIT_DISCARD(EXIT_DATA)
+		EXIT_CALL
+		*(.discard)
+		*(.discard.*)
+		*(.interp .dynamic)
+		*(.dynsym .dynstr .hash .gnu.hash)
+		*(.eh_frame)
+	}
+
+	. = KIMAGE_VADDR + TEXT_OFFSET;
+
+	.head.text : {
+		_text = .;
+		HEAD_TEXT
+	}
+	.text : {			/* Real text segment		*/
+		_stext = .;		/* Text and read-only data	*/
+			__exception_text_start = .;
+			*(.exception.text)
+			__exception_text_end = .;
+			IRQENTRY_TEXT
+			SOFTIRQENTRY_TEXT
+			ENTRY_TEXT
+			TEXT_TEXT
+			SCHED_TEXT
+			CPUIDLE_TEXT
+			LOCK_TEXT
+			KPROBES_TEXT
+			HYPERVISOR_TEXT
+			IDMAP_TEXT
+			HIBERNATE_TEXT
+			TRAMP_TEXT
+			*(.fixup)
+			*(.gnu.warning)
+		. = ALIGN(16);
+		*(.got)			/* Global offset table		*/
+	}
+
+	. = ALIGN(SEGMENT_ALIGN);
+	_etext = .;			/* End of text section */
+
+	RO_DATA(PAGE_SIZE)		/* everything from this point to     */
+	EXCEPTION_TABLE(8)		/* __init_begin will be marked RO NX */
+	NOTES
+
+	. = ALIGN(SEGMENT_ALIGN);
+	__init_begin = .;
+	__inittext_begin = .;
+
+	INIT_TEXT_SECTION(8)
+	.exit.text : {
+		ARM_EXIT_KEEP(EXIT_TEXT)
+	}
+
+	. = ALIGN(4);
+	.altinstructions : {
+		__alt_instructions = .;
+		*(.altinstructions)
+		__alt_instructions_end = .;
+	}
+	.altinstr_replacement : {
+		*(.altinstr_replacement)
+	}
+
+	. = ALIGN(PAGE_SIZE);
+	__inittext_end = .;
+	__initdata_begin = .;
+
+	.init.data : {
+		INIT_DATA
+		INIT_SETUP(16)
+		INIT_CALLS
+		CON_INITCALL
+		SECURITY_INITCALL
+		INIT_RAM_FS
+		*(.init.rodata.* .init.bss)	/* from the EFI stub */
+	}
+	.exit.data : {
+		ARM_EXIT_KEEP(EXIT_DATA)
+	}
+
+	PERCPU_SECTION(L1_CACHE_BYTES)
+
+	.rela.dyn : ALIGN(8) {
+		*(.rela .rela*)
+	}
+
+	__rela_offset	= ABSOLUTE(ADDR(.rela.dyn) - KIMAGE_VADDR);
+	__rela_size	= SIZEOF(.rela.dyn);
+
+#ifdef CONFIG_RELR
+	.relr.dyn : ALIGN(8) {
+		*(.relr.dyn)
+	}
+
+	__relr_offset	= ABSOLUTE(ADDR(.relr.dyn) - KIMAGE_VADDR);
+	__relr_size	= SIZEOF(.relr.dyn);
+#endif
+
+	. = ALIGN(SEGMENT_ALIGN);
+	__initdata_end = .;
+	__init_end = .;
+
+	_data = .;
+	_sdata = .;
+	RW_DATA_SECTION(L1_CACHE_BYTES, PAGE_SIZE, THREAD_ALIGN)
+
+	/*
+	 * Data written with the MMU off but read with the MMU on requires
+	 * cache lines to be invalidated, discarding up to a Cache Writeback
+	 * Granule (CWG) of data from the cache. Keep the section that
+	 * requires this type of maintenance to be in its own Cache Writeback
+	 * Granule (CWG) area so the cache maintenance operations don't
+	 * interfere with adjacent data.
+	 */
+	.mmuoff.data.write : ALIGN(SZ_2K) {
+		__mmuoff_data_start = .;
+		*(.mmuoff.data.write)
+	}
+	. = ALIGN(SZ_2K);
+	.mmuoff.data.read : {
+		*(.mmuoff.data.read)
+		__mmuoff_data_end = .;
+	}
+
+	PECOFF_EDATA_PADDING
+	__pecoff_data_rawsize = ABSOLUTE(. - __initdata_begin);
+	_edata = .;
+
+	BSS_SECTION(0, 0, 0)
+
+	. = ALIGN(PAGE_SIZE);
+	idmap_pg_dir = .;
+	. += IDMAP_DIR_SIZE;
+
+#ifdef CONFIG_UNMAP_KERNEL_AT_EL0
+	tramp_pg_dir = .;
+	. += PAGE_SIZE;
+#endif
+
+#ifdef CONFIG_ARM64_SW_TTBR0_PAN
+	reserved_ttbr0 = .;
+	. += RESERVED_TTBR0_SIZE;
+#endif
+	swapper_pg_dir = .;
+	. += SWAPPER_DIR_SIZE;
+	swapper_pg_end = .;
+
+	__pecoff_data_size = ABSOLUTE(. - __initdata_begin);
+	_end = .;
+
+	STABS_DEBUG
+
+	HEAD_SYMBOLS
+}
+
+/*
+ * The HYP init code and ID map text can't be longer than a page each,
+ * and should not cross a page boundary.
+ */
+ASSERT(__hyp_idmap_text_end - (__hyp_idmap_text_start & ~(SZ_4K - 1)) <= SZ_4K,
+	"HYP init code too big or misaligned")
+ASSERT(__idmap_text_end - (__idmap_text_start & ~(SZ_4K - 1)) <= SZ_4K,
+	"ID map text too big or misaligned")
+#ifdef CONFIG_HIBERNATION
+ASSERT(__hibernate_exit_text_end - (__hibernate_exit_text_start & ~(SZ_4K - 1))
+	<= SZ_4K, "Hibernate exit text too big or misaligned")
+#endif
+#ifdef CONFIG_UNMAP_KERNEL_AT_EL0
+ASSERT((__entry_tramp_text_end - __entry_tramp_text_start) <= 3*PAGE_SIZE,
+	"Entry trampoline text too big")
+#endif
+/*
+ * If padding is applied before .head.text, virt<->phys conversions will fail.
+ */
+ASSERT(_text == (KIMAGE_VADDR + TEXT_OFFSET), "HEAD is misaligned")
+
+=== Generated linker script and final vmlinux command ===
+--- source/out/arch/arm64/kernel/vmlinux.lds
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+OUTPUT_ARCH(aarch64)
+ENTRY(_text)
+
+jiffies = jiffies_64;
+PECOFF_FILE_ALIGNMENT = 0x200;
+SECTIONS
+{
+
+
+
+
+
+
+ /DISCARD/ : {
+
+
+  *(.exitcall.exit)
+  *(.discard)
+  *(.discard.*)
+  *(.interp .dynamic)
+  *(.dynsym .dynstr .hash .gnu.hash)
+  *(.eh_frame)
+ }
+
+ . = ((((((0xffffffffffffffff)) - (((1)) << (39)) + 1) + (0)) + (0x08000000))) + 0x00080000;
+
+ .head.text : {
+  _text = .;
+  KEEP(*(.head.text))
+ }
+ .text : {
+  _stext = .;
+   __exception_text_start = .;
+   *(.exception.text)
+   __exception_text_end = .;
+   . = ALIGN(8); __irqentry_text_start = .; *(.irqentry.text) __irqentry_text_end = .;
+   . = ALIGN(8); __softirqentry_text_start = .; *(.softirqentry.text) __softirqentry_text_end = .;
+   . = ALIGN(8); __entry_text_start = .; *(.entry.text) __entry_text_end = .;
+   . = ALIGN(8); *(.text.hot .text.hot.*) *(.text .text.fixup) *(.text.unlikely .text.unlikely.*) *(.text.unknown .text.unknown.*) *(.text.cfi) . = ALIGN(8); __noinstr_text_start = .; *(.noinstr.text) __noinstr_text_end = .; *(.text..refcount) *(.text..ftrace) *(.ref.text)
+   . = ALIGN(8); __sched_text_start = .; *(.sched.text) __sched_text_end = .;
+   . = ALIGN(8); __cpuidle_text_start = .; *(.cpuidle.text) __cpuidle_text_end = .;
+   . = ALIGN(8); __lock_text_start = .; *(.spinlock.text) __lock_text_end = .;
+   . = ALIGN(8); __kprobes_text_start = .; *(.kprobes.text) __kprobes_text_end = .;
+   . = ALIGN(0x00001000); __hyp_idmap_text_start = .; *(.hyp.idmap.text) __hyp_idmap_text_end = .; __hyp_text_start = .; *(.hyp.text) . = ALIGN(0x00000008); __start___kvm_ex_table = .; *(__kvm_ex_table) __stop___kvm_ex_table = .; __hyp_text_end = .;
+   . = ALIGN(0x00001000); __idmap_text_start = .; *(.idmap.text) __idmap_text_end = .;
+
+   . = ALIGN((1 << 12)); __entry_tramp_text_start = .; *(.entry.tramp.text) . = ALIGN((1 << 12)); __entry_tramp_text_end = .;
+   *(.fixup)
+   *(.gnu.warning)
+  . = ALIGN(16);
+  *(.got)
+ }
+
+ . = ALIGN(0x00010000);
+ _etext = .;
+
+ . = ALIGN(((1 << 12))); .rodata : AT(ADDR(.rodata) - 0) { __start_rodata = .; *(.rodata) *(.rodata.*) . = ALIGN(8); __start_ro_after_init = .; *(.data..ro_after_init) __end_ro_after_init = .; KEEP(*(__vermagic)) . = ALIGN(8); __start___tracepoints_ptrs = .; KEEP(*(__tracepoints_ptrs)) __stop___tracepoints_ptrs = .; *(__tracepoints_strings) } .rodata1 : AT(ADDR(.rodata1) - 0) { *(.rodata1) } .pci_fixup : AT(ADDR(.pci_fixup) - 0) { __start_pci_fixups_early = .; KEEP(*(.pci_fixup_early)) __end_pci_fixups_early = .; __start_pci_fixups_header = .; KEEP(*(.pci_fixup_header)) __end_pci_fixups_header = .; __start_pci_fixups_final = .; KEEP(*(.pci_fixup_final)) __end_pci_fixups_final = .; __start_pci_fixups_enable = .; KEEP(*(.pci_fixup_enable)) __end_pci_fixups_enable = .; __start_pci_fixups_resume = .; KEEP(*(.pci_fixup_resume)) __end_pci_fixups_resume = .; __start_pci_fixups_resume_early = .; KEEP(*(.pci_fixup_resume_early)) __end_pci_fixups_resume_early = .; __start_pci_fixups_suspend = .; KEEP(*(.pci_fixup_suspend)) __end_pci_fixups_suspend = .; __start_pci_fixups_suspend_late = .; KEEP(*(.pci_fixup_suspend_late)) __end_pci_fixups_suspend_late = .; } .builtin_fw : AT(ADDR(.builtin_fw) - 0) ALIGN(8) { __start_builtin_fw = .; KEEP(*(.builtin_fw)) __end_builtin_fw = .; } __ksymtab : AT(ADDR(__ksymtab) - 0) { __start___ksymtab = .; KEEP(*(SORT(___ksymtab+*))) __stop___ksymtab = .; } __ksymtab_gpl : AT(ADDR(__ksymtab_gpl) - 0) { __start___ksymtab_gpl = .; KEEP(*(SORT(___ksymtab_gpl+*))) __stop___ksymtab_gpl = .; } __ksymtab_unused : AT(ADDR(__ksymtab_unused) - 0) { __start___ksymtab_unused = .; KEEP(*(SORT(___ksymtab_unused+*))) __stop___ksymtab_unused = .; } __ksymtab_unused_gpl : AT(ADDR(__ksymtab_unused_gpl) - 0) { __start___ksymtab_unused_gpl = .; KEEP(*(SORT(___ksymtab_unused_gpl+*))) __stop___ksymtab_unused_gpl = .; } __ksymtab_gpl_future : AT(ADDR(__ksymtab_gpl_future) - 0) { __start___ksymtab_gpl_future = .; KEEP(*(SORT(___ksymtab_gpl_future+*))) __stop___ksymtab_gpl_future = .; } __kcrctab : AT(ADDR(__kcrctab) - 0) { __start___kcrctab = .; KEEP(*(SORT(___kcrctab+*))) __stop___kcrctab = .; } __kcrctab_gpl : AT(ADDR(__kcrctab_gpl) - 0) { __start___kcrctab_gpl = .; KEEP(*(SORT(___kcrctab_gpl+*))) __stop___kcrctab_gpl = .; } __kcrctab_unused : AT(ADDR(__kcrctab_unused) - 0) { __start___kcrctab_unused = .; KEEP(*(SORT(___kcrctab_unused+*))) __stop___kcrctab_unused = .; } __kcrctab_unused_gpl : AT(ADDR(__kcrctab_unused_gpl) - 0) { __start___kcrctab_unused_gpl = .; KEEP(*(SORT(___kcrctab_unused_gpl+*))) __stop___kcrctab_unused_gpl = .; } __kcrctab_gpl_future : AT(ADDR(__kcrctab_gpl_future) - 0) { __start___kcrctab_gpl_future = .; KEEP(*(SORT(___kcrctab_gpl_future+*))) __stop___kcrctab_gpl_future = .; } __ksymtab_strings : AT(ADDR(__ksymtab_strings) - 0) { *(__ksymtab_strings) } __init_rodata : AT(ADDR(__init_rodata) - 0) { *(.ref.rodata) } __param : AT(ADDR(__param) - 0) { __start___param = .; KEEP(*(__param)) __stop___param = .; } __modver : AT(ADDR(__modver) - 0) { __start___modver = .; KEEP(*(__modver)) __stop___modver = .; . = ALIGN(((1 << 12))); __end_rodata = .; } . = ALIGN(((1 << 12)));
+ . = ALIGN(8); __ex_table : AT(ADDR(__ex_table) - 0) { __start___ex_table = .; KEEP(*(__ex_table)) __stop___ex_table = .; }
+ .notes : AT(ADDR(.notes) - 0) { __start_notes = .; KEEP(*(.note.*)) __stop_notes = .; }
+
+ . = ALIGN(0x00010000);
+ __init_begin = .;
+ __inittext_begin = .;
+
+ . = ALIGN(8); .init.text : AT(ADDR(.init.text) - 0) { _sinittext = .; *(.init.text .init.text.*) *(.text.startup) *(.meminit.text*) _einittext = .; }
+ .exit.text : {
+  *(.exit.text) *(.text.exit) *(.memexit.text)
+ }
+
+ . = ALIGN(4);
+ .altinstructions : {
+  __alt_instructions = .;
+  *(.altinstructions)
+  __alt_instructions_end = .;
+ }
+ .altinstr_replacement : {
+  *(.altinstr_replacement)
+ }
+
+ . = ALIGN((1 << 12));
+ __inittext_end = .;
+ __initdata_begin = .;
+
+ .init.data : {
+  KEEP(*(SORT(___kentry+*))) *(.init.data init.data.*) *(.meminit.data*) . = ALIGN(8); __start_mcount_loc = .; KEEP(*(__mcount_loc)) __stop_mcount_loc = .; *(.init.rodata .init.rodata.*) . = ALIGN(8); __start_ftrace_events = .; KEEP(*(_ftrace_events)) __stop_ftrace_events = .; __start_ftrace_eval_maps = .; KEEP(*(_ftrace_eval_map)) __stop_ftrace_eval_maps = .; . = ALIGN(8); __start_kprobe_blacklist = .; KEEP(*(_kprobe_blacklist)) __stop_kprobe_blacklist = .; *(.meminit.rodata) . = ALIGN(8); __clk_of_table = .; KEEP(*(__clk_of_table)) KEEP(*(__clk_of_table_end)) . = ALIGN(8); __reservedmem_of_table = .; KEEP(*(__reservedmem_of_table)) KEEP(*(__reservedmem_of_table_end)) . = ALIGN(8); __timer_of_table = .; KEEP(*(__timer_of_table)) KEEP(*(__timer_of_table_end)) . = ALIGN(8); __cpu_method_of_table = .; KEEP(*(__cpu_method_of_table)) KEEP(*(__cpu_method_of_table_end)) . = ALIGN(8); __cpuidle_method_of_table = .; KEEP(*(__cpuidle_method_of_table)) KEEP(*(__cpuidle_method_of_table_end)) . = ALIGN(32); __dtb_start = .; KEEP(*(.dtb.init.rodata)) __dtb_end = .; . = ALIGN(8); __irqchip_of_table = .; KEEP(*(__irqchip_of_table)) KEEP(*(__irqchip_of_table_end)) . = ALIGN(8); __earlycon_table = .; KEEP(*(__earlycon_table)) __earlycon_table_end = .;
+  . = ALIGN(16); __setup_start = .; KEEP(*(.init.setup)) __setup_end = .;
+  __initcall_start = .; KEEP(*(.initcallearly.init)) __initcall0_start = .; KEEP(*(.initcall0.init)) KEEP(*(.initcall0s.init)) __initcall1_start = .; KEEP(*(.initcall1.init)) KEEP(*(.initcall1s.init)) __initcall2_start = .; KEEP(*(.initcall2.init)) KEEP(*(.initcall2s.init)) __initcall3_start = .; KEEP(*(.initcall3.init)) KEEP(*(.initcall3s.init)) __initcall4_start = .; KEEP(*(.initcall4.init)) KEEP(*(.initcall4s.init)) __initcall5_start = .; KEEP(*(.initcall5.init)) KEEP(*(.initcall5s.init)) __initcallrootfs_start = .; KEEP(*(.initcallrootfs.init)) KEEP(*(.initcallrootfss.init)) __initcall6_start = .; KEEP(*(.initcall6.init)) KEEP(*(.initcall6s.init)) __initcall7_start = .; KEEP(*(.initcall7.init)) KEEP(*(.initcall7s.init)) __initcall_end = .;
+  __con_initcall_start = .; KEEP(*(.con_initcall.init)) __con_initcall_end = .;
+  __security_initcall_start = .; KEEP(*(.security_initcall.init)) __security_initcall_end = .;
+  . = ALIGN(4); __initramfs_start = .; KEEP(*(.init.ramfs)) . = ALIGN(8); KEEP(*(.init.ramfs.info))
+  *(.init.rodata.* .init.bss)
+ }
+ .exit.data : {
+  *(.exit.data .exit.data.*) *(.fini_array .fini_array.*) *(.dtors .dtors.*) *(.memexit.data*) *(.memexit.rodata*)
+ }
+
+ . = ALIGN((1 << 12)); .data..percpu : AT(ADDR(.data..percpu) - 0) { __per_cpu_load = .; __per_cpu_start = .; *(.data..percpu..first) . = ALIGN((1 << 12)); *(.data..percpu..page_aligned) . = ALIGN((1 << (6))); *(.data..percpu..read_mostly) . = ALIGN((1 << (6))); *(.data..percpu) *(.data..percpu..shared_aligned) __per_cpu_end = .; }
+
+ .rela.dyn : ALIGN(8) {
+  *(.rela .rela*)
+ }
+
+ __rela_offset = ABSOLUTE(ADDR(.rela.dyn) - ((((((0xffffffffffffffff)) - (((1)) << (39)) + 1) + (0)) + (0x08000000))));
+ __rela_size = SIZEOF(.rela.dyn);
+ . = ALIGN(0x00010000);
+ __initdata_end = .;
+ __init_end = .;
+
+ _data = .;
+ _sdata = .;
+ . = ALIGN((1 << 12)); .data : AT(ADDR(.data) - 0) { . = ALIGN((((1)) << (14 + 0))); __start_init_task = .; init_thread_union = .; init_stack = .; KEEP(*(.data..init_task)) KEEP(*(.data..init_thread_info)) . = __start_init_task + (((1)) << (14 + 0)); __end_init_task = .; . = ALIGN((1 << 12)); __nosave_begin = .; *(.data..nosave) . = ALIGN((1 << 12)); __nosave_end = .; . = ALIGN((1 << 12)); *(.data..page_aligned) . = ALIGN((1 << 12)); . = ALIGN((1 << (6))); *(.data..cacheline_aligned) . = ALIGN((1 << (6))); *(.data..read_mostly) . = ALIGN((1 << (6))); *(.xiptext) *(.data) *(.ref.data) *(.data..shared_aligned) *(.data.unlikely) __start_once = .; *(.data.once) __end_once = .; . = ALIGN(32); *(__tracepoints) . = ALIGN(8); __start___jump_table = .; KEEP(*(__jump_table)) __stop___jump_table = .; . = ALIGN(8); __start___verbose = .; KEEP(*(__verbose)) __stop___verbose = .; __start___trace_bprintk_fmt = .; KEEP(*(__trace_printk_fmt)) __stop___trace_bprintk_fmt = .; . = ALIGN(32); __start__bpf_raw_tp = .; KEEP(*(__bpf_raw_tp_map)) __stop__bpf_raw_tp = .; __start___tracepoint_str = .; KEEP(*(__tracepoint_str)) __stop___tracepoint_str = .; CONSTRUCTORS } . = ALIGN(8); __bug_table : AT(ADDR(__bug_table) - 0) { __start___bug_table = .; KEEP(*(__bug_table)) __stop___bug_table = .; }
+ .mmuoff.data.write : ALIGN(0x00000800) {
+  __mmuoff_data_start = .;
+  *(.mmuoff.data.write)
+ }
+ . = ALIGN(0x00000800);
+ .mmuoff.data.read : {
+  *(.mmuoff.data.read)
+  __mmuoff_data_end = .;
+ }
+
+
+ __pecoff_data_rawsize = ABSOLUTE(. - __initdata_begin);
+ _edata = .;
+
+ . = ALIGN(0); __bss_start = .; . = ALIGN(0); .sbss : AT(ADDR(.sbss) - 0) { *(.dynsbss) *(.sbss) *(.scommon) } . = ALIGN(0); .bss : AT(ADDR(.bss) - 0) { . = ALIGN((1 << 12)); *(.bss..page_aligned) . = ALIGN((1 << 12)); *(.dynbss) *(.bss) *(COMMON) } . = ALIGN(0); __bss_stop = .;
+
+ . = ALIGN((1 << 12));
+ idmap_pg_dir = .;
+ . += ((((((48)) - 4) / (12 - 3)) - 1) * (1 << 12));
+
+
+ tramp_pg_dir = .;
+ . += (1 << 12);
+
+
+
+ reserved_ttbr0 = .;
+ . += ((1 << 12));
+
+ swapper_pg_dir = .;
+ . += ((1 << 12) * ( 1 + (((((_end)) >> (((12 - 3) * (4 - (4 - 3)) + 3))) - (((((((((0xffffffffffffffff)) - (((1)) << (39)) + 1) + (0)) + (0x08000000))) + 0x00080000)) >> (((12 - 3) * (4 - (4 - 3)) + 3))) + 1 + (0))) + (0) + (0)));
+ swapper_pg_end = .;
+
+ __pecoff_data_size = ABSOLUTE(. - __initdata_begin);
+ _end = .;
+
+ .stab 0 : { *(.stab) } .stabstr 0 : { *(.stabstr) } .stab.excl 0 : { *(.stab.excl) } .stab.exclstr 0 : { *(.stab.exclstr) } .stab.index 0 : { *(.stab.index) } .stab.indexstr 0 : { *(.stab.indexstr) } .comment 0 : { *(.comment) }
+
+ _kernel_size_le_lo32 = (((_end - _text) & 0xffffffff) & 0xffffffff); _kernel_size_le_hi32 = (((_end - _text) >> 32) & 0xffffffff); _kernel_offset_le_lo32 = (((0x00080000) & 0xffffffff) & 0xffffffff); _kernel_offset_le_hi32 = (((0x00080000) >> 32) & 0xffffffff); _kernel_flags_le_lo32 = (((((0 << 0) | (((12 - 10) / 2) << 1) | (1 << 3))) & 0xffffffff) & 0xffffffff); _kernel_flags_le_hi32 = (((((0 << 0) | (((12 - 10) / 2) << 1) | (1 << 3))) >> 32) & 0xffffffff);
+}
+
+
+
+
+
+ASSERT(__hyp_idmap_text_end - (__hyp_idmap_text_start & ~(0x00001000 - 1)) <= 0x00001000,
+ "HYP init code too big or misaligned")
+ASSERT(__idmap_text_end - (__idmap_text_start & ~(0x00001000 - 1)) <= 0x00001000,
+ "ID map text too big or misaligned")
+
+
+
+
+
+ASSERT((__entry_tramp_text_end - __entry_tramp_text_start) <= 3*(1 << 12),
+ "Entry trampoline text too big")
+
+
+
+
+ASSERT(_text == (((((((0xffffffffffffffff)) - (((1)) << (39)) + 1) + (0)) + (0x08000000))) + 0x00080000), "HEAD is misaligned")
+--- source/out/.vmlinux.cmd
+cmd_vmlinux := /bin/bash ../scripts/link-vmlinux.sh /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/ld.lld -EL  -maarch64elf --no-undefined -X -z norelro --fix-cortex-a53-843419  --build-id ;  true
+
+=== Other generated vmlinux command files ===
+source/out/.vmlinux.cmd
+source/out/arch/arm64/kernel/vmlinux.lds
+
+=== Relevant linker flags and PHDR/section rules ===
+source/arch/arm64/Makefile-5-# architecture-specific flags and dependencies.
+source/arch/arm64/Makefile-6-#
+source/arch/arm64/Makefile-7-# This file is subject to the terms and conditions of the GNU General Public
+source/arch/arm64/Makefile-8-# License.  See the file "COPYING" in the main directory of this archive
+source/arch/arm64/Makefile-9-# for more details.
+source/arch/arm64/Makefile-10-#
+source/arch/arm64/Makefile-11-# Copyright (C) 1995-2001 by Russell King
+source/arch/arm64/Makefile-12-
+source/arch/arm64/Makefile:13:LDFLAGS_vmlinux	:=--no-undefined -X -z norelro
+source/arch/arm64/Makefile-14-CPPFLAGS_vmlinux.lds = -DTEXT_OFFSET=$(TEXT_OFFSET)
+source/arch/arm64/Makefile-15-GZFLAGS		:=-9
+source/arch/arm64/Makefile-16-
+source/arch/arm64/Makefile-17-ifeq ($(CONFIG_RELOCATABLE), y)
+source/arch/arm64/Makefile-18-# Pass --no-apply-dynamic-relocs to restore pre-binutils-2.27 behaviour
+source/arch/arm64/Makefile-19-# for relative relocs, since this leads to better Image compression
+source/arch/arm64/Makefile-20-# with the relocation offsets always being zero.
+source/arch/arm64/Makefile:21:LDFLAGS_vmlinux		+= -shared -Bsymbolic -z notext \
+source/arch/arm64/Makefile-22-			$(call ld-option, --no-apply-dynamic-relocs)
+source/arch/arm64/Makefile-23-endif
+source/arch/arm64/Makefile-24-
+source/arch/arm64/Makefile-25-ifeq ($(CONFIG_ARM64_ERRATUM_843419),y)
+source/arch/arm64/Makefile-26-  ifeq ($(call ld-option, --fix-cortex-a53-843419),)
+source/arch/arm64/Makefile-27-$(warning ld does not support --fix-cortex-a53-843419; kernel may be susceptible to erratum)
+source/arch/arm64/Makefile-28-  else
+source/arch/arm64/Makefile:29:LDFLAGS_vmlinux	+= --fix-cortex-a53-843419
+source/arch/arm64/Makefile-30-  endif
+source/arch/arm64/Makefile-31-endif
+source/arch/arm64/Makefile-32-
+source/arch/arm64/Makefile-33-KBUILD_DEFCONFIG := defconfig
+source/arch/arm64/Makefile-34-
+source/arch/arm64/Makefile-35-# Check for binutils support for specific extensions
+source/arch/arm64/Makefile-36-lseinstr := $(call as-instr,.arch_extension lse,-DCONFIG_AS_LSE=1)
+source/arch/arm64/Makefile-37-
+source/arch/arm64/Makefile-38-ifeq ($(CONFIG_ARM64_LSE_ATOMICS), y)
+source/arch/arm64/Makefile-39-  ifeq ($(lseinstr),)
+source/arch/arm64/Makefile-40-$(warning LSE atomics not supported by binutils)
+source/arch/arm64/Makefile-41-  endif
+source/arch/arm64/Makefile-42-endif
+source/arch/arm64/Makefile-43-
+--
+source/arch/arm64/kernel/vmlinux.lds.S-165-	.altinstr_replacement : {
+source/arch/arm64/kernel/vmlinux.lds.S-166-		*(.altinstr_replacement)
+source/arch/arm64/kernel/vmlinux.lds.S-167-	}
+source/arch/arm64/kernel/vmlinux.lds.S-168-
+source/arch/arm64/kernel/vmlinux.lds.S-169-	. = ALIGN(PAGE_SIZE);
+source/arch/arm64/kernel/vmlinux.lds.S-170-	__inittext_end = .;
+source/arch/arm64/kernel/vmlinux.lds.S-171-	__initdata_begin = .;
+source/arch/arm64/kernel/vmlinux.lds.S-172-
+source/arch/arm64/kernel/vmlinux.lds.S:173:	.init.data : {
+source/arch/arm64/kernel/vmlinux.lds.S-174-		INIT_DATA
+source/arch/arm64/kernel/vmlinux.lds.S-175-		INIT_SETUP(16)
+source/arch/arm64/kernel/vmlinux.lds.S-176-		INIT_CALLS
+source/arch/arm64/kernel/vmlinux.lds.S-177-		CON_INITCALL
+source/arch/arm64/kernel/vmlinux.lds.S-178-		SECURITY_INITCALL
+source/arch/arm64/kernel/vmlinux.lds.S-179-		INIT_RAM_FS
+source/arch/arm64/kernel/vmlinux.lds.S:180:		*(.init.rodata.* .init.bss)	/* from the EFI stub */
+source/arch/arm64/kernel/vmlinux.lds.S-181-	}
+source/arch/arm64/kernel/vmlinux.lds.S:182:	.exit.data : {
+source/arch/arm64/kernel/vmlinux.lds.S-183-		ARM_EXIT_KEEP(EXIT_DATA)
+source/arch/arm64/kernel/vmlinux.lds.S-184-	}
+source/arch/arm64/kernel/vmlinux.lds.S-185-
+source/arch/arm64/kernel/vmlinux.lds.S-186-	PERCPU_SECTION(L1_CACHE_BYTES)
+source/arch/arm64/kernel/vmlinux.lds.S-187-
+source/arch/arm64/kernel/vmlinux.lds.S-188-	.rela.dyn : ALIGN(8) {
+source/arch/arm64/kernel/vmlinux.lds.S-189-		*(.rela .rela*)
+source/arch/arm64/kernel/vmlinux.lds.S-190-	}
+source/arch/arm64/kernel/vmlinux.lds.S-191-
+source/arch/arm64/kernel/vmlinux.lds.S-192-	__rela_offset	= ABSOLUTE(ADDR(.rela.dyn) - KIMAGE_VADDR);
+source/arch/arm64/kernel/vmlinux.lds.S-193-	__rela_size	= SIZEOF(.rela.dyn);
+source/arch/arm64/kernel/vmlinux.lds.S-194-
+source/arch/arm64/kernel/vmlinux.lds.S-195-#ifdef CONFIG_RELR
+source/arch/arm64/kernel/vmlinux.lds.S-196-	.relr.dyn : ALIGN(8) {
+--
+source/arch/arm64/kernel/vmlinux.lds.S-212-	/*
+source/arch/arm64/kernel/vmlinux.lds.S-213-	 * Data written with the MMU off but read with the MMU on requires
+source/arch/arm64/kernel/vmlinux.lds.S-214-	 * cache lines to be invalidated, discarding up to a Cache Writeback
+source/arch/arm64/kernel/vmlinux.lds.S-215-	 * Granule (CWG) of data from the cache. Keep the section that
+source/arch/arm64/kernel/vmlinux.lds.S-216-	 * requires this type of maintenance to be in its own Cache Writeback
+source/arch/arm64/kernel/vmlinux.lds.S-217-	 * Granule (CWG) area so the cache maintenance operations don't
+source/arch/arm64/kernel/vmlinux.lds.S-218-	 * interfere with adjacent data.
+source/arch/arm64/kernel/vmlinux.lds.S-219-	 */
+source/arch/arm64/kernel/vmlinux.lds.S:220:	.mmuoff.data.write : ALIGN(SZ_2K) {
+source/arch/arm64/kernel/vmlinux.lds.S-221-		__mmuoff_data_start = .;
+source/arch/arm64/kernel/vmlinux.lds.S:222:		*(.mmuoff.data.write)
+source/arch/arm64/kernel/vmlinux.lds.S-223-	}
+source/arch/arm64/kernel/vmlinux.lds.S-224-	. = ALIGN(SZ_2K);
+source/arch/arm64/kernel/vmlinux.lds.S:225:	.mmuoff.data.read : {
+source/arch/arm64/kernel/vmlinux.lds.S:226:		*(.mmuoff.data.read)
+source/arch/arm64/kernel/vmlinux.lds.S-227-		__mmuoff_data_end = .;
+source/arch/arm64/kernel/vmlinux.lds.S-228-	}
+source/arch/arm64/kernel/vmlinux.lds.S-229-
+source/arch/arm64/kernel/vmlinux.lds.S-230-	PECOFF_EDATA_PADDING
+source/arch/arm64/kernel/vmlinux.lds.S-231-	__pecoff_data_rawsize = ABSOLUTE(. - __initdata_begin);
+source/arch/arm64/kernel/vmlinux.lds.S-232-	_edata = .;
+source/arch/arm64/kernel/vmlinux.lds.S-233-
+source/arch/arm64/kernel/vmlinux.lds.S-234-	BSS_SECTION(0, 0, 0)
+source/arch/arm64/kernel/vmlinux.lds.S-235-
+source/arch/arm64/kernel/vmlinux.lds.S-236-	. = ALIGN(PAGE_SIZE);
+source/arch/arm64/kernel/vmlinux.lds.S-237-	idmap_pg_dir = .;
+source/arch/arm64/kernel/vmlinux.lds.S-238-	. += IDMAP_DIR_SIZE;
+source/arch/arm64/kernel/vmlinux.lds.S-239-
+source/arch/arm64/kernel/vmlinux.lds.S-240-#ifdef CONFIG_UNMAP_KERNEL_AT_EL0
+--
+source/include/asm-generic/vmlinux.lds.h-54-#define LOAD_OFFSET 0
+source/include/asm-generic/vmlinux.lds.h-55-#endif
+source/include/asm-generic/vmlinux.lds.h-56-
+source/include/asm-generic/vmlinux.lds.h-57-/* Align . to a 8 byte boundary equals to maximum function alignment. */
+source/include/asm-generic/vmlinux.lds.h-58-#define ALIGN_FUNCTION()  . = ALIGN(8)
+source/include/asm-generic/vmlinux.lds.h-59-
+source/include/asm-generic/vmlinux.lds.h-60-/*
+source/include/asm-generic/vmlinux.lds.h-61- * LD_DEAD_CODE_DATA_ELIMINATION option enables -fdata-sections, which
+source/include/asm-generic/vmlinux.lds.h:62: * generates .data.identifier sections, which need to be pulled in with
+source/include/asm-generic/vmlinux.lds.h:63: * .data. We don't want to pull in .data..other sections, which Linux
+source/include/asm-generic/vmlinux.lds.h-64- * has defined. Same for text and bss.
+source/include/asm-generic/vmlinux.lds.h-65- *
+source/include/asm-generic/vmlinux.lds.h:66: * RODATA_MAIN is not used because existing code already defines .rodata.x
+source/include/asm-generic/vmlinux.lds.h-67- * sections to be brought in with rodata.
+source/include/asm-generic/vmlinux.lds.h-68- */
+source/include/asm-generic/vmlinux.lds.h-69-#if defined(CONFIG_LD_DEAD_CODE_DATA_ELIMINATION) || defined(CONFIG_LTO_CLANG)
+source/include/asm-generic/vmlinux.lds.h-70-#define TEXT_MAIN .text .text.[0-9a-zA-Z_]*
+source/include/asm-generic/vmlinux.lds.h-71-#define TEXT_CFI_MAIN .text.[0-9a-zA-Z_]*.cfi
+source/include/asm-generic/vmlinux.lds.h:72:#define DATA_MAIN .data .data.[0-9a-zA-Z_]* .data..L* .data..compoundliteral*
+source/include/asm-generic/vmlinux.lds.h-73-#define SDATA_MAIN .sdata .sdata.[0-9a-zA-Z_]*
+source/include/asm-generic/vmlinux.lds.h:74:#define RODATA_MAIN .rodata .rodata.[0-9a-zA-Z_]* .rodata..L*
+source/include/asm-generic/vmlinux.lds.h-75-#define BSS_MAIN .bss .bss.[0-9a-zA-Z_]* .bss..compoundliteral*
+source/include/asm-generic/vmlinux.lds.h-76-#define SBSS_MAIN .sbss .sbss.[0-9a-zA-Z_]*
+source/include/asm-generic/vmlinux.lds.h-77-#else
+source/include/asm-generic/vmlinux.lds.h-78-#define TEXT_MAIN .text
+source/include/asm-generic/vmlinux.lds.h-79-#define TEXT_CFI_MAIN .text.cfi
+source/include/asm-generic/vmlinux.lds.h:80:#define DATA_MAIN .data
+source/include/asm-generic/vmlinux.lds.h-81-#define SDATA_MAIN .sdata
+source/include/asm-generic/vmlinux.lds.h:82:#define RODATA_MAIN .rodata
+source/include/asm-generic/vmlinux.lds.h-83-#define BSS_MAIN .bss
+source/include/asm-generic/vmlinux.lds.h-84-#define SBSS_MAIN .sbss
+source/include/asm-generic/vmlinux.lds.h-85-#endif
+source/include/asm-generic/vmlinux.lds.h-86-
+source/include/asm-generic/vmlinux.lds.h-87-/*
+source/include/asm-generic/vmlinux.lds.h-88- * Align to a 32 byte boundary equal to the
+source/include/asm-generic/vmlinux.lds.h-89- * alignment gcc 4.5 uses for a struct
+source/include/asm-generic/vmlinux.lds.h-90- */
+source/include/asm-generic/vmlinux.lds.h-91-#define STRUCT_ALIGNMENT 32
+source/include/asm-generic/vmlinux.lds.h-92-#define STRUCT_ALIGN() . = ALIGN(STRUCT_ALIGNMENT)
+source/include/asm-generic/vmlinux.lds.h-93-
+source/include/asm-generic/vmlinux.lds.h-94-/* The actual configuration determine if the init/exit sections
+source/include/asm-generic/vmlinux.lds.h-95- * are handled as text/data or they can be discarded (which
+source/include/asm-generic/vmlinux.lds.h-96- * often happens at runtime)
+--
+source/include/asm-generic/vmlinux.lds.h-230-	__##name##_acpi_probe_table_end = .;
+source/include/asm-generic/vmlinux.lds.h-231-#else
+source/include/asm-generic/vmlinux.lds.h-232-#define ACPI_PROBE_TABLE(name)
+source/include/asm-generic/vmlinux.lds.h-233-#endif
+source/include/asm-generic/vmlinux.lds.h-234-
+source/include/asm-generic/vmlinux.lds.h-235-#define KERNEL_DTB()							\
+source/include/asm-generic/vmlinux.lds.h-236-	STRUCT_ALIGN();							\
+source/include/asm-generic/vmlinux.lds.h-237-	__dtb_start = .;						\
+source/include/asm-generic/vmlinux.lds.h:238:	KEEP(*(.dtb.init.rodata))					\
+source/include/asm-generic/vmlinux.lds.h-239-	__dtb_end = .;
+source/include/asm-generic/vmlinux.lds.h-240-
+source/include/asm-generic/vmlinux.lds.h-241-/*
+source/include/asm-generic/vmlinux.lds.h:242: * .data section
+source/include/asm-generic/vmlinux.lds.h-243- */
+source/include/asm-generic/vmlinux.lds.h-244-#define DATA_DATA							\
+source/include/asm-generic/vmlinux.lds.h-245-	*(.xiptext)							\
+source/include/asm-generic/vmlinux.lds.h-246-	*(DATA_MAIN)							\
+source/include/asm-generic/vmlinux.lds.h:247:	*(.ref.data)							\
+source/include/asm-generic/vmlinux.lds.h:248:	*(.data..shared_aligned) /* percpu related */			\
+source/include/asm-generic/vmlinux.lds.h:249:	MEM_KEEP(init.data*)						\
+source/include/asm-generic/vmlinux.lds.h:250:	MEM_KEEP(exit.data*)						\
+source/include/asm-generic/vmlinux.lds.h:251:	*(.data.unlikely)						\
+source/include/asm-generic/vmlinux.lds.h-252-	__start_once = .;						\
+source/include/asm-generic/vmlinux.lds.h:253:	*(.data.once)							\
+source/include/asm-generic/vmlinux.lds.h-254-	__end_once = .;							\
+source/include/asm-generic/vmlinux.lds.h-255-	STRUCT_ALIGN();							\
+source/include/asm-generic/vmlinux.lds.h-256-	*(__tracepoints)						\
+source/include/asm-generic/vmlinux.lds.h-257-	/* implement dynamic printk debug */				\
+source/include/asm-generic/vmlinux.lds.h-258-	. = ALIGN(8);                                                   \
+source/include/asm-generic/vmlinux.lds.h-259-	__start___jump_table = .;					\
+source/include/asm-generic/vmlinux.lds.h-260-	KEEP(*(__jump_table))                                           \
+source/include/asm-generic/vmlinux.lds.h-261-	__stop___jump_table = .;					\
+source/include/asm-generic/vmlinux.lds.h-262-	. = ALIGN(8);							\
+source/include/asm-generic/vmlinux.lds.h-263-	__start___verbose = .;						\
+source/include/asm-generic/vmlinux.lds.h-264-	KEEP(*(__verbose))                                              \
+source/include/asm-generic/vmlinux.lds.h-265-	__stop___verbose = .;						\
+source/include/asm-generic/vmlinux.lds.h-266-	LIKELY_PROFILE()		       				\
+source/include/asm-generic/vmlinux.lds.h-267-	BRANCH_PROFILE()						\
+--
+source/include/asm-generic/vmlinux.lds.h-270-	TRACEPOINT_STR()
+source/include/asm-generic/vmlinux.lds.h-271-
+source/include/asm-generic/vmlinux.lds.h-272-/*
+source/include/asm-generic/vmlinux.lds.h-273- * Data section helpers
+source/include/asm-generic/vmlinux.lds.h-274- */
+source/include/asm-generic/vmlinux.lds.h-275-#define NOSAVE_DATA							\
+source/include/asm-generic/vmlinux.lds.h-276-	. = ALIGN(PAGE_SIZE);						\
+source/include/asm-generic/vmlinux.lds.h-277-	__nosave_begin = .;						\
+source/include/asm-generic/vmlinux.lds.h:278:	*(.data..nosave)						\
+source/include/asm-generic/vmlinux.lds.h-279-	. = ALIGN(PAGE_SIZE);						\
+source/include/asm-generic/vmlinux.lds.h-280-	__nosave_end = .;
+source/include/asm-generic/vmlinux.lds.h-281-
+source/include/asm-generic/vmlinux.lds.h-282-#define PAGE_ALIGNED_DATA(page_align)					\
+source/include/asm-generic/vmlinux.lds.h-283-	. = ALIGN(page_align);						\
+source/include/asm-generic/vmlinux.lds.h:284:	*(.data..page_aligned)						\
+source/include/asm-generic/vmlinux.lds.h-285-	. = ALIGN(page_align);
+source/include/asm-generic/vmlinux.lds.h-286-
+source/include/asm-generic/vmlinux.lds.h-287-#define READ_MOSTLY_DATA(align)						\
+source/include/asm-generic/vmlinux.lds.h-288-	. = ALIGN(align);						\
+source/include/asm-generic/vmlinux.lds.h:289:	*(.data..read_mostly)						\
+source/include/asm-generic/vmlinux.lds.h-290-	. = ALIGN(align);
+source/include/asm-generic/vmlinux.lds.h-291-
+source/include/asm-generic/vmlinux.lds.h-292-#define CACHELINE_ALIGNED_DATA(align)					\
+source/include/asm-generic/vmlinux.lds.h-293-	. = ALIGN(align);						\
+source/include/asm-generic/vmlinux.lds.h:294:	*(.data..cacheline_aligned)
+source/include/asm-generic/vmlinux.lds.h-295-
+source/include/asm-generic/vmlinux.lds.h-296-#define INIT_TASK_DATA(align)						\
+source/include/asm-generic/vmlinux.lds.h-297-	. = ALIGN(align);						\
+source/include/asm-generic/vmlinux.lds.h-298-	__start_init_task = .;						\
+source/include/asm-generic/vmlinux.lds.h-299-	init_thread_union = .;						\
+source/include/asm-generic/vmlinux.lds.h-300-	init_stack = .;							\
+source/include/asm-generic/vmlinux.lds.h:301:	KEEP(*(.data..init_task))					\
+source/include/asm-generic/vmlinux.lds.h:302:	KEEP(*(.data..init_thread_info))				\
+source/include/asm-generic/vmlinux.lds.h-303-	. = __start_init_task + THREAD_SIZE;				\
+source/include/asm-generic/vmlinux.lds.h-304-	__end_init_task = .;
+source/include/asm-generic/vmlinux.lds.h-305-
+source/include/asm-generic/vmlinux.lds.h-306-/*
+source/include/asm-generic/vmlinux.lds.h-307- * Allow architectures to handle ro_after_init data on their
+source/include/asm-generic/vmlinux.lds.h-308- * own by defining an empty RO_AFTER_INIT_DATA.
+source/include/asm-generic/vmlinux.lds.h-309- */
+source/include/asm-generic/vmlinux.lds.h-310-#ifndef RO_AFTER_INIT_DATA
+source/include/asm-generic/vmlinux.lds.h-311-#define RO_AFTER_INIT_DATA						\
+source/include/asm-generic/vmlinux.lds.h-312-	. = ALIGN(8);							\
+source/include/asm-generic/vmlinux.lds.h-313-	__start_ro_after_init = .;					\
+source/include/asm-generic/vmlinux.lds.h:314:	*(.data..ro_after_init)						\
+source/include/asm-generic/vmlinux.lds.h-315-	__end_ro_after_init = .;
+source/include/asm-generic/vmlinux.lds.h-316-#endif
+source/include/asm-generic/vmlinux.lds.h-317-
+source/include/asm-generic/vmlinux.lds.h-318-/*
+source/include/asm-generic/vmlinux.lds.h-319- * Read only Data
+source/include/asm-generic/vmlinux.lds.h-320- */
+source/include/asm-generic/vmlinux.lds.h-321-#define RO_DATA_SECTION(align)						\
+source/include/asm-generic/vmlinux.lds.h-322-	. = ALIGN((align));						\
+source/include/asm-generic/vmlinux.lds.h:323:	.rodata           : AT(ADDR(.rodata) - LOAD_OFFSET) {		\
+source/include/asm-generic/vmlinux.lds.h-324-		__start_rodata = .;					\
+source/include/asm-generic/vmlinux.lds.h:325:		*(.rodata) *(.rodata.*)					\
+source/include/asm-generic/vmlinux.lds.h-326-		RO_AFTER_INIT_DATA	/* Read only after init */	\
+source/include/asm-generic/vmlinux.lds.h-327-		KEEP(*(__vermagic))	/* Kernel version magic */	\
+source/include/asm-generic/vmlinux.lds.h-328-		. = ALIGN(8);						\
+source/include/asm-generic/vmlinux.lds.h-329-		__start___tracepoints_ptrs = .;				\
+source/include/asm-generic/vmlinux.lds.h-330-		KEEP(*(__tracepoints_ptrs)) /* Tracepoints: pointer array */ \
+source/include/asm-generic/vmlinux.lds.h-331-		__stop___tracepoints_ptrs = .;				\
+source/include/asm-generic/vmlinux.lds.h-332-		*(__tracepoints_strings)/* Tracepoints: strings */	\
+source/include/asm-generic/vmlinux.lds.h-333-	}								\
+source/include/asm-generic/vmlinux.lds.h-334-									\
+source/include/asm-generic/vmlinux.lds.h:335:	.rodata1          : AT(ADDR(.rodata1) - LOAD_OFFSET) {		\
+source/include/asm-generic/vmlinux.lds.h:336:		*(.rodata1)						\
+source/include/asm-generic/vmlinux.lds.h-337-	}								\
+source/include/asm-generic/vmlinux.lds.h-338-									\
+source/include/asm-generic/vmlinux.lds.h-339-	/* PCI quirks */						\
+source/include/asm-generic/vmlinux.lds.h-340-	.pci_fixup        : AT(ADDR(.pci_fixup) - LOAD_OFFSET) {	\
+source/include/asm-generic/vmlinux.lds.h-341-		__start_pci_fixups_early = .;				\
+source/include/asm-generic/vmlinux.lds.h-342-		KEEP(*(.pci_fixup_early))				\
+source/include/asm-generic/vmlinux.lds.h-343-		__end_pci_fixups_early = .;				\
+source/include/asm-generic/vmlinux.lds.h-344-		__start_pci_fixups_header = .;				\
+source/include/asm-generic/vmlinux.lds.h-345-		KEEP(*(.pci_fixup_header))				\
+source/include/asm-generic/vmlinux.lds.h-346-		__end_pci_fixups_header = .;				\
+source/include/asm-generic/vmlinux.lds.h-347-		__start_pci_fixups_final = .;				\
+source/include/asm-generic/vmlinux.lds.h-348-		KEEP(*(.pci_fixup_final))				\
+source/include/asm-generic/vmlinux.lds.h-349-		__end_pci_fixups_final = .;				\
+source/include/asm-generic/vmlinux.lds.h-350-		__start_pci_fixups_enable = .;				\
+--
+source/include/asm-generic/vmlinux.lds.h-444-	}								\
+source/include/asm-generic/vmlinux.lds.h-445-									\
+source/include/asm-generic/vmlinux.lds.h-446-	/* Kernel symbol table: strings */				\
+source/include/asm-generic/vmlinux.lds.h-447-        __ksymtab_strings : AT(ADDR(__ksymtab_strings) - LOAD_OFFSET) {	\
+source/include/asm-generic/vmlinux.lds.h-448-		*(__ksymtab_strings)					\
+source/include/asm-generic/vmlinux.lds.h-449-	}								\
+source/include/asm-generic/vmlinux.lds.h-450-									\
+source/include/asm-generic/vmlinux.lds.h-451-	/* __*init sections */						\
+source/include/asm-generic/vmlinux.lds.h:452:	__init_rodata : AT(ADDR(__init_rodata) - LOAD_OFFSET) {		\
+source/include/asm-generic/vmlinux.lds.h:453:		*(.ref.rodata)						\
+source/include/asm-generic/vmlinux.lds.h:454:		MEM_KEEP(init.rodata)					\
+source/include/asm-generic/vmlinux.lds.h:455:		MEM_KEEP(exit.rodata)					\
+source/include/asm-generic/vmlinux.lds.h-456-	}								\
+source/include/asm-generic/vmlinux.lds.h-457-									\
+source/include/asm-generic/vmlinux.lds.h-458-	/* Built-in module parameters. */				\
+source/include/asm-generic/vmlinux.lds.h-459-	__param : AT(ADDR(__param) - LOAD_OFFSET) {			\
+source/include/asm-generic/vmlinux.lds.h-460-		__start___param = .;					\
+source/include/asm-generic/vmlinux.lds.h-461-		KEEP(*(__param))					\
+source/include/asm-generic/vmlinux.lds.h-462-		__stop___param = .;					\
+source/include/asm-generic/vmlinux.lds.h-463-	}								\
+source/include/asm-generic/vmlinux.lds.h-464-									\
+source/include/asm-generic/vmlinux.lds.h-465-	/* Built-in module versions. */					\
+source/include/asm-generic/vmlinux.lds.h-466-	__modver : AT(ADDR(__modver) - LOAD_OFFSET) {			\
+source/include/asm-generic/vmlinux.lds.h-467-		__start___modver = .;					\
+source/include/asm-generic/vmlinux.lds.h-468-		KEEP(*(__modver))					\
+source/include/asm-generic/vmlinux.lds.h-469-		__stop___modver = .;					\
+--
+source/include/asm-generic/vmlinux.lds.h-581-		__stop___ex_table = .;					\
+source/include/asm-generic/vmlinux.lds.h-582-	}
+source/include/asm-generic/vmlinux.lds.h-583-
+source/include/asm-generic/vmlinux.lds.h-584-/*
+source/include/asm-generic/vmlinux.lds.h-585- * Init task
+source/include/asm-generic/vmlinux.lds.h-586- */
+source/include/asm-generic/vmlinux.lds.h-587-#define INIT_TASK_DATA_SECTION(align)					\
+source/include/asm-generic/vmlinux.lds.h-588-	. = ALIGN(align);						\
+source/include/asm-generic/vmlinux.lds.h:589:	.data..init_task :  AT(ADDR(.data..init_task) - LOAD_OFFSET) {	\
+source/include/asm-generic/vmlinux.lds.h-590-		INIT_TASK_DATA(align)					\
+source/include/asm-generic/vmlinux.lds.h-591-	}
+source/include/asm-generic/vmlinux.lds.h-592-
+source/include/asm-generic/vmlinux.lds.h-593-#ifdef CONFIG_CONSTRUCTORS
+source/include/asm-generic/vmlinux.lds.h-594-#define KERNEL_CTORS()	. = ALIGN(8);			   \
+source/include/asm-generic/vmlinux.lds.h-595-			__ctors_start = .;		   \
+source/include/asm-generic/vmlinux.lds.h-596-			KEEP(*(.ctors))			   \
+source/include/asm-generic/vmlinux.lds.h-597-			KEEP(*(SORT(.init_array.*)))	   \
+source/include/asm-generic/vmlinux.lds.h-598-			KEEP(*(.init_array))		   \
+source/include/asm-generic/vmlinux.lds.h-599-			__ctors_end = .;
+source/include/asm-generic/vmlinux.lds.h-600-#else
+source/include/asm-generic/vmlinux.lds.h-601-#define KERNEL_CTORS()
+source/include/asm-generic/vmlinux.lds.h-602-#endif
+source/include/asm-generic/vmlinux.lds.h-603-
+source/include/asm-generic/vmlinux.lds.h-604-/* init and exit section handling */
+source/include/asm-generic/vmlinux.lds.h-605-#define INIT_DATA							\
+source/include/asm-generic/vmlinux.lds.h-606-	KEEP(*(SORT(___kentry+*)))					\
+source/include/asm-generic/vmlinux.lds.h:607:	*(.init.data init.data.*)					\
+source/include/asm-generic/vmlinux.lds.h:608:	MEM_DISCARD(init.data*)						\
+source/include/asm-generic/vmlinux.lds.h-609-	KERNEL_CTORS()							\
+source/include/asm-generic/vmlinux.lds.h-610-	MCOUNT_REC()							\
+source/include/asm-generic/vmlinux.lds.h:611:	*(.init.rodata .init.rodata.*)					\
+source/include/asm-generic/vmlinux.lds.h-612-	FTRACE_EVENTS()							\
+source/include/asm-generic/vmlinux.lds.h-613-	TRACE_SYSCALLS()						\
+source/include/asm-generic/vmlinux.lds.h-614-	KPROBE_BLACKLIST()						\
+source/include/asm-generic/vmlinux.lds.h-615-	ERROR_INJECT_WHITELIST()					\
+source/include/asm-generic/vmlinux.lds.h:616:	MEM_DISCARD(init.rodata)					\
+source/include/asm-generic/vmlinux.lds.h-617-	CLK_OF_TABLES()							\
+source/include/asm-generic/vmlinux.lds.h-618-	RESERVEDMEM_OF_TABLES()						\
+source/include/asm-generic/vmlinux.lds.h-619-	TIMER_OF_TABLES()						\
+source/include/asm-generic/vmlinux.lds.h-620-	CPU_METHOD_OF_TABLES()						\
+source/include/asm-generic/vmlinux.lds.h-621-	CPUIDLE_METHOD_OF_TABLES()					\
+source/include/asm-generic/vmlinux.lds.h-622-	KERNEL_DTB()							\
+source/include/asm-generic/vmlinux.lds.h-623-	IRQCHIP_OF_MATCH_TABLE()					\
+source/include/asm-generic/vmlinux.lds.h-624-	ACPI_PROBE_TABLE(irqchip)					\
+source/include/asm-generic/vmlinux.lds.h-625-	ACPI_PROBE_TABLE(timer)						\
+source/include/asm-generic/vmlinux.lds.h-626-	EARLYCON_TABLE()
+source/include/asm-generic/vmlinux.lds.h-627-
+source/include/asm-generic/vmlinux.lds.h-628-#define INIT_TEXT							\
+source/include/asm-generic/vmlinux.lds.h-629-	*(.init.text .init.text.*)					\
+source/include/asm-generic/vmlinux.lds.h-630-	*(.text.startup)						\
+source/include/asm-generic/vmlinux.lds.h-631-	MEM_DISCARD(init.text*)
+source/include/asm-generic/vmlinux.lds.h-632-
+source/include/asm-generic/vmlinux.lds.h-633-#define EXIT_DATA							\
+source/include/asm-generic/vmlinux.lds.h:634:	*(.exit.data .exit.data.*)					\
+source/include/asm-generic/vmlinux.lds.h-635-	*(.fini_array .fini_array.*)					\
+source/include/asm-generic/vmlinux.lds.h-636-	*(.dtors .dtors.*)						\
+source/include/asm-generic/vmlinux.lds.h:637:	MEM_DISCARD(exit.data*)						\
+source/include/asm-generic/vmlinux.lds.h:638:	MEM_DISCARD(exit.rodata*)
+source/include/asm-generic/vmlinux.lds.h-639-
+source/include/asm-generic/vmlinux.lds.h-640-#define EXIT_TEXT							\
+source/include/asm-generic/vmlinux.lds.h-641-	*(.exit.text)							\
+source/include/asm-generic/vmlinux.lds.h-642-	*(.text.exit)							\
+source/include/asm-generic/vmlinux.lds.h-643-	MEM_DISCARD(exit.text)
+source/include/asm-generic/vmlinux.lds.h-644-
+source/include/asm-generic/vmlinux.lds.h-645-#define EXIT_CALL							\
+source/include/asm-generic/vmlinux.lds.h-646-	*(.exitcall.exit)
+source/include/asm-generic/vmlinux.lds.h-647-
+source/include/asm-generic/vmlinux.lds.h-648-/*
+source/include/asm-generic/vmlinux.lds.h-649- * bss (Block Started by Symbol) - uninitialized data
+source/include/asm-generic/vmlinux.lds.h-650- * zeroed during startup
+source/include/asm-generic/vmlinux.lds.h-651- */
+source/include/asm-generic/vmlinux.lds.h-652-#define SBSS(sbss_align)						\
+--
+source/include/asm-generic/vmlinux.lds.h-841- * on a page boundary and be a page-size multiple in length.
+source/include/asm-generic/vmlinux.lds.h-842- *
+source/include/asm-generic/vmlinux.lds.h-843- * Note: We use a separate section so that only this section gets
+source/include/asm-generic/vmlinux.lds.h-844- * decrypted to avoid exposing more than we wish.
+source/include/asm-generic/vmlinux.lds.h-845- */
+source/include/asm-generic/vmlinux.lds.h-846-#ifdef CONFIG_AMD_MEM_ENCRYPT
+source/include/asm-generic/vmlinux.lds.h-847-#define PERCPU_DECRYPTED_SECTION					\
+source/include/asm-generic/vmlinux.lds.h-848-	. = ALIGN(PAGE_SIZE);						\
+source/include/asm-generic/vmlinux.lds.h:849:	*(.data..percpu..decrypted)					\
+source/include/asm-generic/vmlinux.lds.h-850-	. = ALIGN(PAGE_SIZE);
+source/include/asm-generic/vmlinux.lds.h-851-#else
+source/include/asm-generic/vmlinux.lds.h-852-#define PERCPU_DECRYPTED_SECTION
+source/include/asm-generic/vmlinux.lds.h-853-#endif
+source/include/asm-generic/vmlinux.lds.h-854-
+source/include/asm-generic/vmlinux.lds.h-855-
+source/include/asm-generic/vmlinux.lds.h-856-/*
+source/include/asm-generic/vmlinux.lds.h-857- * Default discarded sections.
+source/include/asm-generic/vmlinux.lds.h-858- *
+source/include/asm-generic/vmlinux.lds.h-859- * Some archs want to discard exit text/data at runtime rather than
+source/include/asm-generic/vmlinux.lds.h-860- * link time due to cross-section references such as alt instructions,
+source/include/asm-generic/vmlinux.lds.h-861- * bug table, eh_frame, etc.  DISCARDS must be the last of output
+source/include/asm-generic/vmlinux.lds.h-862- * section definitions so that such archs put those in earlier section
+source/include/asm-generic/vmlinux.lds.h-863- * definitions.
+--
+source/include/asm-generic/vmlinux.lds.h-878- * The core percpu section names and core symbols which do not rely
+source/include/asm-generic/vmlinux.lds.h-879- * directly upon load addresses.
+source/include/asm-generic/vmlinux.lds.h-880- *
+source/include/asm-generic/vmlinux.lds.h-881- * @cacheline is used to align subsections to avoid false cacheline
+source/include/asm-generic/vmlinux.lds.h-882- * sharing between subsections for different purposes.
+source/include/asm-generic/vmlinux.lds.h-883- */
+source/include/asm-generic/vmlinux.lds.h-884-#define PERCPU_INPUT(cacheline)						\
+source/include/asm-generic/vmlinux.lds.h-885-	__per_cpu_start = .;						\
+source/include/asm-generic/vmlinux.lds.h:886:	*(.data..percpu..first)						\
+source/include/asm-generic/vmlinux.lds.h-887-	. = ALIGN(PAGE_SIZE);						\
+source/include/asm-generic/vmlinux.lds.h:888:	*(.data..percpu..page_aligned)					\
+source/include/asm-generic/vmlinux.lds.h-889-	. = ALIGN(cacheline);						\
+source/include/asm-generic/vmlinux.lds.h:890:	*(.data..percpu..read_mostly)					\
+source/include/asm-generic/vmlinux.lds.h-891-	. = ALIGN(cacheline);						\
+source/include/asm-generic/vmlinux.lds.h:892:	*(.data..percpu)						\
+source/include/asm-generic/vmlinux.lds.h:893:	*(.data..percpu..shared_aligned)				\
+source/include/asm-generic/vmlinux.lds.h-894-	PERCPU_DECRYPTED_SECTION					\
+source/include/asm-generic/vmlinux.lds.h-895-	__per_cpu_end = .;
+source/include/asm-generic/vmlinux.lds.h-896-
+source/include/asm-generic/vmlinux.lds.h-897-/**
+source/include/asm-generic/vmlinux.lds.h-898- * PERCPU_VADDR - define output section for percpu area
+source/include/asm-generic/vmlinux.lds.h-899- * @cacheline: cacheline size
+source/include/asm-generic/vmlinux.lds.h-900- * @vaddr: explicit base address (optional)
+source/include/asm-generic/vmlinux.lds.h-901- * @phdr: destination PHDR (optional)
+source/include/asm-generic/vmlinux.lds.h-902- *
+source/include/asm-generic/vmlinux.lds.h-903- * Macro which expands to output section for percpu area.
+source/include/asm-generic/vmlinux.lds.h-904- *
+source/include/asm-generic/vmlinux.lds.h-905- * @cacheline is used to align subsections to avoid false cacheline
+source/include/asm-generic/vmlinux.lds.h-906- * sharing between subsections for different purposes.
+source/include/asm-generic/vmlinux.lds.h-907- *
+--
+source/include/asm-generic/vmlinux.lds.h-915- * a leading colon.
+source/include/asm-generic/vmlinux.lds.h-916- *
+source/include/asm-generic/vmlinux.lds.h-917- * Note that this macros defines __per_cpu_load as an absolute symbol.
+source/include/asm-generic/vmlinux.lds.h-918- * If there is no need to put the percpu section at a predetermined
+source/include/asm-generic/vmlinux.lds.h-919- * address, use PERCPU_SECTION.
+source/include/asm-generic/vmlinux.lds.h-920- */
+source/include/asm-generic/vmlinux.lds.h-921-#define PERCPU_VADDR(cacheline, vaddr, phdr)				\
+source/include/asm-generic/vmlinux.lds.h-922-	__per_cpu_load = .;						\
+source/include/asm-generic/vmlinux.lds.h:923:	.data..percpu vaddr : AT(__per_cpu_load - LOAD_OFFSET) {	\
+source/include/asm-generic/vmlinux.lds.h-924-		PERCPU_INPUT(cacheline)					\
+source/include/asm-generic/vmlinux.lds.h-925-	} phdr								\
+source/include/asm-generic/vmlinux.lds.h:926:	. = __per_cpu_load + SIZEOF(.data..percpu);
+source/include/asm-generic/vmlinux.lds.h-927-
+source/include/asm-generic/vmlinux.lds.h-928-/**
+source/include/asm-generic/vmlinux.lds.h-929- * PERCPU_SECTION - define output section for percpu area, simple version
+source/include/asm-generic/vmlinux.lds.h-930- * @cacheline: cacheline size
+source/include/asm-generic/vmlinux.lds.h-931- *
+source/include/asm-generic/vmlinux.lds.h-932- * Align to PAGE_SIZE and outputs output section for percpu area.  This
+source/include/asm-generic/vmlinux.lds.h-933- * macro doesn't manipulate @vaddr or @phdr and __per_cpu_load and
+source/include/asm-generic/vmlinux.lds.h-934- * __per_cpu_start will be identical.
+source/include/asm-generic/vmlinux.lds.h-935- *
+source/include/asm-generic/vmlinux.lds.h-936- * This macro is equivalent to ALIGN(PAGE_SIZE); PERCPU_VADDR(@cacheline,,)
+source/include/asm-generic/vmlinux.lds.h-937- * except that __per_cpu_load is defined as a relative symbol against
+source/include/asm-generic/vmlinux.lds.h:938: * .data..percpu which is required for relocatable x86_32 configuration.
+source/include/asm-generic/vmlinux.lds.h-939- */
+source/include/asm-generic/vmlinux.lds.h-940-#define PERCPU_SECTION(cacheline)					\
+source/include/asm-generic/vmlinux.lds.h-941-	. = ALIGN(PAGE_SIZE);						\
+source/include/asm-generic/vmlinux.lds.h:942:	.data..percpu	: AT(ADDR(.data..percpu) - LOAD_OFFSET) {	\
+source/include/asm-generic/vmlinux.lds.h-943-		__per_cpu_load = .;					\
+source/include/asm-generic/vmlinux.lds.h-944-		PERCPU_INPUT(cacheline)					\
+source/include/asm-generic/vmlinux.lds.h-945-	}
+source/include/asm-generic/vmlinux.lds.h-946-
+source/include/asm-generic/vmlinux.lds.h-947-
+source/include/asm-generic/vmlinux.lds.h-948-/*
+source/include/asm-generic/vmlinux.lds.h-949- * Definition of the high level *_SECTION macros
+source/include/asm-generic/vmlinux.lds.h-950- * They will fit only a subset of the architectures
+source/include/asm-generic/vmlinux.lds.h-951- */
+source/include/asm-generic/vmlinux.lds.h-952-
+source/include/asm-generic/vmlinux.lds.h-953-
+source/include/asm-generic/vmlinux.lds.h-954-/*
+source/include/asm-generic/vmlinux.lds.h-955- * Writeable data.
+source/include/asm-generic/vmlinux.lds.h:956: * All sections are combined in a single .data section.
+source/include/asm-generic/vmlinux.lds.h-957- * The sections following CONSTRUCTORS are arranged so their
+source/include/asm-generic/vmlinux.lds.h-958- * typical alignment matches.
+source/include/asm-generic/vmlinux.lds.h-959- * A cacheline is typical/always less than a PAGE_SIZE so
+source/include/asm-generic/vmlinux.lds.h-960- * the sections that has this restriction (or similar)
+source/include/asm-generic/vmlinux.lds.h-961- * is located before the ones requiring PAGE_SIZE alignment.
+source/include/asm-generic/vmlinux.lds.h-962- * NOSAVE_DATA starts and ends with a PAGE_SIZE alignment which
+source/include/asm-generic/vmlinux.lds.h-963- * matches the requirement of PAGE_ALIGNED_DATA.
+source/include/asm-generic/vmlinux.lds.h-964- *
+source/include/asm-generic/vmlinux.lds.h-965- * use 0 as page_align if page_aligned data is not used */
+source/include/asm-generic/vmlinux.lds.h-966-#define RW_DATA_SECTION(cacheline, pagealigned, inittask)		\
+source/include/asm-generic/vmlinux.lds.h-967-	. = ALIGN(PAGE_SIZE);						\
+source/include/asm-generic/vmlinux.lds.h:968:	.data : AT(ADDR(.data) - LOAD_OFFSET) {				\
+source/include/asm-generic/vmlinux.lds.h-969-		INIT_TASK_DATA(inittask)				\
+source/include/asm-generic/vmlinux.lds.h-970-		NOSAVE_DATA						\
+source/include/asm-generic/vmlinux.lds.h-971-		PAGE_ALIGNED_DATA(pagealigned)				\
+source/include/asm-generic/vmlinux.lds.h-972-		CACHELINE_ALIGNED_DATA(cacheline)			\
+source/include/asm-generic/vmlinux.lds.h-973-		READ_MOSTLY_DATA(cacheline)				\
+source/include/asm-generic/vmlinux.lds.h-974-		DATA_DATA						\
+source/include/asm-generic/vmlinux.lds.h-975-		CONSTRUCTORS						\
+source/include/asm-generic/vmlinux.lds.h-976-	}								\
+source/include/asm-generic/vmlinux.lds.h-977-	BUG_TABLE							\
+source/include/asm-generic/vmlinux.lds.h-978-
+source/include/asm-generic/vmlinux.lds.h-979-#define INIT_TEXT_SECTION(inittext_align)				\
+source/include/asm-generic/vmlinux.lds.h-980-	. = ALIGN(inittext_align);					\
+source/include/asm-generic/vmlinux.lds.h-981-	.init.text : AT(ADDR(.init.text) - LOAD_OFFSET) {		\
+source/include/asm-generic/vmlinux.lds.h-982-		_sinittext = .;						\
+source/include/asm-generic/vmlinux.lds.h-983-		INIT_TEXT						\
+source/include/asm-generic/vmlinux.lds.h-984-		_einittext = .;						\
+source/include/asm-generic/vmlinux.lds.h-985-	}
+source/include/asm-generic/vmlinux.lds.h-986-
+source/include/asm-generic/vmlinux.lds.h-987-#define INIT_DATA_SECTION(initsetup_align)				\
+source/include/asm-generic/vmlinux.lds.h:988:	.init.data : AT(ADDR(.init.data) - LOAD_OFFSET) {		\
+source/include/asm-generic/vmlinux.lds.h-989-		INIT_DATA						\
+source/include/asm-generic/vmlinux.lds.h-990-		INIT_SETUP(initsetup_align)				\
+source/include/asm-generic/vmlinux.lds.h-991-		INIT_CALLS						\
+source/include/asm-generic/vmlinux.lds.h-992-		CON_INITCALL						\
+source/include/asm-generic/vmlinux.lds.h-993-		SECURITY_INITCALL					\
+source/include/asm-generic/vmlinux.lds.h-994-		INIT_RAM_FS						\
+source/include/asm-generic/vmlinux.lds.h-995-	}
+source/include/asm-generic/vmlinux.lds.h-996-
+source/include/asm-generic/vmlinux.lds.h-997-#define BSS_SECTION(sbss_align, bss_align, stop_align)			\
+source/include/asm-generic/vmlinux.lds.h-998-	. = ALIGN(sbss_align);						\
+source/include/asm-generic/vmlinux.lds.h-999-	__bss_start = .;						\
+source/include/asm-generic/vmlinux.lds.h-1000-	SBSS(sbss_align)						\
+source/include/asm-generic/vmlinux.lds.h-1001-	BSS(bss_align)							\
+source/include/asm-generic/vmlinux.lds.h-1002-	. = ALIGN(stop_align);						\
+--
+source/Makefile-411-CHECKFLAGS     := -D__linux__ -Dlinux -D__STDC__ -Dunix -D__unix__ \
+source/Makefile-412-		  -Wbitwise -Wno-return-void -Wno-unknown-attribute $(CF)
+source/Makefile-413-NOSTDINC_FLAGS  =
+source/Makefile-414-CFLAGS_MODULE   =
+source/Makefile-415-AFLAGS_MODULE   =
+source/Makefile-416-LDFLAGS_MODULE  =
+source/Makefile-417-CFLAGS_KERNEL	=
+source/Makefile-418-AFLAGS_KERNEL	=
+source/Makefile:419:LDFLAGS_vmlinux =
+source/Makefile-420-
+source/Makefile-421-# Use USERINCLUDE when you must reference the UAPI directories only.
+source/Makefile-422-USERINCLUDE    := \
+source/Makefile-423-		-I$(srctree)/arch/$(SRCARCH)/include/uapi \
+source/Makefile-424-		-I$(objtree)/arch/$(SRCARCH)/include/generated/uapi \
+source/Makefile-425-		-I$(srctree)/include/uapi \
+source/Makefile-426-		-I$(objtree)/include/generated/uapi \
+source/Makefile-427-                -include $(srctree)/include/linux/kconfig.h
+source/Makefile-428-
+source/Makefile-429-# Use LINUXINCLUDE when you must reference the include/ directory.
+source/Makefile-430-# Needed to be compatible with the O= option
+source/Makefile-431-LINUXINCLUDE    := \
+source/Makefile-432-		-I$(srctree)/arch/$(SRCARCH)/include \
+source/Makefile-433-		-I$(objtree)/arch/$(SRCARCH)/include/generated \
+--
+source/Makefile-824-
+source/Makefile-825-# We trigger additional mismatches with less inlining
+source/Makefile-826-ifdef CONFIG_DEBUG_SECTION_MISMATCH
+source/Makefile-827-KBUILD_CFLAGS += $(call cc-option, -fno-inline-functions-called-once)
+source/Makefile-828-endif
+source/Makefile-829-
+source/Makefile-830-ifdef CONFIG_LD_DEAD_CODE_DATA_ELIMINATION
+source/Makefile-831-KBUILD_CFLAGS_KERNEL += -ffunction-sections -fdata-sections
+source/Makefile:832:LDFLAGS_vmlinux += --gc-sections
+source/Makefile-833-endif
+source/Makefile-834-
+source/Makefile-835-ifdef CONFIG_LTO_CLANG
+source/Makefile-836-ifdef CONFIG_THINLTO
+source/Makefile-837-lto-clang-flags	:= -flto=thin
+source/Makefile-838-KBUILD_LDFLAGS	+= --thinlto-cache-dir=.thinlto-cache
+source/Makefile-839-else
+source/Makefile-840-lto-clang-flags	:= -flto
+source/Makefile-841-endif
+source/Makefile-842-lto-clang-flags += -fvisibility=default $(call cc-option, -fsplit-lto-unit)
+source/Makefile-843-
+source/Makefile-844-# Limit inlining across translation units to reduce binary size
+source/Makefile-845-LD_FLAGS_LTO_CLANG := -mllvm -import-instr-limit=5
+source/Makefile-846-
+--
+source/Makefile-985-ifeq ($(HUAQIN_BUILD),true)
+source/Makefile-986-KBUILD_CPPFLAGS += -DHUAQIN_BUILD
+source/Makefile-987-KBUILD_CFLAGS   += -DHUAQIN_BUILD
+source/Makefile-988-endif
+source/Makefile-989-#hs14 code for SR-AL6528A-01-111 by  TangYuhang at 20221110 end
+source/Makefile-990-# Use --build-id when available.
+source/Makefile-991-LDFLAGS_BUILD_ID := $(call ld-option, --build-id)
+source/Makefile-992-KBUILD_LDFLAGS_MODULE += $(LDFLAGS_BUILD_ID)
+source/Makefile:993:LDFLAGS_vmlinux += $(LDFLAGS_BUILD_ID)
+source/Makefile-994-
+source/Makefile-995-ifeq ($(CONFIG_STRIP_ASM_SYMS),y)
+source/Makefile:996:LDFLAGS_vmlinux	+= $(call ld-option, -X,)
+source/Makefile-997-endif
+source/Makefile-998-
+source/Makefile-999-ifeq ($(CONFIG_RELR),y)
+source/Makefile:1000:LDFLAGS_vmlinux	+= --pack-dyn-relocs=relr
+source/Makefile-1001-endif
+source/Makefile-1002-
+source/Makefile-1003-# insure the checker run with the right endianness
+source/Makefile-1004-CHECKFLAGS += $(if $(CONFIG_CPU_BIG_ENDIAN),-mbig-endian,-mlittle-endian)
+source/Makefile-1005-
+source/Makefile-1006-# the checker needs the correct machine size
+source/Makefile-1007-CHECKFLAGS += $(if $(CONFIG_64BIT),-m64,-m32)
+source/Makefile-1008-
+source/Makefile-1009-# Default kernel image to build when no specific target is given.
+source/Makefile-1010-# KBUILD_IMAGE may be overruled on the command line or
+source/Makefile-1011-# set in the environment
+source/Makefile-1012-# Also any assignments in arch/$(ARCH)/Makefile take precedence over
+source/Makefile-1013-# this default value
+source/Makefile-1014-export KBUILD_IMAGE ?= vmlinux
+--
+source/Makefile-1121-libs-y2		:= $(patsubst %/, %/built-in.a, $(filter-out %.a, $(libs-y)))
+source/Makefile-1122-virt-y		:= $(patsubst %/, %/built-in.a, $(virt-y))
+source/Makefile-1123-
+source/Makefile-1124-# Externally visible symbols (used by link-vmlinux.sh)
+source/Makefile-1125-export KBUILD_VMLINUX_INIT := $(head-y) $(init-y)
+source/Makefile-1126-export KBUILD_VMLINUX_MAIN := $(core-y) $(libs-y2) $(drivers-y) $(net-y) $(virt-y)
+source/Makefile-1127-export KBUILD_VMLINUX_LIBS := $(libs-y1)
+source/Makefile-1128-export KBUILD_LDS          := arch/$(SRCARCH)/kernel/vmlinux.lds
+source/Makefile:1129:export LDFLAGS_vmlinux
+source/Makefile-1130-# used by scripts/package/Makefile
+source/Makefile-1131-export KBUILD_ALLDIRS := $(sort $(filter-out arch/%,$(vmlinux-alldirs)) arch Documentation include samples scripts tools)
+source/Makefile-1132-
+source/Makefile-1133-vmlinux-deps := $(KBUILD_LDS) $(KBUILD_VMLINUX_INIT) $(KBUILD_VMLINUX_MAIN) $(KBUILD_VMLINUX_LIBS)
+source/Makefile-1134-
+source/Makefile-1135-# Recurse until adjust_autoksyms.sh is satisfied
+source/Makefile-1136-PHONY += autoksyms_recursive
+source/Makefile-1137-autoksyms_recursive: $(vmlinux-deps)
+source/Makefile-1138-ifdef CONFIG_TRIM_UNUSED_KSYMS
+source/Makefile-1139-	$(Q)$(CONFIG_SHELL) $(srctree)/scripts/adjust_autoksyms.sh \
+source/Makefile-1140-	  "$(MAKE) -f $(srctree)/Makefile vmlinux"
+source/Makefile-1141-endif
+source/Makefile-1142-
+source/Makefile-1143-# For the kernel to actually contain only the needed exported symbols,
+--
+source/Makefile-1155-
+source/Makefile-1156-$(autoksyms_h):
+source/Makefile-1157-	$(call cmd,autoksyms_h)
+source/Makefile-1158-
+source/Makefile-1159-ARCH_POSTLINK := $(wildcard $(srctree)/arch/$(SRCARCH)/Makefile.postlink)
+source/Makefile-1160-
+source/Makefile-1161-# Final link of vmlinux with optional arch pass after final link
+source/Makefile-1162-cmd_link-vmlinux =                                                 \
+source/Makefile:1163:	$(CONFIG_SHELL) $< $(LD) $(KBUILD_LDFLAGS) $(LDFLAGS_vmlinux) ;    \
+source/Makefile-1164-	$(if $(ARCH_POSTLINK), $(MAKE) -f $(ARCH_POSTLINK) $@, true)
+source/Makefile-1165-
+source/Makefile-1166-vmlinux: scripts/link-vmlinux.sh autoksyms_recursive $(vmlinux-deps) FORCE
+source/Makefile-1167-ifdef CONFIG_HEADERS_CHECK
+source/Makefile-1168-	$(Q)$(MAKE) -f $(srctree)/Makefile headers_check
+source/Makefile-1169-endif
+source/Makefile-1170-ifdef CONFIG_GDB_SCRIPTS
+source/Makefile-1171-	$(Q)ln -fsn $(abspath $(srctree)/scripts/gdb/vmlinux-gdb.py)
+source/Makefile-1172-endif
+source/Makefile-1173-	+$(call if_changed,link-vmlinux)
+source/Makefile-1174-
+source/Makefile-1175-# Build samples along the rest of the kernel. This needs headers_install.
+source/Makefile-1176-ifdef CONFIG_SAMPLES
+source/Makefile-1177-vmlinux-dirs += samples
