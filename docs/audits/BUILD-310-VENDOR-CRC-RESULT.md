@@ -389,3 +389,18 @@ The user verified gzip integrity successfully (`gzip -t` passed). Toybox CPIO id
 The listing does not yet establish whether `init` is a file or directory, nor whether the archive contains kernel modules or module-loading scripts. Next step: extract this verified archive into a separate audit-only directory, then inventory file types and search the extracted tree. The original boot image and ramdisk remain untouched.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: extracted stock boot ramdisk inventory
+
+The user extracted the verified gzip/newc ramdisk into a separate audit directory. The extracted tree contains only five regular files:
+- `dpolicy`
+- `fstab.mt6765`
+- `fstab.mt8768`
+- `init`
+- `system/etc/ramdisk/build.prop`
+
+A recursive search found no `insmod`, `modprobe`, `modules.load`, or `.ko` references in the extracted files. This is a limited ramdisk inventory result; it does not prove that the full Android boot process lacks module loading, because vendor init scripts and vendor partition contents are separate and have already shown module-loading rules.
+
+Next step: inspect file types, sizes, fstab contents, and ramdisk build.prop. Do not execute the extracted `init` binary; only inspect it as data.
+
+**Release gate: HOLD — DO NOT FLASH.**
