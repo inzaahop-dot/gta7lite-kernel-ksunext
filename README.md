@@ -1,2 +1,34 @@
-# gta7lite-kernel-ksunext
-For me
+# Samsung Galaxy Tab A7 Lite LTE — SM-T225 KernelSU Next
+
+Read-only research and compile-validation project for the Samsung Galaxy Tab A7 Lite LTE (`SM-T225`, `gta7lite`), firmware `T225XXSBEYE4`, Android 14, MediaTek MT6765, Linux 4.19.191.
+
+## Current status
+
+**HOLD — DO NOT FLASH.**
+
+The latest fully audited kernel build is GitHub Actions compile-only run [#309](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47164811854). It passed compilation and static checks, including stock module ABI parity and DTBO structural checks. It is not a tested boot image, signed release, or proof of Samsung bootloader acceptance.
+
+A follow-up compile-only run [#310](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47496650669) is being used to revalidate the active work branch after the parser integration. Its result must be checked before replacing #309 as the latest confirmed build.
+
+The modified boot payload does not match the stock signed AVB boot descriptor. Samsung-specific acceptance and runtime behavior remain unproven. No approved flashable package is produced by this project.
+
+## Verified firmware evidence
+
+- The original `Download.7z` archive SHA-256 was verified as `e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399`.
+- The CSC TAR.MD5 member's appended MD5 footer was verified against the exact TAR payload.
+- The real `GTA7LITE_EUR_OPEN.pit` was extracted and its SHA-256 verified.
+- PIT geometry and its limitations are documented in [the real PIT audit](docs/audits/T225_REAL_PIT_GEOMETRY_2026-12-03.md).
+- Build #309's static post-build evidence is documented in the build audit PR history and Actions artifact.
+
+## Active development
+
+The working kernel branch is `work/t225-beye4-lld-validation`. It is based on Samsung OSRC source inputs and the T225 BEYE4 device-specific delta. The source and toolchain inputs are hash-pinned in the build workflow.
+
+The PIT parser and regression tests are maintained in `tools/samsung-pit-audit.py` and `tests/test_samsung_pit_audit.py`. They parse PIT structure without inferring partition capacity from raw fields and validate the actual Samsung CSC TAR.MD5 footer format.
+
+## Safety boundary
+
+- No partition writes, device flashing, or bootloader changes are performed by CI.
+- Compile success is not runtime validation.
+- PIT geometry is not AVB authentication.
+- A modified kernel must not be flashed until the exact boot chain, signing/verification policy, recovery path, and runtime stability are independently established.
