@@ -356,3 +356,16 @@ Observed:
 The stock boot image therefore contains a kernel, a non-empty ramdisk, and a DTB. This header inspection does not yet reveal whether the ramdisk carries module-loading rules or additional kernel modules. The extracted image is being inspected read-only; no modifications or flashing were performed.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: stock boot payload extraction
+
+The user successfully unpacked the stock boot image into three payload files:
+- `kernel` — approximately 16 MiB
+- `ramdisk` — approximately 1.5 MiB
+- `dtb` — approximately 398 KiB
+
+The available `unpack_bootimg` supports info and mkbootimg output formats. The current listing confirms the ramdisk payload is extracted as a single file, but its compression/archive format and contents have not yet been identified. No ramdisk extraction or modification has occurred.
+
+Next read-only check: identify the ramdisk file format and inspect its first bytes, then select the matching decompressor/archive listing method.
+
+**Release gate: HOLD — DO NOT FLASH.**
