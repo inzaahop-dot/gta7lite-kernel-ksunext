@@ -104,3 +104,24 @@ Only `trace_mmstat.ko` intersects. Preserve the stock vendor module set; do not 
 ## Scope and safety boundary
 
 All evidence summarized here is repository, archive, or CI analysis. No device partition was read or written during these checks. No flashing or bootloader operation was performed. **Do not flash Build #313 or treat it as a device-ready package.**
+
+
+## Follow-up to live boot-chain metadata collection — 2026-12-05 23:54 MSK
+
+The current-branch read-only collector was run on the SM-T225. It resolved `vbmeta_vendor` to `/dev/block/mmcblk0p41`, alongside the existing `boot`, `vbmeta`, `vbmeta_system`, `recovery`, `dtbo`, and `super` nodes.
+
+This updates the **partition-node existence** portion of the boot-chain inventory gate: the live by-name node for `vbmeta_vendor` is confirmed present. It does not close the **payload/content** portion of that gate. The collector could not obtain live partition sizes (sysfs unavailable; `blockdev --getsize64` denied/unavailable) and intentionally did not read partition contents. The 64 KiB value remains sourced from the PIT geometry audit, not a live size measurement.
+
+The standalone `vbmeta_vendor.img` payload remains absent from the previously inspected firmware image set and user-reported AP archive listing. No live AVB metadata from the `vbmeta_vendor` partition has been inspected, and no new cryptographic verification was performed.
+
+### Gate status refinement
+
+| Gate | Updated status | Scope |
+|---|---|---|
+| Live `vbmeta_vendor` by-name node | CONFIRMED PRESENT | Resolves to `/dev/block/mmcblk0p41` in the ordinary-shell by-name directory. |
+| Live partition size | UNAVAILABLE | sysfs and `blockdev` metadata paths did not return a size. |
+| Live `vbmeta_vendor` contents / AVB chain | NOT READ / NOT VERIFIED | No partition contents were accessed. |
+| Standalone `vbmeta_vendor.img` firmware input | STILL MISSING | No payload was found in the previously inspected archive inputs. |
+| Modified KernelSU boot authentication / bootloader acceptance | NOT RUN / UNKNOWN | No candidate boot image or legitimate signing path is established. |
+
+The overall disposition remains **HOLD — DO NOT FLASH**. No compile workflow was run, no device partition was read or written, and no device setting was changed.
