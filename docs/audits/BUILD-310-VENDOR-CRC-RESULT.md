@@ -513,3 +513,16 @@ The surrounding context for line 1037 in both `init.mt6765.rc` and `init.mt8768.
 The two blocks are identical. This is a legacy CPU interactive-governor tuning trigger, not a module-loading action and not an assignment to `ro.board.platform`. Given the extracted vendor property `ro.board.platform=mt6765`, the trigger condition would not match unless the property is changed elsewhere at runtime. No such change has been established. It does not alter the previous evidence about the MT6765 module-load chain.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: connectivity driver names are property-expanded
+
+The extracted vendor init files contain dynamic module paths:
+- `bt_drv_${ro.vendor.bt.platform}.ko`
+- `${ro.vendor.wlan.chrdev}.ko`
+- `wlan_drv_${ro.vendor.wlan.gen}.ko`
+- `fmradio_drv_${ro.vendor.fm.platform}.ko`
+- `${ro.vendor.gps.chrdev}.ko`
+
+These occur in factory/META connectivity RC files, while the normal vendor init files separately load the corresponding Bluetooth, WLAN, FM, and GPS drivers on the `vendor.connsys.driver.ready=yes` property (as previously audited). The extracted text search found no `setprop ro.vendor.*` defaults for these properties. Therefore the exact expanded module names are not yet established from the available extracted RC text. The stock vendor module directory and module dependency metadata remain the authoritative static inventory; do not infer runtime property values from filenames alone.
+
+**Release gate: HOLD — DO NOT FLASH.**
