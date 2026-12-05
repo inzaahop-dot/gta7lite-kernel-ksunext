@@ -106,3 +106,22 @@ KernelSU compatibility evidence:
 - No manager-version spoofing is used.
 
 **Module decision:** keep the nine modules as evidence artifacts only; do not treat them as a vendor replacement bundle.
+
+
+## Stock vendor module-set comparison (Build #313)
+
+The audited stock vendor archive and load metadata contain ten entries:
+`trace_mmstat.ko`, `bt_drv_connac1x.ko`, `wmt_drv.ko`, `connfem.ko`,
+`fmradio_drv_mt6631.ko`, `gps_drv.ko`, `wmt_chrdev_wifi.ko`,
+`wlan_drv_gen4m.ko`, `fpsgo.ko`, and `met.ko`.
+
+Comparing that list with the exact nine Build #313 outputs gives an intersection of exactly one module: `trace_mmstat.ko`.
+
+The other eight Build #313 outputs are not in the audited stock vendor set:
+`sdhci-pltfm.ko`, `sdhci.ko`, `mt6359_battery.ko`, `8250_of.ko`,
+`dummy_hcd.ko`, `tcp_htcp.ko`, `tcp_westwood.ko`, and
+`mt6359-accdet.ko`.
+
+The metadata reports `sdhci-pltfm` depends on `sdhci`; the latter has no module dependency. The other seven list no module dependencies. This is dependency metadata only; it does not establish that any of these drivers should be installed or loaded on this tablet.
+
+**Packaging outcome:** no replacement vendor module bundle is justified by Build #313. Keep the stock vendor module set unchanged. Preserve `trace_mmstat.ko` as the only matching generated module candidate, subject to exact hash/ABI provenance and runtime validation. Do not add the remaining eight modules based solely on their presence in the build output.
