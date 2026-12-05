@@ -291,3 +291,29 @@ The nine entries in Build #310 `modules.order` are unchanged relative to `module
 - The archive still did not include the final generated `source/out/.config`; workflow source and the captured seed config establish the intended inputs, but preserving the exact generated final config in future artifacts would improve reproducibility and auditability.
 
 **Release gate: HOLD — DO NOT FLASH.** This configuration provenance does not validate boot-image integration, runtime module loading, hardware behavior, or Samsung boot-chain acceptance.
+
+## Follow-up: AP archive image inventory
+
+The user inspected the original SM-T225 BEYE4 AP TAR.MD5 archive. The outer archive contains these image payloads:
+
+```text
+boot.img.lz4
+recovery.img.lz4
+super.img.lz4
+userdata.img.lz4
+vbmeta.img.lz4
+dtbo.img.lz4
+gz-verified.img.lz4
+spmfw-verified.img.lz4
+scp-verified.img.lz4
+sspm-verified.img.lz4
+tee-verified.img.lz4
+tzar.img.lz4
+vbmeta_system.img.lz4
+```
+
+No separate `vendor_boot`, `init_boot`, `vendor_dlkm`, `system_dlkm`, or `odm_dlkm` image was listed in the outer AP archive. The user's first grep for module paths returned no results because the AP archive stores compressed image payloads rather than loose `.ko` files.
+
+The next investigation target is the contents of the stock `boot.img.lz4` ramdisk and its init configuration, after extracting/decompressing it read-only. The vendor partition remains the known location of the ten stock vendor modules already audited. Do not infer that the boot image contains modules until unpacked and inspected.
+
+**Release gate: HOLD — DO NOT FLASH.**
