@@ -502,3 +502,14 @@ This is a property-triggered action, not an assignment to `ro.board.platform` an
 The main init's `ro.hardware` dynamic import remains unresolved. Do not equate `ro.board.platform` with `ro.hardware`.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: legacy MT6753 CPU governor trigger
+
+The surrounding context for line 1037 in both `init.mt6765.rc` and `init.mt8768.rc` shows the same three-command action under `on property:ro.board.platform=mt6753`:
+- change ownership of the interactive governor's `hispeed_freq`;
+- set its mode to `0660`;
+- write `1300000` to that node.
+
+The two blocks are identical. This is a legacy CPU interactive-governor tuning trigger, not a module-loading action and not an assignment to `ro.board.platform`. Given the extracted vendor property `ro.board.platform=mt6765`, the trigger condition would not match unless the property is changed elsewhere at runtime. No such change has been established. It does not alter the previous evidence about the MT6765 module-load chain.
+
+**Release gate: HOLD — DO NOT FLASH.**
