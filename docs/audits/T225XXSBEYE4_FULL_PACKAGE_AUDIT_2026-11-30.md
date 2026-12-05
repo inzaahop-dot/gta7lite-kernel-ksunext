@@ -269,3 +269,33 @@ The user also reported that a separate `download.zip` contained the AP material 
 The current `Ap.7z`/ `cfg.7z` attachments are an eleven-image subset and `Download.7z` contains BL/CP/CSC/HOME_CSC; none of those current files should be treated as evidence that the full AP was never supplied. The previous full-AP upload and SHA-256 record remain valid provenance until contradicted by a byte-level recheck.
 
 **Corrected status:** full AP supply is confirmed by prior conversation records; direct revalidation of the full AP member inventory and the extracted `super` logical-partition bytes is pending because those earlier attachments are not currently mounted here. No re-upload is requested. The five AVB logical partition hashtrees remain unverified in this current session until those exact bytes are recovered and checked.
+
+
+## 12. Recovered Library subset inventory recheck (2026-12-05)
+
+The two currently available Library archives `Ap.7z` and `cfg.7z` were materialized and independently listed with a 7-Zip-capable libarchive reader.
+
+| Archive | Bytes | SHA-256 |
+|---|---:|---|
+| `Ap.7z` | 50,304,346 | `54311facc2e30f6dc08414d507e9cb73bc12f011b750f4ac0fcdbc9360d791d8` |
+| `cfg.7z` | 34,375,703 | `c62e97b586366d3eacf7b54540257fbec7c7def8f704e987f6f602bd8a2563e6` |
+
+Both archives contain exactly the same eleven members, with the same uncompressed member sizes and byte-identical decompressed contents (SHA-256 compared file-by-file):
+
+- `boot.img.lz4`
+- `dtbo.img.lz4`
+- `gz-verified.img.lz4`
+- `recovery.img.lz4`
+- `scp-verified.img.lz4`
+- `spmfw-verified.img.lz4`
+- `sspm-verified.img.lz4`
+- `tee-verified.img.lz4`
+- `tzar.img.lz4`
+- `vbmeta.img.lz4`
+- `vbmeta_system.img.lz4`
+
+Neither archive contains `super.img`, `system.img`, `vendor.img`, `product.img`, `odm.img`, or `system_ext.img`. This confirms that these two available archives are duplicate-content eleven-image subsets, not a complete AP TAR.MD5 and not the extracted logical-partition set.
+
+This does **not** invalidate the prior provenance record that the user supplied a full AP TAR.MD5 and a separate `download.zip` containing extracted super files. Those earlier uploads are not currently mounted in this workspace; their exact bytes still need to be recovered before the remaining logical-partition AVB hashtree audit can be completed.
+
+No device communication or partition writes occurred.
