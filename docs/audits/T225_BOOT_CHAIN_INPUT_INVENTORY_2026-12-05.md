@@ -99,3 +99,12 @@ This reconciles two distinct statements in earlier reports: the five root hash d
 5. None of these stock-baseline checks authenticates a modified KernelSU boot image. Build #313 produced no candidate boot image and no candidate AVB verification was run.
 
 No new AVB cryptographic computation was performed during this documentation update; the table above is a source reconciliation of previously recorded results.
+
+
+## Next read-only evidence step
+
+The repository already contains [`tools/t225-readonly-boot-evidence.sh`](../../tools/t225-readonly-boot-evidence.sh). Its inspected implementation reads only selected `getprop` values, by-name partition symlink targets, and sysfs partition sector counts. It does not read partition contents or write/change device state.
+
+If the tablet is available, this collector can establish which boot/vbmeta partition names and sizes are exposed to the ordinary shell, and capture the boot-state properties the OS exposes. Permission-denied or unavailable entries are reported as unavailable; they must not be bypassed.
+
+This is metadata collection only. It cannot reveal the missing `vbmeta_vendor` payload, verify hashtree data, prove Samsung's trust policy, or authenticate a modified KernelSU image.
