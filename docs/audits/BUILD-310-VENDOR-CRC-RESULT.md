@@ -479,3 +479,14 @@ The extracted stock system `/etc/init/hw/init.rc` contains:
 Therefore the normal vendor hardware init file is selected from the runtime `ro.hardware` property. The previously audited MT6765 module-load chain is applicable to normal boot only if the stock build's `ro.hardware` resolves to `mt6765`. The current grep output confirms the dynamic import expression, but does not itself establish the property value. Next verify `ro.hardware` in the stock vendor/system build properties or other authoritative build metadata before treating the MT6765 chain as fully selected.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: stock partition build-property lookup
+
+A read-only lookup of `/build.prop` in the extracted stock images returned:
+- system: no matching properties in that path;
+- vendor: `ro.product.board=gta7lite` and `ro.board.platform=mt6765`;
+- odm: no matching properties in that path.
+
+Important distinction: `ro.board.platform=mt6765` supports the MT6765 platform identification, but it does not by itself prove that `ro.hardware=mt6765`. The main init imports `/vendor/etc/init/hw/init.${ro.hardware}.rc`, so the exact `ro.hardware` value must still be found in the appropriate property source (for example vendor build properties, ramdisk property files, or imported init property assignments). Until then, the MT6765 init-chain classification is strongly supported by board metadata but the dynamic import resolution remains unconfirmed.
+
+**Release gate: HOLD — DO NOT FLASH.**
