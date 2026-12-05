@@ -36,6 +36,7 @@ jobs:
           sha256sum work/*.zip > evidence/archive-sha256.txt
           unzip -Z1 work/t220.zip > evidence/t220-outer-members.txt
           unzip -Z1 work/t225-delta.zip > evidence/t225-delta-outer-members.txt
+          unzip -p work/t220.zip README_Platform.txt > evidence/README_Platform.txt
           unzip -p work/t220.zip Platform.tar.gz > work/Platform.tar.gz
           unzip -p work/t225-delta.zip T225XXSBEYE4_kernel.tar.gz > work/T225XXSBEYE4_kernel.tar.gz
           test -s work/Platform.tar.gz
@@ -64,10 +65,10 @@ jobs:
           {
             echo "Project commit: $GITHUB_SHA"
             echo "Samsung OSRC mirror archives were checked against pinned SHA-256 values."
-            echo "Platform archive was inspected by listing and selective extraction of build-configuration candidates only."
+            echo "Platform archive was inspected by listing, extracting README_Platform, and selectively extracting device/AVB/vbmeta path candidates plus Samsung vendor make/blueprint files."
             echo "No archive-provided scripts, makefiles, binaries, or build steps were executed."
             echo "No kernel compilation, image creation, signing, publishing, partition access, or device operation was performed."
-            echo "An empty match file means no matching AVB declarations were found in the selected candidate files; it does not prove that no such settings exist elsewhere."
+            echo "The candidate set includes named device/AVB/vbmeta configuration paths and Samsung vendor .mk/.bp files. It is not a full Android product build tree."
           } > evidence/manifest.txt
 
       - name: Upload AVB source audit evidence
