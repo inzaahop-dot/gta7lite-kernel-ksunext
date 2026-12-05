@@ -12,6 +12,10 @@ A follow-up compile-only run [#310](https://github.com/inzaahop-dot/gta7lite-ker
 
 The modified boot payload does not match the stock signed AVB boot descriptor. Samsung-specific acceptance and runtime behavior remain unproven. No approved flashable package is produced by this project.
 
+## Project release gates
+
+The current gate-by-gate status is maintained in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md). It separates completed archive/compile checks from unresolved AVB, bootloader, runtime, and recovery requirements.
+
 ## Verified firmware evidence
 
 - The original `Download.7z` archive SHA-256 was verified as `e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399`.
