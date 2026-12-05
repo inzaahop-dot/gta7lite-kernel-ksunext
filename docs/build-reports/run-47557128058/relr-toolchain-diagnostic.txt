@@ -1,0 +1,4 @@
+RELR tool capability diagnostic — no config or source changes
+CC candidate: /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/clang
+Pinned LLVM NM: /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/llvm-nm
+Pinned LLVM OBJCOPY: /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/llvm-objcopy
