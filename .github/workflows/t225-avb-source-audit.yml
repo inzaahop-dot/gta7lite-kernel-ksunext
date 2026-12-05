@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           tar -tzf work/Platform.tar.gz > evidence/platform-members.txt
           tar -tzf work/T225XXSBEYE4_kernel.tar.gz > evidence/t225-kernel-delta-members.txt
-          grep -Ei '(^|/)(BoardConfig[^/]*\.mk|device\.mk|AndroidProducts\.mk|.*[Aa][Vv][Bb].*|.*[Vv][Bb][Mm][Ee][Tt][Aa].*)$|^vendor/samsung/.*\.(mk|bp)$' evidence/platform-members.txt \\
+          grep -Ei '(^|/)(BoardConfig[^/]*\.mk|device\.mk|AndroidProducts\.mk|.*[Aa][Vv][Bb].*|.*[Vv][Bb][Mm][Ee][Tt][Aa].*)$|^vendor/samsung/.*\.(mk|bp)$' evidence/platform-members.txt \
             > evidence/selected-platform-config-paths.txt || true
           if [ -s evidence/selected-platform-config-paths.txt ]; then
             mkdir -p work/platform-selected
