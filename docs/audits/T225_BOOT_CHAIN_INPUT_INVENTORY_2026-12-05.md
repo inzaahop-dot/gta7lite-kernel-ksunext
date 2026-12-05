@@ -108,3 +108,37 @@ The repository already contains [`tools/t225-readonly-boot-evidence.sh`](../../t
 If the tablet is available, this collector can establish which boot/vbmeta partition names and sizes are exposed to the ordinary shell, and capture the boot-state properties the OS exposes. Permission-denied or unavailable entries are reported as unavailable; they must not be bypassed.
 
 This is metadata collection only. It cannot reveal the missing `vbmeta_vendor` payload, verify hashtree data, prove Samsung's trust policy, or authenticate a modified KernelSU image.
+
+
+## On-device read-only evidence (2026-12-05)
+
+The user ran the repository's read-only collector on the SM-T225. Reported values:
+
+| Property | Device result |
+|---|---|
+| Model | `SM-T225` |
+| Build fingerprint | `samsung/gta7litexx/gta7lite:14/UP1A.231005.007/T225XXSBEYE4:user/release-keys` |
+| Android release | `14` |
+| Bootloader | `T225XXSBEYE4` |
+| Kernel release | `4.19.191-28847731-abT225XXSBEYE4` |
+| AVB version property | `1.2` |
+| Verified Boot state | `orange` |
+| Flash locked property | `0` |
+| Slot properties | `ro.boot.slot_suffix` and `ro.boot.slot` empty/unavailable |
+
+The collector resolved these by-name nodes:
+
+| Partition | Block node |
+|---|---|
+| boot | `/dev/block/mmcblk0p38` |
+| vbmeta | `/dev/block/mmcblk0p14` |
+| vbmeta_system | `/dev/block/mmcblk0p40` |
+| recovery | `/dev/block/mmcblk0p39` |
+| dtbo | `/dev/block/mmcblk0p13` |
+| super | `/dev/block/mmcblk0p45` |
+| metadata | `/dev/block/mmcblk0p27` |
+| userdata | `/dev/block/mmcblk0p51` |
+
+The run did not obtain sizes: the collector's selected sysfs size paths were unavailable. This is not evidence that the partitions are missing, nor does the block-node mapping alone prove partition contents or AVB verification. The collector version used in that run did not include `vbmeta_vendor` in its lookup list, so that run says nothing about whether a by-name `vbmeta_vendor` node exists.
+
+The collector was subsequently updated in commit history to include `vbmeta_vendor` names and to try the read-only `blockdev --getsize64` metadata query when sysfs size is unavailable. The updated collector has not yet been run on the tablet. It still does not read partition contents or alter device state.
