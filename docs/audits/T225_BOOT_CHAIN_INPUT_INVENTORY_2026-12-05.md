@@ -142,3 +142,39 @@ The collector resolved these by-name nodes:
 The run did not obtain sizes: the collector's selected sysfs size paths were unavailable. This is not evidence that the partitions are missing, nor does the block-node mapping alone prove partition contents or AVB verification. The collector version used in that run did not include `vbmeta_vendor` in its lookup list, so that run says nothing about whether a by-name `vbmeta_vendor` node exists.
 
 The collector was subsequently updated in commit history to include `vbmeta_vendor` names and to try the read-only `blockdev --getsize64` metadata query when sysfs size is unavailable. The updated collector has not yet been run on the tablet. It still does not read partition contents or alter device state.
+
+
+## Follow-up on-device evidence — 2026-12-05 23:54 MSK
+
+The user reran the verified repository collector from the current branch on the SM-T225. The report confirms the following by-name mapping:
+
+| Partition | Block node |
+|---|---|
+| boot | `/dev/block/mmcblk0p38` |
+| vbmeta | `/dev/block/mmcblk0p14` |
+| vbmeta_system | `/dev/block/mmcblk0p40` |
+| **vbmeta_vendor** | **`/dev/block/mmcblk0p41`** |
+| recovery | `/dev/block/mmcblk0p39` |
+| dtbo | `/dev/block/mmcblk0p13` |
+| super | `/dev/block/mmcblk0p45` |
+| metadata | `/dev/block/mmcblk0p27` |
+| userdata | `/dev/block/mmcblk0p51` |
+
+This establishes that the ordinary-shell by-name directory exposes a `vbmeta_vendor` symlink resolving to `/dev/block/mmcblk0p41`. It resolves the earlier uncertainty about whether that named partition node is exposed on this device.
+
+All reported size lookups remained unavailable: the selected sysfs size paths were unavailable and `blockdev --getsize64` was denied or unavailable. The 64 KiB capacity recorded in the PIT audit remains PIT-derived geometry; it was not independently measured from the live block node in this collection.
+
+The collector did not read any partition contents. Therefore this evidence does **not** reveal the contents of `vbmeta_vendor`, verify its AVB header/signature/descriptors, or establish its relationship to the primary vbmeta chain. It also does not change the earlier finding that no standalone `vbmeta_vendor.img` was present in the inspected archive set.
+
+The run again reported Android 14 / `T225XXSBEYE4`, kernel `4.19.191-28847731-abT225XXSBEYE4`, AVB property `1.2`, Verified Boot state `orange`, `ro.boot.flash.locked=0`, and empty/unavailable slot properties. These are OS-exposed properties, not an independent bootloader-policy test.
+
+### Updated interpretation
+
+- `vbmeta_vendor` by-name node: **CONFIRMED PRESENT** (`/dev/block/mmcblk0p41`).
+- PIT capacity for `vbmeta_vendor`: **64 KiB, PIT-derived**.
+- Live partition size: **NOT OBSERVED** (permission/path limitation).
+- Live partition contents and AVB validation: **NOT READ / NOT VERIFIED**.
+- Standalone firmware payload: **NOT FOUND in the previously inspected input set**.
+- Modified KernelSU image authentication and Samsung bootloader acceptance: **NOT TESTED**.
+
+This addendum supersedes the earlier statement that the collector had not yet checked `vbmeta_vendor`. The overall release disposition remains **HOLD — DO NOT FLASH**.
