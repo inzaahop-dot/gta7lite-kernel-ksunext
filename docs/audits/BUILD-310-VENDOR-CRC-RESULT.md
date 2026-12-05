@@ -198,9 +198,9 @@ vmlinux-section-headers.txt
 vmlinux-stock-baseline-section-headers.txt
 ```
 
-It does not contain a standalone `.config`, `modules.builtin`, or `modules.load` in the paths matched by the user's inventory command. It does contain the nine previously recorded `.ko` files and two `modules.order` files (Build #310 and stock baseline).
+It does not contain a file literally named `.config`; however, inspection of the Build #310 workflow shows that the final generated `source/out/.config` is copied into the artifact as `evidence/kernel-config`. The artifact also contains `configure.log`, `modules.order`, `Module.symvers`, and the nine `.ko` outputs. The inventory did not identify `modules.builtin` or a generated runtime `modules.load` file in the artifact.
 
-This means the next audit should inspect the actual contents of `modules.order`, the diff against `modules.order-stock-baseline`, and the relevant config evidence in `configure.log` / any embedded config artifacts. Do not infer the effective kernel config from the mere presence of a module in the ZIP.
+Therefore, the effective Build #310 configuration is preserved as `evidence/kernel-config`; the earlier wording that implied the final generated configuration was absent was incorrect. The remaining metadata gap is the built-in module inventory (`modules.builtin` and, if generated, `modules.builtin.modinfo`). Do not infer runtime loading from `modules.order` or from the presence of a `.ko` alone.
 
 ### Current question
 
@@ -288,7 +288,7 @@ The nine entries in Build #310 `modules.order` are unchanged relative to `module
 - The Build #310 workflow intentionally seeds both builds from the captured running SM-T225 configuration, then enables KernelSU and its manual hooks.
 - The original concern that eight of the nine modules were newly added by KSU is disproven.
 - The stock vendor `modules.load` is a separate runtime loading list; the presence of modules in `modules.order` does not mean they are listed for vendor boot loading. Their normal runtime role/load path must still be checked where applicable.
-- The archive still did not include the final generated `source/out/.config`; workflow source and the captured seed config establish the intended inputs, but preserving the exact generated final config in future artifacts would improve reproducibility and auditability.
+- The final generated `source/out/.config` is preserved in the Build #310 artifact as `evidence/kernel-config` (the artifact does not use the literal filename `.config`). The remaining reproducibility improvement is to archive `modules.builtin` and `modules.builtin.modinfo` when generated, alongside the existing `modules.order` and `Module.symvers`.
 
 **Release gate: HOLD — DO NOT FLASH.** This configuration provenance does not validate boot-image integration, runtime module loading, hardware behavior, or Samsung boot-chain acceptance.
 
