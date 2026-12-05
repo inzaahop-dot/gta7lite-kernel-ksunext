@@ -419,3 +419,22 @@ The user inspected the extracted ramdisk:
 Next read-only check: hash-compare the two fstab files, then inspect strings from the static `init` executable (without running it) for references to first-stage init, fstab selection, module loading, and boot configuration. Keep the opaque `dpolicy` untouched.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: stock first-stage init module-loader strings
+
+The user confirmed `fstab.mt6765` and `fstab.mt8768` are byte-identical (SHA-256 `af47e02dbf3f2f8df28e69fc9748c59589f9cd68fef1193cb5698758658a1f39`).
+
+Static string inspection of the extracted Android init binary (not executed) found first-stage module-loader references, including:
+- `/lib/modules`
+- `modules.load`, `modules.load.recovery`
+- `modules.dep`, `modules.alias`, `modules.softdep`, `modules.options`, `modules.blocklist`
+- `Unable to open /lib/modules, skipping module loading.`
+- `Failed to load kernel modules`
+
+This proves the init binary contains generic first-stage module-loading support. It does **not** prove this device's boot uses that path or that a `/lib/modules` directory exists in its ramdisk; the extracted ramdisk inventory did not show one. The stock vendor partition separately contains its own `/vendor/lib/modules` directory and init-driven vendor module loading rules.
+
+The user also observed irrelevant web/UI strings embedded in the binary; those are not treated as init configuration evidence. The init binary SHA-256 is `f774211b6b32887fe9a68f506514627879445d4c0c6f92b84602af1d41f20d4c`.
+
+Next step: inspect the actual vendor-side module metadata and first-stage module directory layout read-only, especially whether `/lib/modules` exists in any relevant partition or is supplied through a first-stage mount. Do not execute init or modify images.
+
+**Release gate: HOLD — DO NOT FLASH.**
