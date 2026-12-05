@@ -1140,58 +1140,6 @@ jobs:
           print("Pinned KernelSU Next manual hooks integrated and statically validated.")
           PY
 
-      - name: Diagnose RELR tool capability without changing build configuration
-        shell: bash
-        run: |
-          set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
-          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
-          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
-          script="$GITHUB_WORKSPACE/source/scripts/tools-support-relr.sh"
-          report="evidence/relr-toolchain-diagnostic.txt"
-          mkdir -p evidence
-          {
-            echo "RELR tool capability diagnostic — no config or source changes"
-            echo "CC candidate: $CC"
-            echo "Pinned LLVM NM: $GITHUB_WORKSPACE/toolchain/bin/llvm-nm"
-            echo "Pinned LLVM OBJCOPY: $GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy"
-          } > "$report"
-          if [ ! -x "$script" ]; then
-            echo "PROBE_SCRIPT=ABSENT" >> "$report"
-          else
-            resolved="$(make -s -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
-              CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" \
-              --eval='print-relr-vars:;@printf "%s\\n" "CC=$(CC)" "LD=$(LD)" "NM=$(NM)" "OBJCOPY=$(OBJCOPY)"' \
-              print-relr-vars)"
-            printf '%s\n' "$resolved" >> "$report"
-            get_var() { printf '%s\n' "$resolved" | sed -n "s/^$1=//p" | head -n 1; }
-            resolved_cc="$(get_var CC)"
-            resolved_ld="$(get_var LD)"
-            resolved_nm="$(get_var NM)"
-            resolved_objcopy="$(get_var OBJCOPY)"
-            set +e
-            env CC="$resolved_cc" LD="$resolved_ld" NM="$resolved_nm" OBJCOPY="$resolved_objcopy" "$script"
-            default_status=$?
-            set -e
-            echo "DEFAULT_PROBE_EXIT=$default_status" >> "$report"
-            set +e
-            env CC="$CC" LD="$resolved_ld" \
-              NM="$GITHUB_WORKSPACE/toolchain/bin/llvm-nm" \
-              OBJCOPY="$GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy" "$script"
-            llvm_status=$?
-            set -e
-            echo "LLVM_PROBE_EXIT=$llvm_status" >> "$report"
-            if [ "$default_status" -eq 0 ] && [ "$llvm_status" -eq 0 ]; then
-              echo "RESULT=BOTH_TOOL_SETS_PASS" >> "$report"
-            elif [ "$default_status" -ne 0 ] && [ "$llvm_status" -eq 0 ]; then
-              echo "RESULT=LLVM_TOOLS_PASS_DEFAULT_TOOLS_FAIL" >> "$report"
-            elif [ "$default_status" -eq 0 ] && [ "$llvm_status" -ne 0 ]; then
-              echo "RESULT=DEFAULT_TOOLS_PASS_LLVM_TOOLS_FAIL" >> "$report"
-            else
-              echo "RESULT=BOTH_TOOL_SETS_FAIL" >> "$report"
-            fi
-          fi
-          cat "$report"
       - name: Configure LTE BEYE4 kernel
         shell: bash
         run: |
@@ -1250,6 +1198,58 @@ jobs:
             CLANG_TRIPLE=aarch64-linux-gnu- headers_install
           test -s source/out/usr/include/linux/unistd.h
 
+      - name: Diagnose RELR tool capability without changing build configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          script="$GITHUB_WORKSPACE/source/scripts/tools-support-relr.sh"
+          report="evidence/relr-toolchain-diagnostic.txt"
+          mkdir -p evidence
+          {
+            echo "RELR tool capability diagnostic — no config or source changes"
+            echo "CC candidate: $CC"
+            echo "Pinned LLVM NM: $GITHUB_WORKSPACE/toolchain/bin/llvm-nm"
+            echo "Pinned LLVM OBJCOPY: $GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy"
+          } > "$report"
+          if [ ! -x "$script" ]; then
+            echo "PROBE_SCRIPT=ABSENT" >> "$report"
+          else
+            resolved="$(make -s -C source O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
+              CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" \
+              --eval='kbuild_relt_probe_dump_6648:;@printf "%s\\n" "CC=$(CC)" "LD=$(LD)" "NM=$(NM)" "OBJCOPY=$(OBJCOPY)"' \
+              kbuild_relt_probe_dump_6648)"
+            printf '%s\n' "$resolved" >> "$report"
+            get_var() { printf '%s\n' "$resolved" | sed -n "s/^$1=//p" | head -n 1; }
+            resolved_cc="$(get_var CC)"
+            resolved_ld="$(get_var LD)"
+            resolved_nm="$(get_var NM)"
+            resolved_objcopy="$(get_var OBJCOPY)"
+            set +e
+            env CC="$resolved_cc" LD="$resolved_ld" NM="$resolved_nm" OBJCOPY="$resolved_objcopy" "$script"
+            default_status=$?
+            set -e
+            echo "DEFAULT_PROBE_EXIT=$default_status" >> "$report"
+            set +e
+            env CC="$CC" LD="$resolved_ld" \
+              NM="$GITHUB_WORKSPACE/toolchain/bin/llvm-nm" \
+              OBJCOPY="$GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy" "$script"
+            llvm_status=$?
+            set -e
+            echo "LLVM_PROBE_EXIT=$llvm_status" >> "$report"
+            if [ "$default_status" -eq 0 ] && [ "$llvm_status" -eq 0 ]; then
+              echo "RESULT=BOTH_TOOL_SETS_PASS" >> "$report"
+            elif [ "$default_status" -ne 0 ] && [ "$llvm_status" -eq 0 ]; then
+              echo "RESULT=LLVM_TOOLS_PASS_DEFAULT_TOOLS_FAIL" >> "$report"
+            elif [ "$default_status" -eq 0 ] && [ "$llvm_status" -ne 0 ]; then
+              echo "RESULT=DEFAULT_TOOLS_PASS_LLVM_TOOLS_FAIL" >> "$report"
+            else
+              echo "RESULT=BOTH_TOOL_SETS_FAIL" >> "$report"
+            fi
+          fi
+          cat "$report"
       - name: Compare stock module ABI configuration and struct module conditionals
         shell: bash
         run: |
