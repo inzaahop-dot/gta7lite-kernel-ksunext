@@ -94,6 +94,7 @@ Only `trace_mmstat.ko` intersects. Preserve the stock vendor module set; do not 
 ## Remaining release gates
 
 1. Resolve the missing vbmeta_vendor payload from an authorized stock source, or obtain authoritative evidence of the actual partition contents; the supplied extracted image set and the user-reported AP archive inspection did not contain it. Until then, the read-only chain reconciliation remains partial.
+2. When the tablet is available, collect exposed boot-state properties and boot/vbmeta partition metadata using the inspected read-only [evidence collector](../../tools/t225-readonly-boot-evidence.sh). This does not read partition contents or replace the missing vbmeta_vendor payload.
 2. Establish a legitimate, device-compatible image verification/signing path. Do not treat the stock AVB baseline as authentication of modified bytes.
 3. Establish how the exact Samsung bootloader policy treats a candidate image without disabling or bypassing verification.
 4. Independently validate a recovery route before considering any device-side test.
