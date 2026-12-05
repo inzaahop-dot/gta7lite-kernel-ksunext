@@ -19,6 +19,7 @@ Compile-only build #310 succeeded and its artifact passed the static checks list
 | Kernel module ABI | PASS — BUILD #310 | 12,601 exported symbols; zero missing symbols, zero CRC mismatches, zero conflicting duplicate names. Stock and KSU Module.symvers are byte-identical; module_layout symbol types are byte-identical. |
 | Kernel config parity | PASS — BUILD #310 | Exactly six KSU-related config differences; zero unexpected non-KSU changes. |
 | Module static preflight | PASS — BUILD #310 | Nine ARM64 modules; all ELF machine types and vermagic strings match the exact target kernel release. Runtime module loading is not claimed. |
+| Module packaging boundary | NOT APPROVED | Only `trace_mmstat.ko` overlaps the audited ten-module stock vendor set; the other eight Build #310 outputs are not stock vendor modules. Do not treat the nine build outputs as an installable module bundle; see the [module-set audit](T225_BUILD310_MODULE_SET_AUDIT_2026-12-05.md). |
 | DTB / DTBO static checks | PASS — BUILD #310 | Compiled target DTB archived; DTBO overlay decompiles, has 61 root fragments, 9 nested local-fixup fragment records, expected Samsung/MT8768T compatibles, fixups and symbols. No device-side application tested. |
 | Embedded kernel headers | PASS — BUILD #310 | CONFIG_IKHEADERS archive exists; 8,798 entries; normalized timestamps and ownership; deterministic archive audit passed. |
 | Modified boot AVB digest | BLOCKED | Candidate modified boot payload does not match the stock signed AVB boot descriptor. No Samsung signing key or verified custom-key enrollment path is established. |
@@ -28,6 +29,8 @@ Compile-only build #310 succeeded and its artifact passed the static checks list
 | Installable package | NOT APPROVED | Build #310 is compile-only: it contains Image.gz, DTB, modules and evidence, but no rebuilt boot.img or flashable installer. No signed, flashable release is authorized by the current evidence. |
 
 ## Build #310 artifact
+
+The nine generated `.ko` files are compile outputs, not an approved replacement for the stock vendor module set. Their inventory and packaging boundary are documented in [the Build #310 module-set audit](T225_BUILD310_MODULE_SET_AUDIT_2026-12-05.md).
 
 - Artifact: `t225-beye4-kernelsu-compile-only`
 - Artifact ZIP SHA-256: `e0b23821e27ba1d1bf4ab84953372a2a6a112b8622e8f8afc198d81cfa258998`
