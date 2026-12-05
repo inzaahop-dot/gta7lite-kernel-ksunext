@@ -438,3 +438,18 @@ The user also observed irrelevant web/UI strings embedded in the binary; those a
 Next step: inspect the actual vendor-side module metadata and first-stage module directory layout read-only, especially whether `/lib/modules` exists in any relevant partition or is supplied through a first-stage mount. Do not execute init or modify images.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: module directory placement across boot and vendor
+
+The user generated a compact report from the stock partition images:
+- Extracted boot ramdisk: no directories named `module*` or `lib*`.
+- Stock vendor image: `/lib/modules` exists and contains the ten previously audited vendor modules plus `modules.alias`, `modules.dep`, `modules.load`, and `modules.softdep`.
+- Stock vendor image: `/lib` is a large shared-library directory; its module subdirectory is explicitly present.
+- Stock vendor image: `/etc/init` contains the vendor init RC scripts already inspected.
+- Stock odm image: `/lib/modules` was not listed (the command output was empty).
+
+This confirms the module directory is supplied by the vendor partition, not by the boot ramdisk or odm partition. The generic init binary contains first-stage module-loading code for `/lib/modules`, but no evidence yet shows that this path is active for this device's boot. The normal vendor RC rules load platform drivers from `/vendor/lib/modules` after vendor is mounted; the partition's internal filesystem path `/lib/modules` is exposed at runtime as `/vendor/lib/modules`.
+
+Next read-only task: establish whether any first-stage init import/configuration points to a separate module directory before vendor is mounted. Search the already extracted system/vendor init RC files for `modules.load`, `/lib/modules`, `/vendor/lib/modules`, and all `import` directives, then classify references by normal boot versus factory/recovery. Do not execute init or modify images.
+
+**Release gate: HOLD — DO NOT FLASH.**
