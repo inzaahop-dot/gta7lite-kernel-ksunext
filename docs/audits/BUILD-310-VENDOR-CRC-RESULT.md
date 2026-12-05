@@ -380,3 +380,12 @@ The extracted stock boot ramdisk is gzip-compressed:
 Next step: validate gzip integrity and list the CPIO archive entries without extracting or modifying the original ramdisk. Its contents and any module-loading configuration remain unverified.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: stock boot ramdisk archive listing
+
+The user verified gzip integrity successfully (`gzip -t` passed). Toybox CPIO identifies support for newc archives. A read-only archive listing showed these top-level entries:
+`debug_ramdisk`, `dev`, `dpolicy`, `fstab.mt6765`, `fstab.mt8768`, `init`, `metadata`, `mnt`, `proc`, `second_stage_resources`, `sys`, `system`, and `system/etc/ramdisk/build.prop`.
+
+The listing does not yet establish whether `init` is a file or directory, nor whether the archive contains kernel modules or module-loading scripts. Next step: extract this verified archive into a separate audit-only directory, then inventory file types and search the extracted tree. The original boot image and ramdisk remain untouched.
+
+**Release gate: HOLD — DO NOT FLASH.**
