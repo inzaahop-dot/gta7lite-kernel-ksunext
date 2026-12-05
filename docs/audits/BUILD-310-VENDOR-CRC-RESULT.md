@@ -333,3 +333,26 @@ Observed:
 Next step: decompress the LZ4 payload into a separate file and inspect its file type/hash before any unpacking. No boot image contents have been altered and no image has been flashed.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: stock boot image header audit
+
+The user decompressed the stock AP's `boot.img.lz4` and inspected it with `file` and `unpack_bootimg`.
+
+Observed:
+- Android boot image format: **v2**
+- Decompressed boot image size: 32 MiB
+- SHA-256: `cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6`
+- Kernel payload size: 15,842,433 bytes
+- Ramdisk size: 1,480,439 bytes
+- DTB size: 407,377 bytes
+- Page size: 2,048 bytes
+- Header OS version: 12.0.0
+- Header OS patch level: 2025-05
+- Header version: 2
+- Recovery DTBO size: 0
+- Product name: `SRPTL16A011`
+- Boot command line identifies Tab A7 Lite platform.
+
+The stock boot image therefore contains a kernel, a non-empty ramdisk, and a DTB. This header inspection does not yet reveal whether the ramdisk carries module-loading rules or additional kernel modules. The extracted image is being inspected read-only; no modifications or flashing were performed.
+
+**Release gate: HOLD — DO NOT FLASH.**
