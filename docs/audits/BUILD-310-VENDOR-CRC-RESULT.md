@@ -526,3 +526,23 @@ The extracted vendor init files contain dynamic module paths:
 These occur in factory/META connectivity RC files, while the normal vendor init files separately load the corresponding Bluetooth, WLAN, FM, and GPS drivers on the `vendor.connsys.driver.ready=yes` property (as previously audited). The extracted text search found no `setprop ro.vendor.*` defaults for these properties. Therefore the exact expanded module names are not yet established from the available extracted RC text. The stock vendor module directory and module dependency metadata remain the authoritative static inventory; do not infer runtime property values from filenames alone.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: connectivity module-name mapping inferred from stock filenames
+
+The extracted normal vendor init scripts use these property-expanded paths:
+- `bt_drv_${ro.vendor.bt.platform}.ko`
+- `${ro.vendor.wlan.chrdev}.ko`
+- `wlan_drv_${ro.vendor.wlan.gen}.ko`
+- `fmradio_drv_${ro.vendor.fm.platform}.ko`
+- `${ro.vendor.gps.chrdev}.ko`
+
+No matching property assignments were found in the extracted vendor `/etc` and init RC text. Comparing the templates with the ten actual stock vendor module filenames yields the following **filename-based inference only**:
+- Bluetooth platform suffix: `connac1x`
+- WLAN character-device module: `wmt_chrdev_wifi`
+- WLAN generation suffix: `gen4m`
+- FM platform suffix: `mt6631`
+- GPS character-device module: `gps_drv`
+
+This mapping makes the dynamic paths consistent with the stock module inventory, but does not independently prove the runtime property values. Runtime property inspection or the exact property source would be needed for that. The normal init RCs and static module inventory remain consistent at the filename level.
+
+**Release gate: HOLD — DO NOT FLASH.**
