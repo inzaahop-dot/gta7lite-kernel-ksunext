@@ -212,3 +212,23 @@ References:
 - AOSP dynamic-partitions AVB configuration example: https://source.android.com/docs/core/ota/dynamic_partitions/implement
 
 This is a documentation/source-review task only. No signing, image construction, verification bypass, partition access, or device operation is authorized by this audit.
+
+
+## Samsung OSRC platform AVB configuration audit — workflow added 2026-12-05
+
+A gap was identified in the earlier OSRC source-tree audit: it assembles and inspects the Samsung kernel source archive, while the separate source-preflight only lists the nested `Platform.tar.gz` members. Neither existing report established whether device-specific AVB build declarations were present in the platform source.
+
+A new read-only GitHub Actions workflow was added:
+
+- `.github/workflows/t225-avb-source-audit.yml`
+- Intended branch: `work/t225-beye4-lld-validation`
+- Workflow commit: `cb7c90cf058cd813b4e21530cade42e2a731a755`
+- Workflow name: `T225 BEYE4 AVB source configuration audit`
+
+The workflow downloads the already pinned Samsung OSRC 13155 T220 base archive and T225 BEYE4 kernel/DTS delta, verifies their pinned SHA-256 values, lists the nested Platform archive, and selectively extracts candidate build-configuration files whose paths match device/vendor/AVB naming patterns. It searches those selected files for AVB declarations, vbmeta references, key settings, and rollback-index settings. It also records candidate configuration paths in the T225 delta.
+
+The workflow is deliberately source-inspection-only: it does not execute archive-provided scripts or makefiles, compile a kernel, build an image, sign, publish, access a device partition, or operate the tablet.
+
+**Execution status:** workflow definition committed; no completed run artifact has yet been inspected in this audit. Therefore no T225-specific AVB declarations have been confirmed or ruled out. The exact AVB chain remains unresolved until the workflow artifact is reviewed. An empty match file will be treated only as “no matches in selected candidate files,” not proof of global absence.
+
+The next evidence step is to inspect the Actions run artifact `t225-beye4-avb-source-audit`, review the selected path list and exact matching source lines, then update the chain graph only where source evidence supports it.
