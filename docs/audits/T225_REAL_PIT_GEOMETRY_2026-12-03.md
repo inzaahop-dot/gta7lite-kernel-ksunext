@@ -18,6 +18,24 @@ Read-only archive analysis only. No device connection, partition access, write, 
 - Structure: 28-byte header + 56 × 132-byte records + 512 trailing bytes
 - Trailing 512-byte region SHA-256: `3ee630f769f0b12e8c2d257cb2f6a01865e7502b1bb3e38a4e64378fe0bcabd5` (opaque; no signature meaning inferred)
 
+## CSC TAR.MD5 integrity verification — 2026-12-05
+
+The original `Download.7z` was recovered from the user's Library and independently re-read with libarchive's 7-Zip reader. The selected member was the root CSC archive (not HOME_CSC).
+
+The actual footer format in this SM-T225 CSC is conventional md5sum text:
+
+`<32 lowercase hex characters><two spaces><TAR filename><LF>`
+
+- Footer digest: `293c4d9fb6e2c0bd7679bef4e92038a8`
+- Computed MD5 over the preceding 212,060,160 TAR payload bytes: `293c4d9fb6e2c0bd7679bef4e92038a8`
+- Result: **MATCH**
+- Footer filename: `CSC_OXM_T225OXMBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar`
+- The digest does not include a NUL separator or the footer text.
+
+This check corrected an earlier test-fixture assumption: the previous parser tests modeled a NUL-delimited footer, which does not match the actual supplied T225 CSC. PR #14 was updated to parse and test the real footer format; GitHub Actions run #30 passed all 22 tests and the parser self-test.
+
+This integrity check confirms the CSC container bytes and the PIT member extraction. It does not authenticate Samsung firmware signatures or prove bootloader acceptance of a modified kernel.
+
 ## BOOT/VBMETA geometry
 
 The two encoded PIT fields are preserved raw in the parser as `block_size_or_start` and `block_count`. For ordinary partition rows in this exact PIT, the first behaves as a starting LBA and the second as a sector count. The 512-byte sector unit is cross-checked against the stock BEYE4 image lengths and contiguous partition boundaries.
