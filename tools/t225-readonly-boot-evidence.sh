@@ -88,17 +88,17 @@ else
 
     if [ -n "$sectors" ]; then
       bytes="$(awk -v s="$sectors" 'BEGIN { printf "%.0f", s * 512 }')"
-      printf '%s -> %s; source=sysfs; sectors=%s; bytes=%s\\n' "$name" "$target" "$sectors" "$bytes"
+      printf '%s -> %s; source=sysfs; sectors=%s; bytes=%s\n' "$name" "$target" "$sectors" "$bytes"
     elif command -v blockdev >/dev/null 2>&1; then
       # --getsize64 requests block-device size metadata; it does not read data
       # from the partition and does not modify the device.
       bytes="$(blockdev --getsize64 "$node" 2>/dev/null || true)"
       case "$bytes" in
-        ''|*[!0-9]*) printf '%s -> %s; size unavailable (sysfs=%s; blockdev denied/unavailable)\\n' "$name" "$target" "$sys_size" ;;
-        *) printf '%s -> %s; source=blockdev-metadata; bytes=%s\\n' "$name" "$target" "$bytes" ;;
+        ''|*[!0-9]*) printf '%s -> %s; size unavailable (sysfs=%s; blockdev denied/unavailable)\n' "$name" "$target" "$sys_size" ;;
+        *) printf '%s -> %s; source=blockdev-metadata; bytes=%s\n' "$name" "$target" "$bytes" ;;
       esac
     else
-      printf '%s -> %s; size unavailable (sysfs=%s; blockdev command unavailable)\\n' "$name" "$target" "$sys_size"
+      printf '%s -> %s; size unavailable (sysfs=%s; blockdev command unavailable)\n' "$name" "$target" "$sys_size"
     fi
   done
   [ "$found" -eq 1 ] || echo "No selected partition names found in $BY_NAME_ROOT."
