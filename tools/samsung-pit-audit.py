@@ -112,7 +112,7 @@ def _verify_and_strip_tar_md5(data: bytes) -> bytes:
     tail_start = max(0, len(data) - 512)
     tail = data[tail_start:]
     match = re.search(
-        rb"(?m)^([0-9a-fA-F]{32})  ([^\r\n]+)(?:\r?\n)?\Z",
+        rb"([0-9a-fA-F]{32})  ([^\r\n]+)(?:\r?\n)?\Z",
         tail,
     )
     if match is None:
