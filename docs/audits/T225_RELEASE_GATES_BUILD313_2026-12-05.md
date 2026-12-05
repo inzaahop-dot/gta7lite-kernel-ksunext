@@ -24,7 +24,7 @@ Build #313 is the latest successful compile-only result. Compilation and the rec
 | Duplicate-export warnings | REVIEW NOTE | `tpd_get_boot_mode`, `accdet_read_audio_res`, and `accdet_late_init` remain reported. The optional MT6359 module providers are absent from the audited stock vendor module set; do not add those modules on the basis of compilation alone. |
 | DTB / DTBO static checks | PASS — BUILD #313 | Compiled target DTB archived; DTBO overlay structure, Samsung / MT8768T compatibles, fragments, fixups and symbols passed static checks. Device-side application is not tested. |
 | Embedded kernel headers | PASS — BUILD #313 | CONFIG_IKHEADERS archive present; 8,798 entries; deterministic archive audit passed. |
-| Stock firmware AVB baseline | PASS — SUPPLIED STOCK INPUTS | Previously audited stock vbmeta descriptors matched corresponding supplied stock inputs, including stock boot. This verifies only the stock baseline. |
+| Boot-chain input inventory | PARTIAL | Stock boot, recovery, DTBO, vbmeta and vbmeta_system sizes and SHA-256 values are recorded in [the boot-chain input inventory](T225_BOOT_CHAIN_INPUT_INVENTORY_2026-12-05.md). PIT geometry also identifies vbmeta_vendor, but no standalone vbmeta_vendor.img was present in the inspected archive. |\n| Stock firmware AVB baseline | PREVIOUSLY REPORTED PASS — SUPPLIED STOCK INPUTS | Earlier audit reports that stock vbmeta descriptors matched supplied stock inputs, including stock boot. This verifies only the stock baseline; the current input inventory does not claim a fresh AVB verification. |
 | Modified KernelSU boot AVB authentication | NOT RUN / BLOCKED | Build #313 is compile-only and no candidate boot image was produced. Replacing the kernel changes bytes covered by the stock boot descriptor; stock descriptors cannot be assumed to authenticate modified bytes. No Samsung signing key or device-confirmed custom-key enrollment path is established. |
 | Samsung bootloader acceptance | UNKNOWN / NOT TESTED | An unlocked bootloader alone does not establish acceptance of a modified image on this exact firmware. |
 | Runtime boot and stability | NOT TESTED | No KernelSU candidate has been booted on the tablet. Suspend/resume, LTE, Wi-Fi, camera, audio, charging, touch and recovery runtime validation are absent. |
@@ -92,7 +92,7 @@ Only `trace_mmstat.ko` intersects. Preserve the stock vendor module set; do not 
 
 ## Remaining release gates
 
-1. Complete a read-only reconciliation of the exact boot chain, including boot, DTBO, vbmeta, vbmeta_system and vbmeta_vendor, against the supplied stock firmware inputs.
+1. Obtain and inspect the exact vbmeta_vendor payload (or otherwise document its actual partition contents from an authorized stock source), then finish the read-only chain reconciliation among boot, DTBO, vbmeta, vbmeta_system and vbmeta_vendor.
 2. Establish a legitimate, device-compatible image verification/signing path. Do not treat the stock AVB baseline as authentication of modified bytes.
 3. Establish how the exact Samsung bootloader policy treats a candidate image without disabling or bypassing verification.
 4. Independently validate a recovery route before considering any device-side test.
