@@ -1,0 +1,1 @@
+PASS: DTB decompiles with dtc

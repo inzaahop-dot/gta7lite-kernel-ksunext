@@ -1,0 +1,9 @@
+KernelSU Next compatibility backport materialization
+PASS: KernelSU Kbuild parsed with CONFIG_KSU=y; parse-time compatibility edits verified
+c2e473865c344d9f0b6aba9a52e5b64108ed716899c866f1f2d259a105ccabe9  source/fs/namespace.c
+3e9961ec9c6ea79822ff7a19415044acbbf4d4c0a4b32d6c10a38acf9eeac2f0  source/fs/internal.h
+49777cf2879ff9f5566963e49b58208788c06b3c6be53a3a8d8e938eb63a14c3  source/include/linux/seccomp.h
+fd24c80a905b2906418acb3c612705a74b5763016abc7df05c80e0eb45cf46c7  source/security/selinux/hooks.c
+1cee3d76ee39e5f41d187154efc75ce395433dfd7842ede38a8ed0d880e1c5ae  source/security/selinux/selinuxfs.c
+7526ad5b8a24a0f48745d0ce46c7d9926ae2944eeb52a6b3c288f8504c40c71b  source/security/selinux/xfrm.c
+df4912770e72d594c9c5366b6aa23eebba03c9f16d12b9f2d9d276fdf6f9f805  source/security/selinux/include/objsec.h

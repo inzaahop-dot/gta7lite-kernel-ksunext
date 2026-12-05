@@ -1,0 +1,8 @@
+module_layout symbol-type comparison
+Both configurations compiled kernel/module.o with KBUILD_SYMTYPES=1.
+2d80e892f1eca3004667feb3306b93565ea1bf9dc96bbc624f3e1b59710f1e30  evidence/module-stock-config.symtypes
+2d80e892f1eca3004667feb3306b93565ea1bf9dc96bbc624f3e1b59710f1e30  evidence/module-kernelsu-config.symtypes
+114408 evidence/module-stock-config.symtypes
+114408 evidence/module-kernelsu-config.symtypes
+     0 evidence/module-symtypes.diff
+228816 total

@@ -1,0 +1,4 @@
+Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/46626156533
+Commit: cddd93985245f8751ddf22bc058cd3791fa1bc51
+Branch: work/t225-beye4-ksu-compile-test
+Conclusion: failure

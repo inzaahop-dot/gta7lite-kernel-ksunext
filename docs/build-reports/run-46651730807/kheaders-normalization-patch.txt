@@ -1,0 +1,4 @@
+PASS: normalized the CONFIG_IKHEADERS tar archive before embedding it.
+All staged header paths are sorted; mtimes use SOURCE_DATE_EPOCH; owner/group are 0; file/directory modes are normalized.
+Original command: tar -Jcf $tarfile -C $cpio_dir/ . > /dev/null
+Replacement: LC_ALL=C tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner --mode=u=rw,go=r,a+X -Jcf "$tarfile" -C "$cpio_dir/" . > /dev/null

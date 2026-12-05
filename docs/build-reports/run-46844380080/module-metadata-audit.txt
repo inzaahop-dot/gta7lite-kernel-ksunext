@@ -1,0 +1,657 @@
+===== drivers/mmc/host/sdhci-pltfm.ko =====
+size_bytes=220456
+0f1caf068962c1452d836d9bde6bf798313c770c2f14c6bf70f0530d7579f15d  source/out/drivers/mmc/host/sdhci-pltfm.ko
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Machine:                           AArch64
+
+String dump of section '.modinfo':
+  [     0]  description=SDHCI platform and OF driver helper
+  [    30]  author=Intel Corporation
+  [    49]  license=GPL v2
+  [    58]  vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64
+  [    ad]  name=sdhci_pltfm
+  [    be]  intree=Y
+  [    c7]  depends=sdhci
+
+-- undefined symbols (checked by MODPOST)
+                 U __stack_chk_fail
+                 U __stack_chk_guard
+                 U _dev_err
+                 U _mcount
+                 U clk_disable
+                 U clk_enable
+                 U clk_get_rate
+                 U clk_prepare
+                 U clk_unprepare
+                 U devm_ioremap_resource
+                 U of_device_is_compatible
+                 U of_find_property
+                 U of_get_property
+                 U of_property_read_variable_u32_array
+                 U platform_get_irq
+                 U platform_get_resource
+                 U printk
+                 U sdhci_add_host
+                 U sdhci_alloc_host
+                 U sdhci_free_host
+                 U sdhci_remove_host
+                 U sdhci_reset
+                 U sdhci_resume_host
+                 U sdhci_set_bus_width
+                 U sdhci_set_clock
+                 U sdhci_set_uhs_signaling
+                 U sdhci_suspend_host
+===== drivers/mmc/host/sdhci.ko =====
+size_bytes=687320
+ba003dec951f0cf50faa27cfd2b2a456a709c4b9f06ee52ca2b7f117e856ddf2  source/out/drivers/mmc/host/sdhci.ko
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Machine:                           AArch64
+
+String dump of section '.modinfo':
+  [     0]  parmtype=debug_quirks:uint
+  [    1b]  parmtype=debug_quirks2:uint
+  [    37]  author=Pierre Ossman <pierre@ossman.eu>
+  [    5f]  description=Secure Digital Host Controller Interface core driver
+  [    a0]  license=GPL
+  [    ac]  parm=debug_quirks:Force certain quirks.
+  [    d4]  parm=debug_quirks2:Force certain other quirks.
+  [   103]  vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64
+  [   158]  name=sdhci
+  [   163]  intree=Y
+  [   16c]  depends=
+
+-- undefined symbols (checked by MODPOST)
+                 U __const_udelay
+                 U __dynamic_pr_debug
+                 U __init_waitqueue_head
+                 U __ll_sc___cmpxchg_case_mb_4
+                 U __ll_sc_atomic64_fetch_or
+                 U __ll_sc_atomic_add
+                 U __stack_chk_fail
+                 U __stack_chk_guard
+                 U __tasklet_schedule
+                 U __wake_up
+                 U __warn_printk
+                 U _mcount
+                 U _raw_spin_lock
+                 U _raw_spin_lock_irqsave
+                 U _raw_spin_unlock
+                 U _raw_spin_unlock_irqrestore
+                 U del_timer
+                 U del_timer_sync
+                 U devm_kmalloc
+                 U dma_alloc_from_dev_coherent
+                 U dma_release_from_dev_coherent
+                 U dummy_dma_ops
+                 U finish_wait
+                 U free_irq
+                 U init_timer_key
+                 U init_wait_entry
+                 U irq_set_irq_wake
+                 U jiffies
+                 U ktime_get
+                 U led_classdev_unregister
+                 U memcpy
+                 U memset
+                 U mmc_abort_tuning
+                 U mmc_add_host
+                 U mmc_alloc_host
+                 U mmc_can_gpio_cd
+                 U mmc_command_done
+                 U mmc_detect_change
+                 U mmc_free_host
+                 U mmc_gpio_get_cd
+                 U mmc_regulator_get_supply
+                 U mmc_regulator_set_ocr
+                 U mmc_regulator_set_vqmmc
+                 U mmc_remove_host
+                 U mmc_request_done
+                 U mmc_retune_timer_stop
+                 U mod_timer
+                 U msleep
+                 U nsecs_to_jiffies
+                 U of_led_classdev_register
+                 U of_property_read_u64
+                 U param_ops_uint
+                 U preempt_schedule
+                 U prepare_to_wait_event
+                 U printk
+                 U regulator_disable
+                 U regulator_enable
+                 U regulator_get_current_limit
+                 U regulator_is_supported_voltage
+                 U request_threaded_irq
+                 U schedule_timeout
+                 U sdio_run_irqs
+                 U sg_copy_from_buffer
+                 U sg_copy_to_buffer
+                 U sg_miter_next
+                 U sg_miter_start
+                 U sg_miter_stop
+                 U sg_next
+                 U snprintf
+                 U swiotlb_max_segment
+                 U synchronize_hardirq
+                 U tasklet_init
+                 U tasklet_kill
+                 U usleep_range
+===== drivers/power/supply/mt6359_battery.ko =====
+size_bytes=2457840
+71d18c3c578767126430e35527474f0356c99e2f3c21842a3bfe2116e1988e87  source/out/drivers/power/supply/mt6359_battery.ko
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Machine:                           AArch64
+
+String dump of section '.modinfo':
+  [     0]  author=wy.chuang <wy.chuang@mediatek.com>
+  [    2a]  description=MTK Gauge Device Driver
+  [    4e]  license=GPL
+  [    5a]  vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64
+  [    af]  name=mt6359_battery
+  [    c3]  intree=Y
+  [    cc]  depends=
+  [    d5]  alias=of:N*T*Cmediatek,mt6359-gauge
+  [    f9]  alias=of:N*T*Cmediatek,mt6359-gaugeC*
+
+-- undefined symbols (checked by MODPOST)
+                 U __alloc_skb
+                 U __arch_copy_from_user
+                 U __arch_copy_to_user
+                 U __class_create
+                 U __const_udelay
+                 U __init_waitqueue_head
+                 U __kmalloc
+                 U __list_add_valid
+                 U __list_del_entry_valid
+                 U __mutex_init
+                 U __netlink_kernel_create
+                 U __nlmsg_put
+                 U __platform_driver_register
+                 U __pm_relax
+                 U __pm_stay_awake
+                 U __stack_chk_fail
+                 U __stack_chk_guard
+                 U __wake_up
+                 U _mcount
+                 U _raw_spin_lock_irqsave
+                 U _raw_spin_unlock_irqrestore
+                 U alarm_cancel
+                 U alarm_init
+                 U alarm_start
+                 U alloc_chrdev_region
+                 U bat_id_get_adc_num
+                 U battery_get_bat_id_voltage
+                 U cdev_add
+                 U cdev_alloc
+                 U charge_type_float
+                 U device_create
+                 U device_create_file
+                 U devm_iio_channel_get
+                 U devm_kfree
+                 U devm_kmalloc
+                 U devm_power_supply_get_by_phandle
+                 U devm_request_threaded_irq
+                 U disable_irq_nosync
+                 U enable_irq
+                 U finish_wait
+                 U g_usb_connected_unconfigured
+                 U gxy_ttf_display
+                 U hrtimer_init
+                 U hrtimer_start_range_ns
+                 U iio_read_channel_processed
+                 U init_net
+                 U init_wait_entry
+                 U irq_to_desc
+                 U kernel_power_off
+                 U kfree
+                 U kmalloc_caches
+                 U kmem_cache_alloc_trace
+                 U kstrtoint
+                 U kstrtouint
+                 U kstrtoull
+                 U kthread_create_on_node
+                 U ktime_get_with_offset
+                 U kvfree
+                 U lbat_user_register
+                 U lbat_user_set_debounce
+                 U memcpy
+                 U memset
+                 U msleep
+                 U mutex_lock
+                 U mutex_unlock
+                 U netlink_unicast
+                 U ns_to_timespec
+                 U nvmem_cell_get
+                 U nvmem_cell_put
+                 U nvmem_cell_read
+                 U nvmem_cell_write
+                 U of_find_property
+                 U of_get_property
+                 U of_parse_phandle
+                 U of_property_read_u32_index
+                 U of_property_read_variable_u32_array
+                 U platform_driver_unregister
+                 U platform_get_irq_byname
+                 U power_supply_changed
+                 U power_supply_get_by_name
+                 U power_supply_get_drvdata
+                 U power_supply_get_property
+                 U power_supply_reg_notifier
+                 U power_supply_register
+                 U power_supply_set_property
+                 U prepare_to_wait_event
+                 U printk
+                 U queue_work_on
+                 U regmap_read
+                 U regmap_update_bits_base
+                 U schedule
+                 U scnprintf
+                 U set_normalized_timespec
+                 U snprintf
+                 U sprintf
+                 U strcmp
+                 U strlen
+                 U strncmp
+                 U strncpy
+                 U sysfs_create_group
+                 U system_wq
+                 U vmalloc
+                 U wake_up_process
+                 U wakeup_source_register
+===== drivers/tty/serial/8250/8250_of.ko =====
+size_bytes=252344
+274c99e682144877bb35158b7092ef311891700320f619cbcff83bf82e5f5824  source/out/drivers/tty/serial/8250/8250_of.ko
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Machine:                           AArch64
+
+String dump of section '.modinfo':
+  [     0]  author=Arnd Bergmann <arnd@arndb.de>
+  [    25]  license=GPL
+  [    31]  description=Serial Port driver for Open Firmware platform devices
+  [    73]  vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64
+  [    c8]  name=8250_of
+  [    d5]  intree=Y
+  [    de]  depends=
+  [    e7]  alias=of:N*T*Cns8250
+  [    fc]  alias=of:N*T*Cns8250C*
+  [   113]  alias=of:N*T*Cns16450
+  [   129]  alias=of:N*T*Cns16450C*
+  [   141]  alias=of:N*T*Cns16550a
+  [   158]  alias=of:N*T*Cns16550aC*
+  [   171]  alias=of:N*T*Cns16550
+  [   187]  alias=of:N*T*Cns16550C*
+  [   19f]  alias=of:N*T*Cns16750
+  [   1b5]  alias=of:N*T*Cns16750C*
+  [   1cd]  alias=of:N*T*Cns16850
+  [   1e3]  alias=of:N*T*Cns16850C*
+  [   1fb]  alias=of:N*T*Cnvidia,tegra20-uart
+  [   21d]  alias=of:N*T*Cnvidia,tegra20-uartC*
+  [   241]  alias=of:N*T*Cnxp,lpc3220-uart
+  [   260]  alias=of:N*T*Cnxp,lpc3220-uartC*
+  [   281]  alias=of:N*T*Cralink,rt2880-uart
+  [   2a2]  alias=of:N*T*Cralink,rt2880-uartC*
+  [   2c5]  alias=of:N*T*Caltr,16550-FIFO32
+  [   2e5]  alias=of:N*T*Caltr,16550-FIFO32C*
+  [   307]  alias=of:N*T*Caltr,16550-FIFO64
+  [   327]  alias=of:N*T*Caltr,16550-FIFO64C*
+  [   349]  alias=of:N*T*Caltr,16550-FIFO128
+  [   36a]  alias=of:N*T*Caltr,16550-FIFO128C*
+  [   38d]  alias=of:N*T*Cmediatek,mtk-btif
+  [   3ad]  alias=of:N*T*Cmediatek,mtk-btifC*
+  [   3cf]  alias=of:N*T*Cmrvl,mmp-uart
+  [   3eb]  alias=of:N*T*Cmrvl,mmp-uartC*
+  [   409]  alias=of:N*T*Cti,da830-uart
+  [   425]  alias=of:N*T*Cti,da830-uartC*
+  [   443]  alias=of:N*T*Cnuvoton,npcm750-uart
+  [   466]  alias=of:N*T*Cnuvoton,npcm750-uartC*
+
+-- undefined symbols (checked by MODPOST)
+                 U __devm_reset_control_get
+                 U __platform_driver_register
+                 U __pm_runtime_disable
+                 U __pm_runtime_idle
+                 U __pm_runtime_resume
+                 U __stack_chk_fail
+                 U __stack_chk_guard
+                 U _dev_warn
+                 U _mcount
+                 U clk_disable
+                 U clk_enable
+                 U clk_get_rate
+                 U clk_prepare
+                 U clk_unprepare
+                 U console_suspend_enabled
+                 U devm_clk_get
+                 U fsl8250_handle_irq
+                 U irq_dispose_mapping
+                 U kfree
+                 U kmalloc_caches
+                 U kmem_cache_alloc_trace
+                 U memset
+                 U of_address_to_resource
+                 U of_alias_get_id
+                 U of_device_is_big_endian
+                 U of_device_is_compatible
+                 U of_find_property
+                 U of_irq_get
+                 U of_match_device
+                 U of_property_read_variable_u32_array
+                 U platform_driver_unregister
+                 U pm_runtime_enable
+                 U reset_control_assert
+                 U reset_control_deassert
+                 U serial8250_get_port
+                 U serial8250_register_8250_port
+                 U serial8250_resume_port
+                 U serial8250_suspend_port
+                 U serial8250_unregister_port
+===== drivers/usb/gadget/udc/dummy_hcd.ko =====
+size_bytes=398784
+790dc46e2e365b0f06655fc2302955e2727efe885703e507384f9a80da694848  source/out/drivers/usb/gadget/udc/dummy_hcd.ko
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Machine:                           AArch64
+
+String dump of section '.modinfo':
+  [     0]  description=USB Host+Gadget Emulator
+  [    25]  author=David Brownell
+  [    3b]  license=GPL
+  [    47]  parmtype=is_super_speed:bool
+  [    64]  parm=is_super_speed:true to simulate SuperSpeed connection
+  [    9f]  parmtype=is_high_speed:bool
+  [    bb]  parm=is_high_speed:true to simulate HighSpeed connection
+  [    f4]  parmtype=num:uint
+  [   106]  parm=num:number of emulated controllers
+  [   12e]  vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64
+  [   183]  name=dummy_hcd
+  [   192]  intree=Y
+  [   19b]  depends=
+
+-- undefined symbols (checked by MODPOST)
+                 U __dynamic_dev_dbg
+                 U __list_add_valid
+                 U __list_del_entry_valid
+                 U __ll_sc_atomic64_andnot
+                 U __ll_sc_atomic64_or
+                 U __platform_driver_register
+                 U __stack_chk_fail
+                 U __stack_chk_guard
+                 U _dev_err
+                 U _dev_info
+                 U _dev_warn
+                 U _mcount
+                 U _raw_spin_lock
+                 U _raw_spin_lock_irq
+                 U _raw_spin_lock_irqsave
+                 U _raw_spin_unlock
+                 U _raw_spin_unlock_irq
+                 U _raw_spin_unlock_irqrestore
+                 U device_create_file
+                 U device_remove_file
+                 U init_timer_key
+                 U jiffies
+                 U kfree
+                 U kmalloc_caches
+                 U kmem_cache_alloc_trace
+                 U ktime_get_ts64
+                 U memcpy
+                 U memset
+                 U memzero_explicit
+                 U mod_timer
+                 U param_ops_bool
+                 U param_ops_uint
+                 U platform_device_add
+                 U platform_device_add_data
+                 U platform_device_alloc
+                 U platform_device_del
+                 U platform_device_put
+                 U platform_device_unregister
+                 U platform_driver_unregister
+                 U printk
+                 U scnprintf
+                 U sg_miter_next
+                 U sg_miter_start
+                 U sg_miter_stop
+                 U strstr
+                 U usb_add_gadget_udc
+                 U usb_add_hcd
+                 U usb_create_hcd
+                 U usb_create_shared_hcd
+                 U usb_del_gadget_udc
+                 U usb_disabled
+                 U usb_ep_set_maxpacket_limit
+                 U usb_gadget_giveback_request
+                 U usb_gadget_udc_reset
+                 U usb_get_dev
+                 U usb_hcd_check_unlink_urb
+                 U usb_hcd_giveback_urb
+                 U usb_hcd_is_primary_hcd
+                 U usb_hcd_link_urb_to_ep
+                 U usb_hcd_poll_rh_status
+                 U usb_hcd_resume_root_hub
+                 U usb_hcd_unlink_urb_from_ep
+                 U usb_put_dev
+                 U usb_put_hcd
+                 U usb_remove_hcd
+                 U usleep_range
+===== kernel/trace/trace_mmstat.ko =====
+size_bytes=343776
+d8c0f4d2ab351357b6914f66182d34ea02fed191a4ce38d8ccc050d644f79d5f  source/out/kernel/trace/trace_mmstat.ko
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Machine:                           AArch64
+
+String dump of section '.modinfo':
+  [     0]  parmtype=min_adj:int
+  [    15]  parmtype=max_adj:int
+  [    2a]  parmtype=limit_pid:int
+  [    41]  parmtype=timer_intval:ulong
+  [    5d]  license=GPL
+  [    69]  description=MediaTek mmstat tracer
+  [    8c]  author=MediaTek Inc.
+  [    a1]  vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64
+  [    f6]  name=trace_mmstat
+  [   108]  intree=Y
+  [   111]  depends=
+
+-- undefined symbols (checked by MODPOST)
+                 U __cpu_online_mask
+                 U __per_cpu_offset
+                 U __rcu_read_lock
+                 U __rcu_read_unlock
+                 U __stack_chk_fail
+                 U __stack_chk_guard
+                 U _raw_spin_lock
+                 U _raw_spin_lock_irqsave
+                 U _raw_spin_unlock
+                 U _raw_spin_unlock_irqrestore
+                 U bpf_trace_run3
+                 U cancel_delayed_work_sync
+                 U contig_page_data
+                 U cpu_number
+                 U cpumask_next
+                 U delayed_work_timer_fn
+                 U event_triggers_call
+                 U init_task
+                 U init_timer_key
+                 U ion_mm_heap_total_memory
+                 U memcpy
+                 U memset
+                 U mtk_get_gpu_memory_usage
+                 U nr_cpu_ids
+                 U nr_swap_pages
+                 U param_get_uint
+                 U param_get_ulong
+                 U param_ops_int
+                 U param_set_uint
+                 U param_set_ulong
+                 U perf_trace_buf_alloc
+                 U perf_trace_run_bpf_submit
+                 U preempt_schedule_notrace
+                 U queue_delayed_work_on
+                 U seq_printf
+                 U seq_putc
+                 U seq_puts
+                 U system_unbound_wq
+                 U totalram_pages
+                 U trace_define_field
+                 U trace_event_buffer_commit
+                 U trace_event_buffer_reserve
+                 U trace_event_ignore_this_pid
+                 U trace_event_raw_init
+                 U trace_event_reg
+                 U trace_handle_return
+                 U trace_raw_output_prep
+                 U trace_seq_printf
+                 U trace_seq_putc
+                 U vm_event_states
+                 U vm_node_stat
+                 U vm_zone_stat
+===== net/ipv4/tcp_htcp.ko =====
+size_bytes=387352
+e2af0a907f2360fa80fdfb273752e2555c961d5df60a30fe7e674e4c368306d5  source/out/net/ipv4/tcp_htcp.ko
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Machine:                           AArch64
+
+String dump of section '.modinfo':
+  [     0]  parmtype=use_rtt_scaling:int
+  [    1d]  parm=use_rtt_scaling:turn on/off RTT scaling
+  [    4a]  parmtype=use_bandwidth_switch:int
+  [    6c]  parm=use_bandwidth_switch:turn on/off bandwidth switcher
+  [    a5]  author=Baruch Even
+  [    b8]  license=GPL
+  [    c4]  description=H-TCP
+  [    d6]  vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64
+  [   12b]  name=tcp_htcp
+  [   139]  intree=Y
+  [   142]  depends=
+
+-- undefined symbols (checked by MODPOST)
+                 U __usecs_to_jiffies
+                 U _mcount
+                 U jiffies
+                 U param_ops_int
+                 U tcp_register_congestion_control
+                 U tcp_reno_undo_cwnd
+                 U tcp_slow_start
+                 U tcp_unregister_congestion_control
+===== net/ipv4/tcp_westwood.ko =====
+size_bytes=382400
+68ce2379656fe36787533a5995129b55290992440dc1a61cbfa6c116c15a65b8  source/out/net/ipv4/tcp_westwood.ko
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Machine:                           AArch64
+
+String dump of section '.modinfo':
+  [     0]  author=Stephen Hemminger, Angelo Dell'Aera
+  [    2b]  license=GPL
+  [    37]  description=TCP Westwood+
+  [    51]  vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64
+  [    a6]  name=tcp_westwood
+  [    b8]  intree=Y
+  [    c1]  depends=
+
+-- undefined symbols (checked by MODPOST)
+                 U __usecs_to_jiffies
+                 U _mcount
+                 U jiffies
+                 U jiffies_to_usecs
+                 U tcp_register_congestion_control
+                 U tcp_reno_cong_avoid
+                 U tcp_reno_ssthresh
+                 U tcp_reno_undo_cwnd
+                 U tcp_unregister_congestion_control
+===== sound/soc/codecs/mt6359-accdet.ko =====
+size_bytes=637192
+ca4c4253987268c4b7702cd291c6d0dd66635d50d63c209bbec191a002beba40  source/out/sound/soc/codecs/mt6359-accdet.ko
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Machine:                           AArch64
+
+String dump of section '.modinfo':
+  [     0]  description=MT6359 ALSA SoC accdet driver
+  [    2a]  author=Argus Lin <argus.lin@mediatek.com>
+  [    54]  license=GPL v2
+  [    63]  vermagic=4.19.191-28847731-abT225XXSBEYE4 SMP preempt mod_unload modversions aarch64
+  [    b8]  name=mt6359_accdet
+  [    cb]  intree=Y
+  [    d4]  depends=
+
+-- undefined symbols (checked by MODPOST)
+                 U __alloc_workqueue_key
+                 U __class_create
+                 U __const_udelay
+                 U __dynamic_dev_dbg
+                 U __dynamic_pr_debug
+                 U __ll_sc___cmpxchg_case_mb_4
+                 U __mutex_init
+                 U __platform_driver_register
+                 U __pm_relax
+                 U __pm_stay_awake
+                 U __stack_chk_fail
+                 U __stack_chk_guard
+                 U _mcount
+                 U alloc_chrdev_region
+                 U class_destroy
+                 U del_timer_sync
+                 U destroy_workqueue
+                 U devm_iio_channel_get
+                 U devm_kfree
+                 U devm_kmalloc
+                 U devm_nvmem_device_get
+                 U devm_pinctrl_get
+                 U devm_request_threaded_irq
+                 U devm_snd_soc_register_card
+                 U disable_irq_nosync
+                 U driver_create_file
+                 U enable_irq
+                 U gpio_to_desc
+                 U gpiod_set_debounce
+                 U iio_read_channel_processed
+                 U init_timer_key
+                 U irq_of_parse_and_map
+                 U irq_set_irq_type
+                 U jiffies
+                 U jiffies_to_msecs
+                 U kstrtoint
+                 U kthread_create_on_node
+                 U memcpy
+                 U mod_timer
+                 U mutex_lock
+                 U mutex_unlock
+                 U nvmem_device_read
+                 U of_find_matching_node_and_match
+                 U of_get_named_gpio_flags
+                 U of_match_device
+                 U of_property_read_variable_u32_array
+                 U pinctrl_lookup_state
+                 U pinctrl_select_state
+                 U platform_driver_unregister
+                 U platform_get_irq
+                 U platform_get_resource
+                 U pm_wakeup_ws_event
+                 U printk
+                 U queue_work_on
+                 U regmap_read
+                 U regmap_update_bits_base
+                 U regmap_write
+                 U request_threaded_irq
+                 U sched_clock
+                 U snd_card_register
+                 U snd_jack_set_key
+                 U snd_soc_card_jack_new
+                 U snd_soc_jack_report
+                 U snd_soc_of_parse_card_name
+                 U snprintf
+                 U sprintf
+                 U sscanf
+                 U strlen
+                 U strncat
+                 U unregister_chrdev_region
+                 U usleep_range
+                 U wake_up_process
+                 U wakeup_source_register
