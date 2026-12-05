@@ -178,3 +178,37 @@ The run again reported Android 14 / `T225XXSBEYE4`, kernel `4.19.191-28847731-ab
 - Modified KernelSU image authentication and Samsung bootloader acceptance: **NOT TESTED**.
 
 This addendum supersedes the earlier statement that the collector had not yet checked `vbmeta_vendor`. The overall release disposition remains **HOLD — DO NOT FLASH**.
+
+
+## AVB chain model review — 2026-12-05
+
+### What the generic AVB documentation establishes
+
+The upstream Android Verified Boot 2.0 documentation defines a VBMeta structure containing signed descriptors. A top-level `vbmeta` may directly contain image hash / hashtree descriptors and may also delegate verification authority through chain-partition descriptors. A chained vbmeta image is verified using the public key delegated by its parent descriptor. The AVB format permits several layouts; the partition name alone does not establish which layout a device uses.
+
+The AOSP dynamic-partitions implementation documentation explicitly describes `vbmeta_system` and `vbmeta_vendor` as optional chained partitions for devices whose verified system/vendor partitions are logical partitions inside `super`. A device may use one, both, or neither. This is a generic Android implementation example, not evidence that the SM-T225 uses both chains or that its vendor chain has any particular descriptor contents.
+
+### T225-specific facts established so far
+
+- The supplied PIT contains separate `vbmeta`, `vbmeta_system`, and `vbmeta_vendor` entries, each 65,536 bytes.
+- The live SM-T225 by-name directory exposes `vbmeta` at `/dev/block/mmcblk0p14`, `vbmeta_system` at `/dev/block/mmcblk0p40`, and `vbmeta_vendor` at `/dev/block/mmcblk0p41`.
+- The supplied archive set included standalone `vbmeta.img` and `vbmeta_system.img`, but no standalone `vbmeta_vendor.img`.
+- Earlier recorded checks self-verified the signatures of the supplied `vbmeta.img` and `vbmeta_system.img` against their own embedded public keys. This does not prove that the top-level key is trusted by Samsung's boot chain.
+- Earlier recorded root-vbmeta descriptors matched stock boot and recovery inputs. System/vendor hashtree verification was not performed in the cited report because the corresponding logical images were not in that input set.
+- Live partition sizes and live partition contents remain unavailable / unread.
+
+### What cannot yet be concluded
+
+The presence of a PIT entry and live by-name node does **not** prove that `vbmeta_vendor` is a chained vbmeta image, what public key it contains, what partitions it describes, whether its VBMeta structure is at the beginning or at a footer, or whether the parent `vbmeta` contains a chain descriptor pointing to it. Likewise, the existence of `vbmeta_system` does not by itself prove the exact descriptor ownership of system, system_ext, product, or odm.
+
+No exact T225 chain graph is asserted in this report. Establishing it requires an authorized stock `vbmeta_vendor` payload or an authoritative Samsung build configuration / manifest that names the AVB chain variables and keys. No device partition reads are requested or performed.
+
+### Evidence-backed next task
+
+Inspect the pinned Samsung OSRC source tree and build configuration already used by the repository for AVB-related declarations, especially `BOARD_AVB_VBMETA_SYSTEM`, `BOARD_AVB_VBMETA_VENDOR`, `BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS`, and any device-specific AVB key / rollback-index settings. Record exact file paths and line references. If the public OSRC package does not contain these declarations, mark the chain topology unresolved rather than inferring it from partition names.
+
+References:
+- AOSP AVB 2.0 format and chain-partition description: https://android.googlesource.com/platform/external/avb/+/android17-release/README.md
+- AOSP dynamic-partitions AVB configuration example: https://source.android.com/docs/core/ota/dynamic_partitions/implement
+
+This is a documentation/source-review task only. No signing, image construction, verification bypass, partition access, or device operation is authorized by this audit.
