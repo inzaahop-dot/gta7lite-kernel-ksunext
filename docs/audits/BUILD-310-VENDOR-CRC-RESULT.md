@@ -207,3 +207,39 @@ This means the next audit should inspect the actual contents of `modules.order`,
 Why are eight Build #310 modules outside the stock vendor `modules.load` inventory present in the artifact, and are they intended to be loadable modules, built-in replacements, or optional features? This remains unresolved pending order/config/source analysis.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: Build #310 modules.order comparison
+
+The user extracted and compared the two files from the Build #310 audit ZIP.
+
+### Build #310 modules.order
+
+```text
+kernel/kernel/trace/trace_mmstat.ko
+kernel/drivers/tty/serial/8250/8250_of.ko
+kernel/drivers/usb/gadget/udc/dummy_hcd.ko
+kernel/drivers/power/supply/mt6359_battery.ko
+kernel/drivers/mmc/host/sdhci.ko
+kernel/drivers/mmc/host/sdhci-pltfm.ko
+kernel/sound/soc/codecs/mt6359-accdet.ko
+kernel/net/ipv4/tcp_westwood.ko
+kernel/net/ipv4/tcp_htcp.ko
+```
+
+### Stock-baseline modules.order
+
+The stock-baseline file contains the exact same nine entries in the exact same order. The user's `diff -u modules.order-stock-baseline modules.order` returned no differences.
+
+### Interpretation
+
+- All nine modules in the Build #310 artifact's `modules.order` were already present in the stock-baseline build's module order.
+- This is evidence that the KSU build did not introduce these nine module entries relative to the supplied stock-baseline build.
+- It does **not** prove that these modules are loaded by Samsung's normal boot configuration, that they are installed in the stock vendor partition, or that each one is required by this device. `modules.order` describes build output ordering, not the vendor's runtime module-load policy.
+- The eight modules outside the stock vendor `modules.load` remain a packaging/load-policy question, but they should not be characterized as newly added by the KSU patch on the basis of this artifact comparison.
+- The user's grep against `configure.log` for relevant config names returned no lines. No effective `.config` was identified in the ZIP inventory so far.
+
+### Updated conclusion
+
+The previous concern that the eight non-overlapping modules were newly introduced by Build #310 is not supported. The exact stock-baseline `modules.order` match indicates they were also emitted by the baseline build. Continue by tracing their Kconfig/defconfig selections and comparing the actual stock defconfig with the Build #310 configuration evidence.
+
+**Release gate: HOLD — DO NOT FLASH.** Runtime loading, hardware behavior, boot image integration, and Samsung boot-chain acceptance remain untested or unestablished.
