@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import re
@@ -100,6 +101,45 @@ def _run_7z(args: list[str], *, capture_bytes: bool = False):
     )
 
 
+def _verify_and_strip_tar_md5(data: bytes) -> bytes:
+    """Verify the appended md5sum-style footer and return the TAR payload."""
+    if len(data) < 36:
+        raise RuntimeError("CSC TAR.MD5 is too small to contain an MD5 footer")
+
+    # The supplied SM-T225 CSC uses the conventional footer:
+    # 32 hexadecimal MD5 characters, two spaces, the TAR filename, and LF.
+    # The digest covers the TAR payload only (not the footer or a NUL byte).
+    tail_start = max(0, len(data) - 512)
+    tail = data[tail_start:]
+    match = re.search(
+        rb"([0-9a-fA-F]{32})  ([^\r\n]+)(?:\r?\n)?\Z",
+        tail,
+    )
+    if match is None:
+        raise RuntimeError(
+            "Could not find a valid md5sum-style footer at end of CSC TAR.MD5"
+        )
+
+    try:
+        footer_name = match.group(2).decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise RuntimeError("CSC TAR.MD5 footer filename is not ASCII") from exc
+    if not footer_name.lower().endswith(".tar"):
+        raise RuntimeError("CSC TAR.MD5 footer filename does not end in .tar")
+
+    expected_hex = match.group(1).decode("ascii").lower()
+    payload_end = tail_start + match.start()
+    if payload_end <= 0:
+        raise RuntimeError("Invalid CSC TAR.MD5 payload/footer boundary")
+    payload = data[:payload_end]
+    actual_hex = hashlib.md5(payload).hexdigest()
+    if actual_hex != expected_hex:
+        raise RuntimeError(
+            f"CSC TAR.MD5 checksum mismatch: expected {expected_hex}, "
+            f"calculated {actual_hex}"
+        )
+    return payload
+
 def extract_pit_from_download_7z(path: Path) -> tuple[bytes, str]:
     listing = _run_7z(["l", "-slt", str(path)])
     member_paths = []
@@ -108,7 +148,12 @@ def extract_pit_from_download_7z(path: Path) -> tuple[bytes, str]:
             member_paths.append(line[len("Path = ") :].strip())
 
     # If PIT was separately stored at the 7z root, extract it directly.
-    direct_pit = [p for p in member_paths if Path(p).name.upper() in PIT_NAMES]
+    direct_pit = [p for p in member_paths if Path(p).parent == Path(".") and Path(p).name.upper() in PIT_NAMES]
+    if len(direct_pit) > 1:
+        raise RuntimeError(
+            "Expected at most one root-level GTA7LITE PIT in Download.7z; found: "
+            + ", ".join(direct_pit)
+        )
     if direct_pit:
         extracted = _run_7z(["e", "-so", str(path), direct_pit[0]], capture_bytes=True)
         return extracted.stdout, direct_pit[0]
@@ -128,8 +173,9 @@ def extract_pit_from_download_7z(path: Path) -> tuple[bytes, str]:
     csc_bytes = _run_7z(
         ["e", "-so", str(path), csc_archives[0]], capture_bytes=True
     ).stdout
+    csc_tar = _verify_and_strip_tar_md5(csc_bytes)
     try:
-        with tarfile.open(fileobj=io.BytesIO(csc_bytes), mode="r:*") as archive:
+        with tarfile.open(fileobj=io.BytesIO(csc_tar), mode="r:*") as archive:
             pit_members = [
                 m for m in archive.getmembers()
                 if Path(m.name).name.upper() in PIT_NAMES and m.isfile()
