@@ -369,3 +369,14 @@ The available `unpack_bootimg` supports info and mkbootimg output formats. The c
 Next read-only check: identify the ramdisk file format and inspect its first bytes, then select the matching decompressor/archive listing method.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: stock boot ramdisk format
+
+The extracted stock boot ramdisk is gzip-compressed:
+- `file` identifies it as gzip data.
+- Magic bytes begin `1f 8b 08`.
+- Available tools include `gzip` and `/system/bin/cpio`; no `magiskboot` or `lzop` was found in PATH.
+
+Next step: validate gzip integrity and list the CPIO archive entries without extracting or modifying the original ramdisk. Its contents and any module-loading configuration remain unverified.
+
+**Release gate: HOLD — DO NOT FLASH.**
