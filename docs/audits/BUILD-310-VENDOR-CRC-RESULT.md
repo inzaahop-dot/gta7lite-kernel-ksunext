@@ -453,3 +453,19 @@ This confirms the module directory is supplied by the vendor partition, not by t
 Next read-only task: establish whether any first-stage init import/configuration points to a separate module directory before vendor is mounted. Search the already extracted system/vendor init RC files for `modules.load`, `/lib/modules`, `/vendor/lib/modules`, and all `import` directives, then classify references by normal boot versus factory/recovery. Do not execute init or modify images.
 
 **Release gate: HOLD — DO NOT FLASH.**
+
+## Follow-up: classify module references through the MT6765 init import graph
+
+The latest read-only grep output provides an import chain for the normal MT6765 vendor init configuration:
+- `init.mt6765.rc` imports `init.connectivity.rc` and `init.project.rc`.
+- `init.connectivity.rc` imports `init_connectivity.rc` and `init.connectivity.common.rc`.
+- `init.project.rc` contains an `on early-init` `exec_background` invoking vendor `modprobe -a -d /vendor/lib/modules helloworld.ko trace_mmstat.ko` in the `vendor_modprobe` SELinux domain. This is a normal MT6765 init-import path, unlike the similarly named factory-only command in `factory_init.rc`.
+- `init.mt6765.rc` has an active `on boot` FPSGO load: `insmod /vendor/lib/modules/fpsgo.ko`. The Mali, M4U, vcodec, and MJC lines in the inspected region are commented out.
+- Imported connectivity RC files include normal boot/property-triggered loads for `wmt_drv.ko`, `connfem.ko`, Bluetooth, Wi-Fi, FM radio, and GPS from `/vendor/lib/modules`; exact triggers are retained in the source RC files (including boot and `vendor.connsys.driver.ready` property triggers).
+- The explicit `factory_init.*` and `meta_init.*` connectivity loads belong to special factory/META init configurations and must not be counted as normal Android boot loads.
+- No active normal-init reference to `met.ko`, nor a normal-init call to `init.insmod.sh` or a config file for it, was found in the searched extracted vendor/system RC files. `met.ko` remains listed in vendor `modules.load`, but its actual normal-boot loading path is unresolved.
+- The system init reference to `/proc/sys/kernel/modprobe` is a comment explaining that generic kernel modprobe is disabled; it is not a vendor module-loading invocation.
+
+This strengthens the static evidence for the normal vendor module load path, particularly `trace_mmstat` and `fpsgo`, and distinguishes it from factory/META paths. It does not prove successful runtime loading or device behavior. The five modules without `__ksymtab_strings` in the earlier full-vendor parser remain a parser-coverage caveat, though the 74 vendor-provided import matches were resolved through parsed exports with zero CRC mismatches.
+
+**Release gate: HOLD — DO NOT FLASH.**
