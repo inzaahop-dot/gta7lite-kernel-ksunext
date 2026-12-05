@@ -51,11 +51,11 @@ The earlier descriptor inventory recorded hash descriptors for boot/recovery and
 
 ## Missing input / unresolved relation
 
-The PIT contains a separate `vbmeta_vendor` partition (64 KiB), but no standalone `vbmeta_vendor.img` was present in the extracted image set listed above. The available set contains `vbmeta.img` and `vbmeta_system.img` only.
+The PIT contains a separate `vbmeta_vendor` partition (64 KiB), but no standalone `vbmeta_vendor.img` was present in the extracted image set listed above. The available set contains `vbmeta.img` and `vbmeta_system.img` only. The user subsequently checked the AP firmware archive as well and reported that it also contains no `vbmeta_vendor` payload. This second absence is recorded as a user-reported archive check; no new archive hash or independent member listing is claimed here.
 
-Therefore the exact contents and relationship of the `vbmeta_vendor` partition cannot be independently reconciled from this supplied image set in this report. Its PIT location and capacity are known; its actual partition payload and any chain/descriptor details specific to that payload are not established here.
+Therefore the exact contents and relationship of the `vbmeta_vendor` partition cannot be independently reconciled from the supplied image set or the reported AP archive inspection. Its PIT location and capacity are known; its actual partition payload and any chain/descriptor details specific to that payload are not established here.
 
-No conclusion is drawn that the missing image is absent from the device or unnecessary. It is simply not among the inspected files.
+No conclusion is drawn that the missing image is absent from the device, empty, or unnecessary. It is simply not available in the inspected/reported firmware files.
 
 ## Gate status
 
