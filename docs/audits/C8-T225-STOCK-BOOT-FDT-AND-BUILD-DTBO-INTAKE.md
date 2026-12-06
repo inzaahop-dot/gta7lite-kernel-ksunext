@@ -449,3 +449,20 @@ This establishes the source of the property combination; it does **not** establi
 No DTS/DTBO or kernel source was changed. Do not add `interrupt-parent = <&pio>` based solely on the warning. The next static check should inspect the complete `ot8.dts` top-level include chain and search the assembled source for the SIM compatible strings in modem/EINT consumer code, not just the generic pinctrl EINT driver.
 
 Offline libfdt application remains PASS. Kernel boot, runtime SIM interrupt operation, and KernelSU Next operation remain NOT PERFORMED. Release gate remains **HOLD**.
+
+
+## Additional OT8 EINT comparison from source audit #18
+
+The full extracted `ot8/cust.dtsi` context provides a useful same-file control. Several other EINT-related nodes immediately before the SIM blocks explicitly set:
+
+```dts
+interrupt-parent = <&pio>;
+```
+
+The SIM1 and SIM2 blocks at approximately lines 500 onward do not set that property. This is stronger evidence than comparing against a different MediaTek device tree: Samsung's own OT8 board configuration uses explicit PIO parents for nearby EINT nodes, but omits them for the two modem SIM hot-plug nodes.
+
+This omission may be intentional because the SIM nodes are consumed by a vendor modem path that interprets their `interrupts` cells separately; it may also be an inherited DTS omission. The generic pinctrl EINT driver's existence alone does not distinguish those possibilities. Do not infer that adding PIO is safe merely because adjacent nodes use it.
+
+The next source-only investigation is to trace all references to `md1_sim1_hot_plug_eint`, `md1_sim2_hot_plug_eint`, and the compatible strings through the full assembled tree, including modem platform data and any proprietary-interface shims. If no consumer is present in the public OSRC, record the limit explicitly rather than guessing.
+
+No source or overlay changes were made. Release gate remains **HOLD**.
