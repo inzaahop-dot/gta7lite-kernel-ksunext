@@ -38,11 +38,11 @@ The build reports three duplicate export warnings:
 | `accdet_read_audio_res` | `vmlinux` | `mt6359-accdet.ko` | `3746acd8` |
 | `accdet_late_init` | `vmlinux` | `mt6359-accdet.ko` | `80c9cb7b` |
 
-For each name, the recorded CRC in the module matches the built-in provider CRC. This is useful ABI evidence, but matching CRCs do not remove the duplicate export itself or prove module-loader behavior on this kernel.
+For each name, the recorded CRC in the module matches the built-in provider CRC. The matching CRCs show MODVERSIONS signature agreement, but they do not make duplicate export names acceptable to the Samsung module loader. The earlier C7 audit traced the loader behavior in Samsung source and records that a module re-exporting a name already present in the kernel export namespace is rejected.
 
-The generated `mt6359_battery.ko` and `mt6359-accdet.ko` are among the eight Build #346 modules not found in the audited stock vendor module set. They are not established as stock modules for this target. The warnings are repeated identically in Run #349.
+The earlier C7 audit inspected the matching BEYE4 vendor `/vendor/lib/modules` inventory and `modules.load`: neither MT6359 module appears in either list. It also found no explicit normal-boot init reference to either module in the inspected scripts. This does not exclude every alternate service or binary request, but it means no stock normal-boot request is established by the available evidence. The warnings are repeated identically in Run #349.
 
-**Disposition:** open. Treat the two MT6359 modules as non-release candidates until the exact target PMIC/board wiring and stock module expectations are reconciled. Do not add them to a device module load list based only on successful compilation.
+**Disposition:** the duplicate-export module-load hazard is real if either MT6359 module is requested, because the Samsung loader rejects duplicate export names. However, the audited stock vendor manifest and module directory do not include them, and no normal-boot init reference was found. Keep the captured stock Kconfig unchanged; do not add these modules to any vendor package or load list. Preserve the warnings in the report. The possibility of an alternate runtime request remains unproven.
 
 ## 3. PMIC selection and source-DTS ambiguity
 
@@ -54,9 +54,9 @@ The committed PMIC linker audit records this generated configuration:
 - `CONFIG_SND_SOC_MT6357_ACCDET=y`
 - `CONFIG_SND_SOC_MT6359_ACCDET=m`
 
-The source scan also finds MT6357 references in the MT6765 base DTS and MT6359 nodes in a separate `mt6359.dtsi`. The available static excerpt does not establish that the exact SM-T225 LTE board DT selects or consumes every MT6359 path. The build's presence of MT6359 modules is not proof that the tablet requires them.
+The C8 recovered stock FDT audit records the actual merged platform tree's PMIC subtree as `compatible = "mediatek,mt6357"`, with MT6357 battery/charger/ACCDET-related compatible strings. The exact TabA7_Lite source include chain also selects `mediatek/TabA7_Lite/AX3565-OT8-common.dtsi`, which includes `ot8-battery.dtsi` and `ot8-audio.dtsi`; the inspected board common file does not include the separate generic `mediatek/mt6359.dtsi`. The presence of generic MT6359 source and build modules is therefore not evidence that the SM-T225 LTE target needs MT6359 modules.
 
-**Disposition:** open. The correct resolution must be grounded in the exact stock SM-T225 board DT and matching stock driver/module inventory, not inferred from generic MT6765/MT8768 family source files.
+**Disposition:** MT6357 is the PMIC family supported by the recovered stock FDT evidence. MT6359 modules are not in the audited stock vendor module set or load manifest and should remain excluded from deployment. The exact source-to-all-runtime-service mapping remains limited by the inspected paths, but no evidence justifies changing the stock PMIC config.
 
 ## 4. What is already stable across the two CI runs
 
@@ -79,9 +79,9 @@ Thus the concerns are stable across the two compile-only runs.
 | Default tool RELR probe | FAIL |
 | Stock/build RELR config parity | OPEN — stock y, build absent |
 | Duplicate export CRC equality | PASS — three matching CRCs |
-| Duplicate export warning elimination | OPEN — three warnings remain |
-| MT6359 modules proven stock-required | NOT ESTABLISHED |
-| Exact SM-T225 PMIC/DT/module mapping | OPEN |
+| Duplicate export warning elimination | OPEN — three warnings remain; do not deploy the duplicate modules |
+| MT6359 modules proven stock-required | NO — absent from audited stock vendor modules/load manifest |
+| Stock FDT PMIC family | MT6357 evidenced; MT6359 modules not established as required |
 | Build #346 / Run #349 reproducibility | PASS for audited evidence and vmlinux hash |
 | Device runtime / boot acceptance / AVB | NOT TESTED / BLOCKED |
 | Overall project readiness | HOLD |
