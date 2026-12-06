@@ -260,3 +260,66 @@ The two new `interrupts_property` warnings are explained by the inherited root p
 Do not change the overlay yet. Before treating this as a confirmed target fix, compare against the exact Samsung/MediaTek source DTSI for the SM-T225 OSRC release and, if available, inspect the target kernel's EINT driver path that consumes these nodes. The original driver source was not present in the user's current extracted audit directory.
 
 **Updated status:** structural mismatch source identified; likely PIO parent corroborated by matching MediaTek-derived DTS examples; exact SM-T225 source/driver confirmation PENDING; no overlay modification made; device validation NOT PERFORMED. Release gate remains **HOLD**.
+
+
+## Exact Samsung OSRC source-tree SIM EINT audit — GitHub Actions run #16
+
+The source-tree audit workflow assembled the Samsung OSRC release 13155 base archive with the T225XXSBEYE4 delta, verified both pinned archive hashes, and scanned 541 DTS/DTSI files plus the MediaTek EINT/PIO driver source. The read-only workflow completed successfully:
+
+- Workflow run: [47659634130](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47659634130)
+- Commit: `5c73d6f9765156bcb43318ae1b6feda4ff399770`
+- Artifact: `t225-beye4-source-tree-audit`, ID `15991832519`, 3,899,491 bytes
+- Artifact SHA-256 digest reported by GitHub: `a9f670cf220e928586bc6362830a4482f2bcfca8d8bda639e7b5cfa23a7a16c3`
+- Artifact expires 2026-12-20.
+- The source archives are Archive.org mirror copies verified against project-pinned hashes, not Samsung-authenticated signatures.
+
+### Exact vendor DTS evidence
+
+The assembled Samsung source contains the same two SIM hot-plug compatible strings in multiple MediaTek board DTSI files, including:
+
+- `source/arch/arm64/boot/dts/mediatek/hs03s/cust.dtsi`
+- `source/arch/arm64/boot/dts/mediatek/hs04/cust.dtsi`
+
+Both define:
+
+```dts
+&md1_sim1_hot_plug_eint {
+    compatible = "mediatek,md1_sim1_hot_plug_eint-eint";
+    interrupts = <0 8>;
+    debounce = <0 10000>;
+    dedicated = <0 0>;
+    src_pin = <0 1>;
+    sockettype = <0 0>;
+    status = "okay";
+};
+
+&md1_sim2_hot_plug_eint {
+    compatible = "mediatek,md1_sim2_hot_plug_eint-eint";
+    interrupts = <1 8>;
+    debounce = <1 10000>;
+    dedicated = <1 0>;
+    src_pin = <1 2>;
+    sockettype = <1 0>;
+    status = "okay";
+};
+```
+
+Those exact source excerpts do **not** show an explicit `interrupt-parent` on either SIM node. The source-tree audit also found the corresponding labelled SIM nodes in MediaTek SoC DTS files. However, the T225 delta archive itself contains only the DTS Makefile and two defconfig files; it does not include a T225-specific `cust.dtsi`. The hs03s/hs04 files are vendor-tree comparators, not proof that either is the exact Tab A7 Lite board include.
+
+### Driver source presence
+
+The exact assembled 4.19.191 vendor source includes:
+
+- `drivers/pinctrl/mediatek/mtk-eint.c`
+- `drivers/pinctrl/mediatek/pinctrl-mt6765.c`
+- `drivers/pinctrl/mediatek/pinctrl-moore.c`
+
+The audit located the generic EINT domain initialization (`irq_domain_add_linear`) and MT6765 EINT hardware registration path. This confirms the relevant PIO/EINT implementation is present in the assembled Samsung source. The current artifact's driver scan is an inventory/context extract, not a complete trace from the modem SIM consumer through OF IRQ parsing to the exact parent used at runtime.
+
+### Reconciliation with the recovered SM-T225 stock FDT
+
+The recovered tablet FDT still provides the strongest evidence for the actual running base tree: root default `interrupt-parent` resolves to the three-cell sysirq controller, while the MT6765 PIO node advertises two interrupt cells. The user's overlay adds the vendor-style two-cell SIM specifiers without an explicit parent, and the merged-DTS warning is therefore reproducible.
+
+The exact Samsung OSRC comparator is important new evidence: Samsung's own related MediaTek DTSI files use the same two-cell values and omit a per-node parent in the shown blocks. This weakens any claim that adding `interrupt-parent = <&pio>` is already confirmed by Samsung's target source. It does not remove the concrete mismatch in the recovered SM-T225 FDT. The remaining question is whether the relevant board include sets a parent elsewhere, whether the modem SIM consumer interprets these properties through a vendor-specific path, or whether the shipped tree contains an inherited-parent inconsistency.
+
+**Decision:** do not modify the overlay yet. The exact target board-level parent/consumer path remains unconfirmed. Keep the two interrupt warnings as an unresolved semantic issue, not as proof of a failed overlay. The offline libfdt application remains PASS; kernel boot and device validation remain NOT PERFORMED. Release gate remains **HOLD**.
