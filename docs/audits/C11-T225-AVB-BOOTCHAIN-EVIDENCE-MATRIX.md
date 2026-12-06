@@ -9,7 +9,7 @@ Scope: read-only reconciliation of committed PIT, firmware-integrity, and releas
 
 **HOLD — AVB chain is not sufficiently characterized; no installation or boot-acceptance claim.**
 
-The actual device PIT geometry is established for the three AVB metadata partitions. The available reports do not contain a complete, hash-identified set of stock `vbmeta`, `vbmeta_system`, and `vbmeta_vendor` payloads with parsed AVB descriptors, nor a complete descriptor-to-partition chain for the exact candidate. The historical finding that a modified boot payload did not match the stock signed AVB boot descriptor remains unresolved.
+The actual device PIT geometry is established for the three AVB metadata partitions. A later offline audit of the user-supplied `cfg.7z` also verified AVB 1.0 headers and embedded-key SHA256_RSA4096 signatures for stock `vbmeta.img` and `vbmeta_system.img`, and checked selected descriptors against stock images. The primary `vbmeta` contains five root hash descriptors (boot, bootloader, lk, recovery, tee1); the boot and recovery descriptor digests were independently checked against the supplied stock image bytes. However, no `vbmeta_vendor.img` was present in the supplied AP subset, system/vendor hashtree descriptors were not verified, and the embedded public keys were not chained to an independently established Samsung trust root. The modified boot image still fails the stock boot descriptor digest.
 
 ## Evidence matrix
 
@@ -20,10 +20,10 @@ The actual device PIT geometry is established for the three AVB metadata partiti
 | `vbmeta` partition | PIT ID 14; start LBA 256000; 128 sectors; capacity 65,536 bytes | Contents, key, signature validity, descriptors, rollback metadata |
 | `boot` partition | PIT ID 38; 65,536 sectors; capacity 33,554,432 bytes; matches audited stock BEYE4 boot image length | Whether a modified candidate is accepted |
 | `recovery` partition | PIT ID 39; 75,776 sectors; capacity 38,797,312 bytes; matches audited stock recovery image length | A tested recovery route for a modified candidate |
-| `vbmeta_system` partition | PIT ID 40; 128 sectors; capacity 65,536 bytes | Whether a standalone stock payload exists, its descriptors, or its relationship to top-level vbmeta |
-| `vbmeta_vendor` partition | PIT ID 41; 128 sectors; capacity 65,536 bytes | Whether a standalone stock payload exists, its descriptors, or its relationship to top-level vbmeta |
-| Stock `vbmeta.img` payload | Historical PIT report notes an earlier firmware payload length of 7,424 bytes | The report does not record its SHA-256 or a parsed AVB descriptor/signature dump |
-| Candidate boot descriptor | Historical release-gate report records that the modified boot payload did not match the stock signed AVB boot descriptor | The exact descriptor fields and a reproducible AVB tool transcript are not included in the reviewed reports |
+| `vbmeta_system` partition / payload | PIT ID 40; 128 sectors; capacity 65,536 bytes. Supplied `cfg.7z` contains a 3,648-byte `vbmeta_system.img` with valid AVB 1.0 header and embedded-key SHA256_RSA4096 signature | Its chain to a Samsung-trusted root and complete descriptor relationships are not established |
+| `vbmeta_vendor` partition / payload | PIT ID 41; 128 sectors; capacity 65,536 bytes | No `vbmeta_vendor.img` was found in the supplied AP subset; payload/signature/descriptors and any chain relationship remain unavailable |
+| Stock `vbmeta.img` payload | Supplied `cfg.7z`: 7,424 bytes; AVB 1.0 header; SHA256_RSA4096 signature verifies against the key embedded in the image | Embedded-key signature verification alone does not establish a Samsung-trusted root; a payload SHA-256 is not recorded in the reviewed matrix |
+| Stock boot descriptor / candidate | Stock primary-vbmeta boot descriptor covers 17,734,160 bytes and matches the stock boot image using its salt and SHA-256; the modified candidate digest does not match | No Samsung signing key or device-confirmed custom-key trust path is established |
 | Samsung acceptance | Not established | An unlocked bootloader is not proof of acceptance of this candidate |
 | Runtime and recovery | Not tested / not validated | No device boot, KernelSU runtime, or recovery success claim |
 
@@ -41,13 +41,13 @@ The contiguous PIT layout places BOOT immediately before RECOVERY, then VBMETA_S
 
 ## Missing evidence (not inferred)
 
-The reviewed committed reports do not provide all of the following:
+The reviewed committed reports do not provide all of the following (this list supersedes the earlier, overly broad wording that implied no stock AVB metadata had been parsed):
 
-1. Hash-identified stock payload bytes for each AVB metadata partition, including proof of which payloads are actually present in the exact BEYE4 firmware package.
-2. Parsed AVB metadata for each available payload: descriptor types and targets, public-key identity, signature/verification result, rollback-index data, and chain relationships.
-3. A descriptor map connecting the exact stock boot and relevant system/vendor partition contents to their parent AVB metadata.
-4. Equivalent read-only metadata for the exact proposed candidate, sufficient to compare it against the stock chain.
-5. Authoritative evidence of the exact SM-T225 bootloader's acceptance policy for that candidate, without disabling or bypassing verification.
+1. Exact payload hashes and complete AVB metadata for every metadata partition in the full BEYE4 AP set; `vbmeta_vendor.img` is absent from the supplied AP subset.
+2. Verification of system/vendor hashtree descriptors against the matching logical partition images. The supplied archives do not include `super.img` or extracted `system`, `vendor`, `product`, `odm`, and `system_ext` images.
+3. An authenticated trust chain from the embedded vbmeta public keys to a Samsung-trusted root, plus rollback-index data and chain relationships for the complete partition set.
+4. Equivalent AVB metadata for a complete candidate boot image. Existing evidence establishes a stock boot-descriptor digest mismatch; it does not establish a legitimate signing/enrollment route.
+5. Authoritative evidence of the exact SM-T225 bootloader's acceptance policy for this candidate, without disabling or bypassing verification.
 6. An independently validated recovery path and exact-device runtime testing.
 
 A 64 KiB PIT capacity, a successful compile, a kernel hash, or an unlocked bootloader cannot substitute for these items. No assumption is made that `vbmeta_system` or `vbmeta_vendor` can be omitted, synthesized, or treated as inactive.
@@ -64,5 +64,7 @@ A 64 KiB PIT capacity, a successful compile, a kernel hash, or an unlocked bootl
 ## Source reports
 
 - [Actual PIT geometry and CSC integrity audit](T225_REAL_PIT_GEOMETRY_2026-12-03.md) — historical commit `4bba875c5cb4eaab52dc0e4e68b409cceea64325`.
+- [AVB release gate and stock-image descriptor checks](AVB_RELEASE_GATE_2026-12-03.md) — includes follow-up corrections and the custom-boot trust-path limitations.
+- [Offline validation matrix](../build-reports/SM-T225-offline-validation-matrix.md) — exact stock boot/DTBO layout and selected AVB checks from `cfg.7z`.
 - [Exact-target release gates](T225_RELEASE_GATES_2026-12-05.md) — historical commit `4bba875c5cb4eaab52dc0e4e68b409cceea64325`.
 - [C10 consolidated release gate](C10-T225-CONSOLIDATED-RELEASE-GATE.md) — current branch.
