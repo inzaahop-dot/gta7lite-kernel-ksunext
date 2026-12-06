@@ -323,3 +323,26 @@ The recovered tablet FDT still provides the strongest evidence for the actual ru
 The exact Samsung OSRC comparator is important new evidence: Samsung's own related MediaTek DTSI files use the same two-cell values and omit a per-node parent in the shown blocks. This weakens any claim that adding `interrupt-parent = <&pio>` is already confirmed by Samsung's target source. It does not remove the concrete mismatch in the recovered SM-T225 FDT. The remaining question is whether the relevant board include sets a parent elsewhere, whether the modem SIM consumer interprets these properties through a vendor-specific path, or whether the shipped tree contains an inherited-parent inconsistency.
 
 **Decision:** do not modify the overlay yet. The exact target board-level parent/consumer path remains unconfirmed. Keep the two interrupt warnings as an unresolved semantic issue, not as proof of a failed overlay. The offline libfdt application remains PASS; kernel boot and device validation remain NOT PERFORMED. Release gate remains **HOLD**.
+
+
+## OT8-specific vendor DTS match — source audit #16
+
+A closer pass over the source audit output identified the exact OT8 family file:
+
+`source/arch/arm64/boot/dts/mediatek/ot8/cust.dtsi`
+
+Its SIM hot-plug section uses:
+
+- SIM1: `compatible = "mediatek,md1_sim1_hot_plug_eint-eint"`, `interrupts = <0 8>`
+- SIM2: `compatible = "mediatek,md1_sim2_hot_plug_eint-eint"`, `interrupts = <1 8>`
+- Both include the same debounce, dedicated, src_pin, sockettype, and status values found in the recovered build overlay.
+- Neither shown node block declares `interrupt-parent`.
+
+This is a closer vendor-source match than the earlier hs03s/hs04 comparators and strongly suggests the overlay's SIM property values were derived from the OT8 vendor DTS family. It still does not establish that `ot8/cust.dtsi` is included by the exact SM-T225 TabA7_Lite board DTS build path, nor explain how the inherited interrupt parent is resolved in the final shipped FDT.
+
+A follow-up workflow run is now tracing the OT8 board include chain, the MT6765 root/PIO interrupt-parent declarations, and the exact EINT source context:
+
+- Commit: `8ced12e08c546c3276fbd4c503272fba8298eaae`
+- Run: [47660032024](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47660032024)
+
+**Assessment:** OT8 vendor DTS match for both SIM nodes PASS; exact TabA7_Lite include-chain and parent interpretation PENDING. No DTBO changes made. The two-cell versus inherited three-cell discrepancy in the recovered stock FDT remains unresolved. Release gate remains **HOLD**.
