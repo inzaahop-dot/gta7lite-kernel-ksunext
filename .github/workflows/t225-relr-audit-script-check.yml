@@ -1,22 +1,25 @@
-name: T225 RELR audit helper syntax check
+name: T225 RELR audit helper checks
 
 on:
   push:
     branches:
       - audit/c88-relr-pair-audit-script
+      - audit/c91-relr-mock-functional-test
     paths:
       - 'scripts/audit-relr-config-pair.sh'
+      - 'tests/test_audit_relr_config_pair_mock.sh'
       - '.github/workflows/t225-relr-audit-script-check.yml'
   pull_request:
     paths:
       - 'scripts/audit-relr-config-pair.sh'
+      - 'tests/test_audit_relr_config_pair_mock.sh'
       - '.github/workflows/t225-relr-audit-script-check.yml'
 
 permissions:
   contents: read
 
 jobs:
-  shell-syntax:
+  helper-checks:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -26,5 +29,12 @@ jobs:
         run: |
           set -euo pipefail
           test -s scripts/audit-relr-config-pair.sh
+          test -s tests/test_audit_relr_config_pair_mock.sh
           bash -n scripts/audit-relr-config-pair.sh
-          echo 'PASS: RELR config comparison helper parses as Bash.'
+          bash -n tests/test_audit_relr_config_pair_mock.sh
+          echo 'PASS: RELR helper and mock harness parse as Bash.'
+      - name: Run mock-only functional test
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tests/test_audit_relr_config_pair_mock.sh

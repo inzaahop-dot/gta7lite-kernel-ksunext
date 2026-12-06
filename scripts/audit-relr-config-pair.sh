@@ -156,9 +156,9 @@ diffs = [
 ]
 expected = [item for item in diffs if item[0] != "CONFIG_TOOLS_SUPPORT_RELR"]
 
-a_relr = (root / "arm-a-relr-config-value.txt").read_text().strip()
+a_relr = (root / "arm-a-existing-tools-relr-config-value.txt").read_text().strip()
 b_relr = (root / "arm-b-llvm-nm-objcopy-relr-config-value.txt").read_text().strip()
-a_probe = int((root / "arm-a-relr-probe.exit").read_text().strip())
+a_probe = int((root / "arm-a-existing-tools-relr-probe.exit").read_text().strip())
 b_probe = int((root / "arm-b-llvm-nm-objcopy-relr-probe.exit").read_text().strip())
 input_hashes = []
 for name in ("arm-a-existing-tools-input-config.sha256",
