@@ -1769,9 +1769,54 @@ jobs:
 
           image="source/out/arch/arm64/boot/Image.gz"
           dtb="source/out/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dtb"
+          base_dtb="source/out/arch/arm64/boot/dts/mediatek/mt6765.dtb"
           test -s "$image"
           test -s "$dtb"
+          test -s "$base_dtb"
           gzip -t "$image"
+
+          # The board DTB is a plugin overlay. Validate it against the separately
+          # compiled MT6765 base tree from the same pinned Samsung source archive.
+          # This is a source-tree consistency test, not proof that the resulting
+          # base DTB is byte-identical to the user's stock boot FDT.
+          command -v fdtoverlay >/dev/null
+          cp "$base_dtb" evidence/mt6765-base.dtb
+          cp "$dtb" evidence/mt8768t-gta7lite-lte-overlay.dtbo
+          fdtoverlay -i "$base_dtb" -o evidence/mt6765-plus-gta7lite-lte.dtb "$dtb"             > evidence/fdtoverlay-apply.log 2>&1 || {
+              cat evidence/fdtoverlay-apply.log
+              echo "::error::LTE board overlay could not be applied to the source-built MT6765 base DTB."
+              exit 1
+            }
+          test -s evidence/mt6765-plus-gta7lite-lte.dtb
+          dtc -I dtb -O dts -o evidence/mt6765-base.dts "$base_dtb"
+          dtc -I dtb -O dts -o evidence/mt8768t-gta7lite-lte-overlay.dts "$dtb"
+          python3 tools/dtbo-symbol-audit.py \
+            --base evidence/mt6765-base.dts \
+            --overlay evidence/mt8768t-gta7lite-lte-overlay.dts \
+            --format json --output evidence/dtbo-symbol-audit.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("evidence/dtbo-symbol-audit.json").read_text())
+          missing = data["missing_fixups"]
+          if missing:
+              raise SystemExit("FAIL: unresolved overlay external fixup labels: " + ", ".join(missing))
+          if data["overlay_external_fixup_count"] == 0:
+              raise SystemExit("FAIL: overlay has no external fixups to validate")
+          Path("evidence/dtbo-base-overlay-application-audit.txt").write_text(
+              "PASS: source-built MT6765 base DTB exists.\\n"
+              "PASS: source-built LTE board overlay exists.\\n"
+              "PASS: every overlay external fixup label is present in the base __symbols__ table.\\n"
+              "PASS: fdtoverlay applied the LTE overlay to the source-built MT6765 base DTB.\\n"
+              f"Base symbols: {data['base_symbol_count']}\\n"
+              f"External fixups: {data['overlay_external_fixup_count']}\\n"
+              f"Resolved external fixups: {len(data['resolved_fixups'])}\\n"
+              f"Root fragments: {data['fragment_count']}\\n"
+              "Scope: source-tree structural application only; not an exact-stock-FDT or runtime test.\\n"
+          )
+          print(Path("evidence/dtbo-base-overlay-application-audit.txt").read_text())
+          PY
+          sha256sum evidence/mt6765-base.dtb evidence/mt8768t-gta7lite-lte-overlay.dtbo evidence/mt6765-plus-gta7lite-lte.dtb > evidence/dtbo-base-overlay-sha256.txt
           python3 - "$image" "$release" <<'PY'
           import gzip
           import pathlib
