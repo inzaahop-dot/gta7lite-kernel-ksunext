@@ -6,9 +6,11 @@ Read-only research and compile-validation project for the Samsung Galaxy Tab A7 
 
 **HOLD — DO NOT FLASH.**
 
-The latest confirmed compile-only kernel build is GitHub Actions run [#310](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47496650669), completed successfully on 2026-12-05. Its artifact is `t225-beye4-kernelsu-compile-only` (SHA-256 `e0b23821e27ba1d1bf4ab84953372a2a6a112b8622e8f8afc198d81cfa258998`). The ARM64 `Image.gz` passed gzip/header/release checks; stock-vs-KernelSU module ABI comparison passed (12,601 exports, no CRC mismatches); nine ARM64 modules passed static vermagic checks; DTBO overlay and deterministic embedded-kheaders audits passed. Detailed gate status is in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md).
+The latest verified compile-only kernel build is GitHub Actions [run #350](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47676527213), completed successfully on 2026-12-06. Its artifact is `t225-beye4-kernelsu-compile-only` (47,125,065 bytes; SHA-256 `f6ef08d8b7cb4d1c3ff91141c099cf9f10c3af485c0a2ad9629c089e44eb6927`). The ARM64 `Image.gz` passed gzip/header/release checks; stock-vs-KernelSU ABI comparison passed for 12,601 exports with no missing symbols or CRC mismatches; nine ARM64 modules passed static vermagic checks; DTBO and base-overlay structural checks and deterministic embedded-kheaders checks passed. See [C73 — Build #350 baseline verification](docs/audits/C73-BUILD350-LATEST-COMPILE-BASELINE.md) and the [release-gate matrix](docs/audits/T225_RELEASE_GATES_2026-12-05.md).
 
-This is still a compile-only artifact. It contains `Image.gz`, a DTB, modules, and evidence, but no rebuilt `boot.img`, no Samsung-signed image, and no flashable installer. It is not boot-tested and does not prove Samsung bootloader acceptance.
+Build #310 (2026-12-05) is an earlier successful compile-only baseline, superseded by #350 as the latest run. Neither artifact is an installable release.
+
+Build #350 contains `Image.gz`, a DTB, modules, and audit evidence, but no rebuilt `boot.img`, no Samsung-signed image, and no flashable installer. It is not boot-tested and does not prove Samsung bootloader acceptance.
 
 The modified boot payload does not match the stock signed AVB boot descriptor. Samsung-specific acceptance and runtime behavior remain unproven. No approved flashable package is produced by this project.
 
