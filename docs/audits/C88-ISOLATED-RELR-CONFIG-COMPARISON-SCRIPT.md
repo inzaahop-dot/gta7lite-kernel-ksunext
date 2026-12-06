@@ -24,9 +24,9 @@ The script requires explicit paths for the source tree, stock config, empty evid
 
 ## Validation boundary
 
-The file was fetched back from GitHub after commit and inspected for its two isolated arms, `olddefconfig`-only behavior, non-empty-output refusal, and full-config-diff generation. It has **not** yet passed execution or shell syntax validation in the pinned runner environment. That validation remains required before relying on its output.
+The helper passed a GitHub Actions Bash syntax check (C90) and a mock-only functional test (C91). The mock harness exposed and led to a fix for an Arm A evidence-filename mismatch. The mock run exercises script control flow with a fake `make` and fake RELR probe; it does not run the real Samsung Kbuild or pinned toolchain. The actual two-arm execution against the exact Samsung source/config/toolchain remains pending.
 
-The script is deliberately not wired into the existing workflow in this change. This avoids changing the current build pipeline before the helper has been independently reviewed and exercised.
+The script remains separate from the production kernel compile workflow. The dedicated audit workflow runs syntax checks and the mock-only harness; it does not launch a kernel build.
 
 ## Disposition
 
