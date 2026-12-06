@@ -54,7 +54,6 @@ The following Build #346 and Run #349 report files were fetched from the reposit
 - `ksu-compatibility-backports.txt`
 - `ksu-kbuild-dry-run.txt`
 - `manifest.txt`
-- `run-info.txt` (expected run-specific metadata differs by design; run identity is recorded separately)
 - `build-output-sha256.txt`
 - `vmlinux-section-content-sha256.txt`
 - `vmlinux-section-headers.txt`
