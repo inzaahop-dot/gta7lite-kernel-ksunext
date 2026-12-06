@@ -1,46 +1,53 @@
 # C28 — MT6765 PWRAP regmap provider trace
 
-Status: **PARTIAL — source-level compatible match confirmed; compile-time selection still open.**
+Status: **SOURCE CHAIN CLOSED AT STATIC BUILD-SELECTION LEVEL. Runtime remains unverified.**
 
-## Scope and evidence
+## Pinned source and CI evidence
 
 - Target: Samsung SM-T225 BEYE4, MT6765.
-- Source inputs: pinned Samsung OSRC archives already used by C27.
-- Archive SHA256 values:
+- Samsung OSRC archive SHA256:
   - `SM-T220_14_Opensource.zip`: `5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806`
   - `SM-T225_T225N_T227_14_Opensource_dts.zip`: `a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634`
-- C28 artifact: `c28-pwrap-regmap-source`, artifact ID `16001852226`, SHA256 `cfe48d8ecca71808aee7d2e0ab845798d37f2bb249c9dc27d87d45e19afccdd7`.
-- Artifact contains both candidate implementations:
-  - `drivers/soc/mediatek/mtk-pmic-wrap.c`
-  - `drivers/soc/mediatek/mtk-pmic-wrap_v1.c`
+- CI run #4: [47683767056](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47683767056), success.
+- Artifact ID: `16002162672`, `c28-pwrap-regmap-source`, 282,334 bytes.
+- Artifact SHA256: `ae2ea68878088992678b16ae57c255eb96c55099eaee3fb76f77b8ad67b60de4`.
 
-## Exact target DT compatible matching
+## Driver selection — exact Makefile rule
 
-C25/C26 recovered stock FDT evidence establishes:
-- PWRAP node compatible: `mediatek,mt6765-pwrap`.
-- Nested PMIC child compatible: `mediatek,mt6357`.
+The captured `drivers/soc/mediatek/Makefile` selects `mtk-pmic-wrap_v1.o` only if `CONFIG_MTK_PLATFORM` matches one of:
+`mt6768`, `mt6739`, `mt6785`, `mt6853`, `mt6771`, `mt6873`, `mt6885`.
 
-In `mtk-pmic-wrap.c`:
-- The PWRAP OF table maps `mediatek,mt6765-pwrap` to `pwrap_mt6765` (lines 3058–3068).
-- The slave OF table maps `mediatek,mt6357` to `pmic_mt6357` (lines 2885–2907).
-- Probe initializes `wrp->regmap` with `devm_regmap_init(wrp->dev, NULL, wrp, wrp->slave->regmap)` (line 3275).
-- `pwrap_node_to_regmap()` returns the registered wrapper's `wrp->regmap` (lines 3095–3109).
+Otherwise it selects `mtk-pmic-wrap.o`.
 
-In `mtk-pmic-wrap_v1.c`:
-- The PWRAP table also recognizes `mediatek,mt6765-pwrap` (lines 4229–4239).
-- But its slave table uses `mediatek,mt6357-pmic`, not the target FDT's `mediatek,mt6357` (lines 3954–3976).
-- It also initializes `wrp->regmap` using `devm_regmap_init()` (line 4568).
+The target stock configuration identifies `CONFIG_MTK_PLATFORM="mt6765"` (C13 target-config evidence). MT6765 is not in the v1 allow-list. Therefore the target Makefile selects **`mtk-pmic-wrap.o`**, not `mtk-pmic-wrap_v1.o`.
 
-Therefore the non-v1 implementation is the exact compatible-table match for the stock target PMIC child. The v1 implementation does not match that child compatible as written.
+Kconfig defines `CONFIG_MTK_PMIC_WRAP` as tristate and selects REGMAP. The target stock DT has `mediatek,mt6765-pwrap` and nested PMIC compatible `mediatek,mt6357`.
 
-## Regmap handoff to MT6357 MFD / EFUSE
+## Provider and child handoff
 
-C27 already established that `mt6397-core.c` obtains the PMIC regmap from its parent device via `dev_get_regmap(pdev->dev.parent, NULL)`, then creates the MT6357 MFD children. The MT6357 EFUSE child consumes the parent chip's regmap. C28 now establishes the source-level PWRAP provider path that creates a regmap and exposes it through the wrapper's platform-device data.
+In the selected `mtk-pmic-wrap.c`:
+- PWRAP OF match maps `mediatek,mt6765-pwrap` to `pwrap_mt6765`.
+- PMIC slave match maps `mediatek,mt6357` to `pmic_mt6357`.
+- Probe initializes `wrp->regmap` through `devm_regmap_init(wrp->dev, NULL, wrp, wrp->slave->regmap)`.
+- `pwrap_node_to_regmap()` returns the wrapper's regmap for consumers.
 
-## Remaining blocker
+The alternative v1 implementation expects `mediatek,mt6357-pmic` for the slave, which does not match the stock target node.
 
-The artifact did not yet include `drivers/soc/mediatek/Makefile` / `Kconfig` evidence proving which of the two mutually alternative source files is selected in the exact T225 BEYE4 build. A follow-up CI capture was added to the C28 workflow, but its result has not yet been observed. Until the build-selection line and final target config are captured, mark the full provider chain **PARTIAL**, not closed.
+C27 established the downstream MFD handoff: `mt6397-core.c` obtains the parent device regmap with `dev_get_regmap(pdev->dev.parent, NULL)`, then creates MT6357 MFD children. The MT6357 EFUSE child uses the MFD chip's regmap. C25/C26 establish that the target FDT actually contains `mediatek,mt6357-efuse`.
 
-## Safety and validation boundary
+## Conclusion
 
-This is static source/DT matching only. It is not proof of runtime probe order, successful PMIC communication, tablet boot, or flash readiness. No device operation or configuration change was performed. Overall device readiness remains **HOLD**.
+The static target chain is now internally consistent:
+
+`MT6765 Makefile selection → mtk-pmic-wrap.c → PWRAP regmap → MT6357 MFD → MT6357 EFUSE NVMEM`.
+
+This closes the C28 source/config-selection question. It does **not** prove successful hardware probe, PMIC communication, boot stability, or flash compatibility.
+
+## Remaining global blockers
+
+- No verified successful boot of this custom kernel on the SM-T225.
+- Samsung bootloader acceptance of a modified boot image and the exact AVB/trust path remain unresolved.
+- No verified recovery/rollback path has been demonstrated on the tablet.
+- Runtime PMIC, modem, SIM/EINT, display and peripheral validation is absent.
+
+No flashing, partition writes, AVB bypass, or device operation was performed. Overall readiness remains **HOLD**.
