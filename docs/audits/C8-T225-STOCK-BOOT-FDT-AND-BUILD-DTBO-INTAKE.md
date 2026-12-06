@@ -155,3 +155,25 @@ This is a meaningful positive structural result: there are no missing external s
 The input identities remain the recorded hashes: stock base FDT `9ac06b5fe9af0360edc146519b618fdddd0bb204fed6ccc74188a0a9caf5db52`; build overlay `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`. The MT6765 base / MT8768T board-overlay naming is consistent with the source-tree layering described in C9, but the exact binary application checks are still open.
 
 **Updated conclusion:** external symbol-name resolution PASS (45/45); full overlay structural/application validation INCOMPLETE; device validation NOT PERFORMED. Release gate remains **HOLD**.
+
+
+## Offline libfdt overlay application — user-run result
+
+The user ran the system `fdtoverlay` utility against the exact recovered stock base FDT and build-side overlay. Both input hashes matched the previously recorded values:
+
+- Base FDT SHA-256: `9ac06b5fe9af0360edc146519b618fdddd0bb204fed6ccc74188a0a9caf5db52`
+- Overlay SHA-256: `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`
+
+Command result: exit code `0`; `STATIC OVERLAY APPLICATION: PASS`. A separate merged DTB was created at the user's temporary path, size 424 KiB, SHA-256:
+
+```
+ce36fdc9102c9359a567efd9114f787a502a42f0adfa693454574a3b4f896933
+```
+
+The original stock FDT and overlay inputs were not overwritten. This result, together with the complete 45/45 external-fixup name resolution, confirms that libfdt successfully applied this overlay to the recovered stock FDT in an offline host-side test.
+
+### Scope of this pass
+
+This does not prove that the Samsung boot chain uses the same overlay application path/version or applies the same overlay in the same order. It does not validate all resulting peripheral semantics, hardware operation, kernel boot, or KernelSU Next runtime. The merged tree still requires a read-only structural inspection (root identity, key node presence, phandle integrity, and selected peripheral properties). Device validation remains unperformed.
+
+**Updated status:** external fixup-name resolution PASS (45/45); offline libfdt application PASS; post-merge semantic inspection PENDING; device validation NOT PERFORMED. Release gate remains **HOLD**.
