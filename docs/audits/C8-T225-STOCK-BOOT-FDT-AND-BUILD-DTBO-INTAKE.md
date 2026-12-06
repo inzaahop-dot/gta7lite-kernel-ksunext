@@ -119,3 +119,12 @@ To avoid relying on manually copied/truncated terminal excerpts, the repository 
 The tool accepts two complete decompiled DTS files and compares the overlay external-fixup label set with the stock base `__symbols__` label set. It reports resolved and missing labels, fragment target labels, fragment count, and `target-path` presence checks. It does not modify either file, apply the overlay, or prove hardware compatibility. Its `target-path` node inventory is a textual check and must be treated as preliminary.
 
 This tooling change does not supply the missing full stock DTS content and does not change the current compatibility verdict. No kernel source, device-tree source, build artifact, or device partition was modified. Release status remains **HOLD**.
+
+
+## Regression suite result — parser target-path correction
+
+The first CI execution of the expanded read-only suite exposed a test failure: the parser's line-anchored expression did not detect `target-path = "/"` when it appeared inside a compact `fragment@model { ... }` declaration. The test suite also confirmed the existing PIT parser tests remained green.
+
+The parser was corrected to find the `target-path` property independent of whether it is on a separate line. The correction is in commit `1b9558eb77b1afe18003c997b50f90d0cd8d002e`. GitHub Actions read-only regression run #5 completed successfully: [run 47657506708](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47657506708). Python syntax checking, all unit tests, and the PIT parser self-test passed.
+
+This confirms the parser regression suite passes; it is not yet a comparison result for the user's complete stock DTS and overlay DTS. The compile-only workflow for the same commit was still pending at the time of this report update. Compatibility remains **HOLD** pending a full local input comparison and device-independent structural validation.
