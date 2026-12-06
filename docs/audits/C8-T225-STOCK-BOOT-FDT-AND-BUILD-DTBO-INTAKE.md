@@ -86,3 +86,27 @@ This discrepancy is not resolved by the current evidence. It may reflect platfor
 - **Not yet confirmed:** DTBO application, kernel boot, runtime hardware operation, or KernelSU Next functionality on the tablet.
 
 **Release gate remains HOLD.** Build #336 is a successful compile-only result; it is not device validation. No flashable package or installation procedure is authorized by this report.
+
+
+## Follow-up: stock symbol table and overlay external fixups (user-provided excerpts)
+
+The user subsequently decompiled the extracted stock FDT and supplied excerpts from the stock root, stock `__symbols__`, overlay `__fixups__`, overlay `__local_fixups__`, and overlay fragment targets.
+
+### Confirmed from the supplied excerpts
+
+- The stock root is `model = "MT6765"` and `compatible = "mediatek,MT6765"`.
+- The stock base tree does contain a `__symbols__` node; it is not a symbol-less DTB.
+- The shown portion of stock `__symbols__` includes at least `chosen`, `pio`, `gpio_usage_mapping`, `gpio`, `main_pmic`, and multiple MT6357 regulator/PMIC symbols.
+- The overlay's `__fixups__` references many external symbols, including `chosen`, `odm`, `pio`, `i2c0` through `i2c9` (with selected instances), `touch`, `consys`, `accdet`, `irtx_pwm`, `audgpio`, `keypad`, `auxadc`, `md_auxadc`, `pmic_clock_buffer_ctrl`, `gpio_usage_mapping`, `gpio`, `main_pmic`, and several board-specific peripheral/regulator symbols.
+- The overlay fragment listing includes fragments numbered 0 through 60 and an additional `fragment@model` using `target-path = "/"`.
+- The overlay also has `__local_fixups__`; local phandle offsets must be validated independently from external symbol resolution.
+
+### What this excerpt does not establish
+
+The supplied stock `__symbols__` output is truncated at the `mt_pmic_vcama_ldo_reg` vicinity, while the overlay fixup list is much longer. Therefore it is not yet possible to produce a complete present/missing symbol matrix. A symbol appearing in the overlay's `__fixups__` is a requirement, not proof that the stock tree provides it. Likewise, the presence of some common names (for example `chosen`, `pio`, and `main_pmic`) does not establish that all fragment targets resolve.
+
+No conclusion is drawn here about the exact number of unresolved symbols, whether any unresolved names are intentional, whether all target paths exist, or whether the overlay can be applied by the target bootloader/kernel. The full stock symbol-name set and full overlay fixup-name set must be compared mechanically before that conclusion.
+
+### Current assessment
+
+The MT6765-versus-MT8768T identity discrepancy remains open. The new evidence confirms that a symbol-based comparison is possible, but the excerpts alone are incomplete. Keep the release gate at **HOLD**; do not treat successful compilation, partial symbol overlap, or standalone DTS decompilation as device compatibility evidence.
