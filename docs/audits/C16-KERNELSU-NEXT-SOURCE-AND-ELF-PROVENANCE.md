@@ -7,11 +7,11 @@ Scope: read-only review of committed KernelSU provenance, configuration, Kbuild 
 
 ## Executive result
 
-**KERNELSU NEXT STATIC LINK EVIDENCE: PASS IN RUN 47666649017. BUILD #346 ARTIFACT ATTRIBUTION: NOT ESTABLISHED BY THIS REPORT. DEVICE/RUNTIME: NOT TESTED.**
+**KERNELSU NEXT STATIC LINK EVIDENCE: PASS IN BUILDS #346 AND #349. EXACT VMLINUX SHA-256 MATCH: VERIFIED. DEVICE/RUNTIME: NOT TESTED.**
 
 The repository contains a complete static evidence set under `docs/build-reports/run-47666649017/`. It records the exact KernelSU Next source commit, manager/UAPI target, effective KSU config, Kbuild compatibility check, and final linked `vmlinux` symbol audit.
 
-Important provenance boundary: C15 identifies Build #346 as workflow run `47662096402`, commit `48650d173d359d6db8087c12e189bde95e51bd90`, artifact `15993974464`. The KernelSU ELF evidence inspected for this C16 report is stored under run `47666649017`, whose run-info records commit `101275830e9f3302f5cc07734a2703e01adf0c36`. These are distinct runs and commits. This report does not claim that the Build #346 ZIP itself contains or is identical to the separately audited `vmlinux`.
+Provenance update from C17: Build #346 is run `47662096402`, commit `48650d173d359d6db8087c12e189bde95e51bd90`, artifact `15993974464`. Run #349 is `47666649017`, commit `101275830e9f3302f5cc07734a2703e01adf0c36`, artifact `15997043844`. Both runs independently archive the same `source/out/vmlinux` SHA-256 (`7b177f60a06b86b10a144b90ce8b21febd5af8f6958796c006c9baa7897d18ae`) and identical defined/undefined KSU symbol evidence. This establishes exact `vmlinux` identity by matching SHA-256, despite different ZIP artifact digests.
 
 ## KernelSU source and manager provenance
 
@@ -73,7 +73,7 @@ The linked ELF contains source-path strings for KernelSU components under `drive
 | KernelSU source pin in C16 evidence | `e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a` | Explicitly recorded |
 | Device runtime / manager communication | Not tested | No conclusion |
 
-No evidence reviewed here proves that the two runs used byte-identical kernel source trees, generated configurations, toolchains, or final `vmlinux` files. The C16 ELF hash belongs only to the run-47666649017 evidence record. Do not copy that hash onto Build #346.
+C17 compared the committed run evidence directly. The following files are byte-identical between run directories: `kernelsu-source-commit.txt`, `ksu-config.txt`, `ksu-vmlinux-symbol-audit.txt`, `ksu-vmlinux-defined-symbols.txt`, `ksu-vmlinux-undefined-symbols.txt`, `ksu-compatibility-backports.txt`, `ksu-kbuild-dry-run.txt`, `manifest.txt`, `build-output-sha256.txt`, `vmlinux-section-content-sha256.txt`, `vmlinux-section-headers.txt`, `kernel-release-final-audit.txt`, `stock-vs-build-config-diff.txt`, `stock-vs-kernelsu-config-parity.txt`, `stock-vs-kernelsu-symbol-crc-audit.txt`, `module-layout-symtypes-audit.txt`, `source-archive-sha256.txt`, `duplicate-export-warnings.txt`, `module-preflight-summary.txt`, and `dtbo-base-overlay-application-audit.txt`. The artifact ZIP digests differ (`a92d6b7c…e11a49` for #346; `62cc5f24…b6b63e` for #349), so the ZIP archives are not claimed identical.
 
 The repository tree does not expose the complete imported KernelSU source tree as ordinary tracked source files at the audited paths. Therefore this pass verifies the pinned source identity recorded by the build evidence and the linked-ELF result, but does not independently reconstruct or line-review the complete upstream source checkout.
 
@@ -103,9 +103,9 @@ The repository tree does not expose the complete imported KernelSU source tree a
 | Kbuild compatibility parse | PASS in run 47666649017 |
 | Linked ELF architecture and KSU symbol presence | PASS in run 47666649017 |
 | Undefined `ksu_*` symbols | 0 in run 47666649017 |
-| Exact linkage provenance to Build #346 artifact | NOT ESTABLISHED |
+| Exact `vmlinux` identity between Build #346 and Run #349 | PASS — identical SHA-256 |
 | Device KernelSU runtime | NOT TESTED |
 | AVB / boot acceptance | BLOCKED / UNKNOWN |
 | Overall project release readiness | HOLD |
 
-**Final status: KERNELSU NEXT STATIC INTEGRATION IS WELL-SUPPORTED BY A SEPARATE LINKED-ELF EVIDENCE RUN; ITS IDENTITY WITH BUILD #346 IS NOT PROVEN. NO DEVICE-RUNTIME OR BOOT-ACCEPTANCE CLAIM. KEEP THE PROJECT HOLD AND THE ARTIFACTS COMPILE-ONLY.**
+**Final status: the exact linked `vmlinux` is now hash-verified as identical across Build #346 and Run #349. KernelSU Next static integration evidence is consistent across both. This remains static evidence only; no device-runtime or boot-acceptance claim. Keep the project HOLD and artifacts compile-only.**
