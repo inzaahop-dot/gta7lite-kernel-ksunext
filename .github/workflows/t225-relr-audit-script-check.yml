@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - audit/c88-relr-pair-audit-script
+      - audit/c91-relr-mock-functional-test
     paths:
       - 'scripts/audit-relr-config-pair.sh'
       - 'tests/test_audit_relr_config_pair_mock.sh'
