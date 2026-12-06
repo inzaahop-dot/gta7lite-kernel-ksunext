@@ -8,6 +8,8 @@ on:
     paths:
       - 'tools/samsung-pit-audit.py'
       - 'tests/test_samsung_pit_audit.py'
+      - 'tools/dtbo-symbol-audit.py'
+      - 'tests/test_dtbo_symbol_audit.py'
       - '.github/workflows/t225-readonly-audit-tests.yml'
 
 permissions:
