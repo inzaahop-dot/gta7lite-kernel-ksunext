@@ -4,7 +4,7 @@
 
 **HOLD — DO NOT FLASH.**
 
-Build #350 is the latest verified successful compile-only run. It supersedes Build #310 as the latest compile artifact, but does not clear AVB, Samsung bootloader acceptance, recovery, runtime, or installable-release gates. The detailed Build #350 artifact verification is recorded in [C73](C73-BUILD350-LATEST-COMPILE-BASELINE.md); AVB/recovery evidence is synthesized in [C72](C72-AVB-RECOVERY-RELEASE-GATE-SYNTHESIS.md).
+Build #350 is the latest independently audited successful compile-only run within the reviewed #310/#350 evidence set; the complete historical Actions run list was not enumerated. It supersedes Build #310 within that reviewed set, but does not clear AVB, Samsung bootloader acceptance, recovery, runtime, or installable-release gates. The detailed artifact verification and its evidence boundary are recorded in [C73](C73-BUILD350-LATEST-COMPILE-BASELINE.md); AVB/recovery evidence is synthesized in [C72](C72-AVB-RECOVERY-RELEASE-GATE-SYNTHESIS.md). PR/documentation integrity checks are recorded in [C74](C74-PR-DOCUMENTATION-INTEGRITY.md).
 
 ## Gate matrix
 
