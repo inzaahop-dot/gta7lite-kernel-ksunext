@@ -76,6 +76,8 @@ Thus the observed default-vs-LLVM result is consistent with a GNU `nm` diagnosti
 | RELR is actually emitted in the final kernel image | Not established by this audit |
 | Missing symbol changes kernel runtime behavior | Not established; requires checking all source references and the final build path |
 
+The exact resolved default `NM` and `OBJCOPY` paths were subsequently confirmed in Build #346's archived diagnostic. See [C21 — Kbuild RELR tool-selection trace](C21-KBUILD-RELR-TOOL-SELECTION-TRACE.md). The root cause is confirmed at the tool-selection layer; the Kconfig A/B result remains open.
+
 ## What is required to close C19
 
 A narrowly scoped, non-device Kconfig A/B check is still needed:
