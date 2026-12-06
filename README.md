@@ -16,6 +16,8 @@ The modified boot payload does not match the stock signed AVB boot descriptor. S
 
 The gate-by-gate status is maintained in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md). It separates completed archive/compile checks from unresolved AVB, bootloader, runtime, and recovery requirements.
 
+The latest consolidated AVB/recovery evidence assessment is [C72 — AVB, recovery, and release-gate synthesis](docs/audits/C72-AVB-RECOVERY-RELEASE-GATE-SYNTHESIS.md). C72 is a documentation pass only; it does not clear any blocked release gate.
+
 ## Verified firmware evidence
 
 - The original `Download.7z` archive SHA-256 was verified as `e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399`.
