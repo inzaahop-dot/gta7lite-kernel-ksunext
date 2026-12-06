@@ -20,6 +20,8 @@ The gate-by-gate status is maintained in [T225_RELEASE_GATES_2026-12-05.md](docs
 
 The latest consolidated AVB/recovery evidence assessment is [C72 — AVB, recovery, and release-gate synthesis](docs/audits/C72-AVB-RECOVERY-RELEASE-GATE-SYNTHESIS.md). C72 is a documentation pass only; it does not clear any blocked release gate.
 
+The module relevance follow-up is documented in [C77](docs/audits/C77-BUILD350-MODULE-HARDWARE-RELEVANCE.md), [C78](docs/audits/C78-TARGET-DTB-MODULE-BINDING-EVIDENCE-GAP.md), and [C79](docs/audits/C79-BUILD350-DTB-MODULE-ALIAS-CROSSCHECK.md). C79 identifies the MediaTek MSDC target path and finds no target compatible match for the generated generic SDHCI, 8250 OF, or MT6359 outputs. [C80](docs/audits/C80-BUILD350-DUPLICATE-EXPORT-PROVENANCE.md) records the three duplicate-export warnings and matching CRCs; runtime module-loader behavior remains untested.
+
 ## Verified firmware evidence
 
 - The original `Download.7z` archive SHA-256 was verified as `e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399`.
