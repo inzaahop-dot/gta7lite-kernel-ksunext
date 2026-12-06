@@ -1571,8 +1571,8 @@ jobs:
               ])
           report.append("RESULT: PASS (both stock and KernelSU section dumps exist and were compared)")
           output = Path("evidence/vmlinux-stock-vs-kernelsu-section-content-audit.txt")
-          output.write_text("\\n".join(report) + "\\n")
-          print("\\n".join(report))
+          output.write_text("\n".join(report) + "\n")
+          print("\n".join(report))
           PY
           test -s evidence/vmlinux-stock-vs-kernelsu-section-content-audit.txt
           # Collect size diagnostics only; do not alter the kernel configuration or outputs.
