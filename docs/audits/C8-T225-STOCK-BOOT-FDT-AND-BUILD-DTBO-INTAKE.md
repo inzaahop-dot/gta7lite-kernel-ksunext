@@ -201,3 +201,30 @@ These are dtc structural/style diagnostics, not a direct proof that the overlay 
 The offline overlay-application result remains PASS. The merged root identity remains MT6765, with no duplicate phandle values detected by the supplied scan. The merged tree exposes expected board/peripheral node families. However, a simple phandle uniqueness scan is not a full reference-integrity validator, and the current warning list has not been baseline-differenced against stock-only dtc output.
 
 **Updated status:** external fixup-name resolution PASS (45/45); offline libfdt application PASS; merged-tree decompilation PASS; phandle uniqueness scan PASS (332/332); dtc warnings baseline attribution PENDING; semantic and device validation INCOMPLETE / NOT PERFORMED. Release gate remains **HOLD**.
+
+
+## Stock-versus-merged dtc warning baseline — user-run comparison
+
+The user compared normalized warning signatures from the stock-only and merged DTS decompilations. Results:
+
+- Stock-only: 143 warnings.
+- Merged: 161 warnings.
+- New warning signatures: 30.
+- Stock warning signatures no longer present: 12.
+- Net count increase: 18.
+
+The 30 new signatures comprise:
+
+- 2 `interrupts_property` warnings at `/md1_sim1_hot_plug_eint` and `/md1_sim2_hot_plug_eint`: each reports an 8-byte `#interrupt-cells` property where the referenced interrupt-cell width implies 12 bytes.
+- 3 `unit_address_format` warnings for `camera_main_af@0c`, `nfc@08`, and `camera_main_two_af@0c` (leading zero in unit address).
+- 25 `unit_address_vs_reg` warnings for overlay-side ODM LED/panel/sardsi/vibrator nodes and pinctrl camera/EINT/GPS-LNA/IRTX child nodes.
+
+The 12 signatures no longer present comprise eight `avoid_default_addr_size` warnings and four `reg_format` warnings on I2C child nodes (two AW87xxx PA nodes, Semtech SX932x, and ABOV SAR). These disappear in the merged result, consistent with overlay changes to the resulting tree's address/size-cell interpretation; this does not itself prove every affected device node is semantically correct.
+
+Importantly, the remaining `reg_format` warning at `/pwrap@1000d000/main_pmic/leds-mt6357/Isink1` was already present in stock. No new `reg_format` signature was reported. The 25 new unit-address warnings are generally naming/structure diagnostics, but they still require review against the intended overlay source. The two new interrupt-related warnings are the priority for follow-up because they concern interrupt-cell encoding.
+
+### Required follow-up
+
+Inspect the exact properties of both `/md1_sim1_hot_plug_eint` and `/md1_sim2_hot_plug_eint` in stock-only and merged DTBs, including `compatible`, `interrupt-parent`, `interrupts`, and `#interrupt-cells`, and inspect the referenced interrupt controller's `#interrupt-cells`. Determine whether these are pre-existing nodes whose properties are changed by the overlay or overlay-created nodes. Do not patch the DTS based solely on dtc warning text.
+
+**Updated status:** stock-versus-merged warning delta captured; no new `reg_format` signatures; 2 new interrupt-property warnings require semantic inspection; offline overlay application remains PASS; device validation NOT PERFORMED. Release gate remains **HOLD**.
