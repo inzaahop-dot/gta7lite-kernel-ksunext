@@ -73,7 +73,7 @@ def analyze(base_text: str, overlay_text: str) -> dict:
         r"(?m)^\s*target\s*=\s*<&([A-Za-z0-9_]+)>\s*;", overlay_text
     )))
     target_paths = sorted(set(re.findall(
-        r'(?m)^\s*target-path\s*=\s*"([^"]+)"\s*;', overlay_text
+        r'\btarget-path\s*=\s*"([^"]+)"\s*;', overlay_text
     )))
     fragments = sorted(set(re.findall(
         r"(?m)^\s*(fragment@[A-Za-z0-9,_+-]+)\s*\{", overlay_text
