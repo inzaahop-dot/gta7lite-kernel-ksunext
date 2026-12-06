@@ -9,7 +9,7 @@ Scope: consolidate existing compile, ABI, Device Tree, source-provenance, and de
 
 **HOLD — compile and offline structural checks pass; physical-device boot and KernelSU runtime are not established.**
 
-The latest compile-only workflow is Build #346. It completed successfully on commit `48650d173d359d6db8087c12e189bde95e51bd90`:
+The latest compile-only workflow is Build #350. It completed successfully on commit `733a3a6008bb43b3297a422a54f5b2abf3a02de9`:
 
 - Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47662096402
 - Artifact ID: `15993974464`
@@ -25,16 +25,16 @@ Build #345 also completed successfully:
 
 The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 208 identical files and seven differing auxiliary evidence/log files. A later compile-only Run #349 (run `47666649017`, commit `101275830e9f3302f5cc07734a2703e01adf0c36`) independently records the same full `source/out/vmlinux` SHA-256 as #346: `7b177f60a06b86b10a144b90ce8b21febd5af8f6958796c006c9baa7897d18ae`. It also records identical KernelSU symbol-list evidence and identical `Image.gz`, DTB, and `Module.symvers` hashes. The #346 and #349 ZIP digests differ; see [C17](C17-BUILD346-RUN349-VMLINUX-REPRODUCIBILITY.md) for the exact comparison scope.
 
-## Evidence matrix
+## Build #350 update\n\n[C22 — Build #350 stock-control and KernelSU comparison](C22-BUILD350-STOCK-CONTROL-AND-KSU-COMPARISON.md) records the successful paired build, six KSU-only normalized config differences, identical 12,601-export `Module.symvers` hashes, primary-output reproduction of #346/#349, and the remaining MT6359 duplicate-export warnings. The stock control is workflow-prepared, not a pristine Samsung rebuild.\n\n## Evidence matrix
 
 | Area | Evidence | Status | Limit |
 |---|---|---|---|
-| Compile | Builds #345 and #346 completed successfully | PASS | Compile-only |
+| Compile | Builds #345, #346, #349 and #350 completed successfully | PASS | Compile-only; #350 includes stock-control comparison |
 | Kernel release | `4.19.191-28847731-abT225XXSBEYE4` | PASS | Does not prove boot |
 | KernelSU link integration | `CONFIG_KSU=y`; 260 defined `ksu_*` symbols, zero undefined; selected manual-hook symbols present; same `vmlinux` SHA in #346/#349 | PASS | Static ELF evidence only; see C16/C17 |
-| Stock ABI comparison | 12,601 exports; no missing stock exports, shared CRC mismatches, conflicting duplicate names, or KSU-only exports in audited comparison | PASS | Does not prove runtime module loading |
+| Stock ABI comparison | #350 stock-control and KSU builds: 12,601 exports each; identical Module.symvers SHA-256; no missing exports or shared CRC mismatches | PASS | Workflow-prepared source tree; does not prove runtime module loading |
 | Stock `module_layout` | Stock and KSU symtypes byte-identical in the audited control | PASS | Workflow-prepared control, not pristine independent Samsung rebuild |
-| Kernel modules | Nine ARM64 modules; ELF and vermagic checks pass | PASS | Runtime loading not tested; only one overlaps stock vendor set |
+| Kernel modules | Nine ARM64 modules; ELF and vermagic checks pass; three duplicate-export warnings persist for MT6359 modules | PARTIAL / EXCLUDE MT6359 | Runtime loading not tested; only one overlaps stock vendor set; see C22 |
 | Base DTB identity | Source-built MT6765 base DTB SHA-256 matches recovered stock FDT: `9ac06b5fe9af0360edc146519b618fdddd0bb204fed6ccc74188a0a9caf5db52` | PASS | Identity of this extracted base file only |
 | Overlay fixups | 45 external fixups resolved; zero missing | PASS | Symbol resolution is not semantic validation |
 | Offline overlay application | `fdtoverlay` succeeded; merged output SHA-256 `ce36fdc9102c9359a567efd9114f787a502a42f0adfa693454574a3b4f896933` | PASS | Host-side libfdt only |
@@ -43,7 +43,7 @@ The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 
 | SIM modem EINT semantics | Two-cell SIM interrupt tuples inherit a three-cell root sysirq parent; no direct C/H consumer found in 66,152 public OSRC text files | OPEN | Proprietary modem firmware/indirect consumers unavailable; do not guess an interrupt-parent fix |
 | OSRC provenance | Pinned archive hashes and expected target-file checks recorded; Archive.org metadata collected | PARTIAL | No authenticated chain to Samsung official OSRC portal |
 | Pristine binary baseline | Not established | OPEN | No independent pristine Samsung rebuild comparison |
-| RELR config/tool capability | Stock `CONFIG_TOOLS_SUPPORT_RELR=y`; build config option absent; pinned LLVM probe passes while default tools fail | OPEN | Semantic/configuration delta not dispositioned; see C18 |
+| RELR config/tool capability | Stock `CONFIG_TOOLS_SUPPORT_RELR=y`; build config option absent; pinned LLVM probe passes while default tools fail | OPEN | Tool-detection/config parity remains unresolved; no evidence actual RELR packing is enabled; see C18-C21 |
 | MT6359 duplicate-export modules | Three duplicate export warnings; both MT6359 modules absent from inspected stock vendor module directory and `modules.load` | EXCLUDE FROM DEPLOYMENT | Samsung loader rejects duplicate export names if requested; see C7/C18 |
 | Physical boot | Not tested on exact SM-T225 / T225XXSBEYE4 | NOT TESTED | No bootability claim |
 | KernelSU runtime | Not tested on tablet | NOT TESTED | No root/runtime claim |
