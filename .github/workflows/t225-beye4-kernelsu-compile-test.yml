@@ -751,28 +751,32 @@ jobs:
           set -euo pipefail
           archive='work/clang-r383902.tar.gz'
           expected='f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396'
-          url='https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz'
+          path='0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz'
+          urls=(
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$path"
+            "https://android.xilinx.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$path"
+            "https://android.1.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$path"
+          )
           if [ -s "$archive" ] && ! echo "$expected  $archive" | sha256sum --check --status; then
             rm -f "$archive"
           fi
           if [ ! -s "$archive" ]; then
-            # Keep partial bytes between attempts and resume with HTTP Range.
-            # Gitiles has intermittently ended early without curl reporting a
-            # transport error; deleting partial data repeats the same full transfer.
-            for attempt in 1 2 3 4 5; do
-              if curl --continue-at - --fail --location --retry 2 --retry-all-errors --connect-timeout 30 --max-time 1800 "$url" -o "$archive.tmp"; then
-                if gzip -t "$archive.tmp" \
-                  && echo "$expected  $archive.tmp" | sha256sum --check --status; then
-                  mv "$archive.tmp" "$archive"
-                  break
-                fi
+            # Gitiles archive endpoints do not support HTTP Range reliably.
+            # Try independent mirrors; accept only the exact pinned archive hash.
+            for url in "${urls[@]}"; do
+              rm -f "$archive.tmp"
+              echo "Trying pinned Clang archive mirror: $url"
+              if curl --fail --location --retry 2 --retry-all-errors --connect-timeout 30 --max-time 2400 "$url" -o "$archive.tmp" \
+                && gzip -t "$archive.tmp" \
+                && echo "$expected  $archive.tmp" | sha256sum --check --status; then
+                mv "$archive.tmp" "$archive"
+                break
               fi
               partial_bytes=0
               if [ -f "$archive.tmp" ]; then
                 partial_bytes="$(stat -c '%s' "$archive.tmp")"
               fi
-              echo "Pinned Clang archive attempt $attempt incomplete or invalid; retained $partial_bytes bytes for range-resume."
-              sleep 5
+              echo "Mirror failed archive validation after receiving $partial_bytes bytes; trying next mirror."
             done
           fi
           test -s "$archive"
