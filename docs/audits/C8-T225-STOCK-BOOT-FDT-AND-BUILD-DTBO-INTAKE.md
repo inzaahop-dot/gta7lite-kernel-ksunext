@@ -466,3 +466,48 @@ This omission may be intentional because the SIM nodes are consumed by a vendor 
 The next source-only investigation is to trace all references to `md1_sim1_hot_plug_eint`, `md1_sim2_hot_plug_eint`, and the compatible strings through the full assembled tree, including modem platform data and any proprietary-interface shims. If no consumer is present in the public OSRC, record the limit explicitly rather than guessing.
 
 No source or overlay changes were made. Release gate remains **HOLD**.
+
+
+## SIM hot-plug global source search — workflow #20
+
+A whole-tree text scan was added to the Samsung OSRC assembly workflow and completed successfully.
+
+- Workflow run: [47661485453](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47661485453)
+- Commit: `6c0ad09590e8a665c7a6b1705ffdf7789a9f1d76`
+- Artifact: `t225-beye4-source-tree-audit`, ID `15992766231`, 3,921,753 bytes
+- Artifact digest: `sha256:e6ca302056127e4f5803afbf6e30b66b3168e09477a503b9cbbd9b42027e1e2f`
+- Expiry: 2026-12-20.
+
+### Whole-tree search result
+
+The scan examined **66,152 source text files** (`.c`, `.h`, `.dts`, `.dtsi`, `.mk`, `.txt`) and found 52 lines matching SIM hot-plug labels, compatibles, or `GPIO_SIM1/2_HOT_PLUG` names.
+
+All 52 matches are in Device Tree source files. No matching consumer reference was found in C or header source. The hits consist of:
+- MT6765/MT6768 SIM EINT label declarations;
+- the target OT8 and other board-family SIM EINT blocks;
+- GPIO hot-plug mapping entries in OT8-family board DTSI files.
+
+This is a bounded negative result for the assembled public OSRC text tree, not proof that no consumer exists in Samsung's proprietary modem firmware, generated binaries, or code using indirect property names.
+
+### Target board GPIO map and modem pdata
+
+The exact target-included `mediatek/ot8/cust.dtsi` contains:
+
+```dts
+GPIO_SIM2_HOT_PLUG = <&pio 46 0>;
+GPIO_SIM1_HOT_PLUG = <&pio 47 0>;
+```
+
+Thus the board GPIO usage map assigns SIM2 hot-plug to PIO line 46 and SIM1 hot-plug to PIO line 47. This confirms the board-level GPIO mapping, but does not by itself prove that the two `md1_sim*_hot_plug_eint` nodes should use PIO as their OF interrupt parent. The GPIO usage map and the modem EINT property's interrupt-domain interpretation are distinct data paths.
+
+The extracted `modem-MT6765ap-pdata.dtsi` defines Samsung's `sec_modem,modem_pdata` node, MT6765ap modem identity, SIPC 5.0, shared-memory link, and modem I/O devices. It contains no SIM hot-plug EINT label or compatible reference. The global scan likewise found no direct SIM hot-plug consumer in public C/H code.
+
+### Updated conclusion
+
+- Target OT8 SIM GPIO map (SIM1 PIO 47; SIM2 PIO 46): **CONFIRMED**.
+- Public OSRC direct C/H consumer of SIM hot-plug EINT properties: **NOT FOUND** in the 66,152-file text scan.
+- Samsung modem platform data file inspected; no direct SIM EINT reference: **CONFIRMED**.
+- Proprietary modem firmware / indirect consumer behavior: **OUTSIDE AVAILABLE SOURCE EVIDENCE**.
+- Whether to add `interrupt-parent = <&pio>`: **STILL NOT CONFIRMED**.
+
+The warning is now fully localized to the exact target source combination, and the GPIO mapping is known. But the missing consumer prevents a safe conclusion about how the modem consumes the two-cell interrupt tuples. No DTS, DTBO, kernel configuration, or kernel source was modified. Keep the release gate at **HOLD**; compile and offline overlay application results do not establish runtime SIM behavior or device bootability.
