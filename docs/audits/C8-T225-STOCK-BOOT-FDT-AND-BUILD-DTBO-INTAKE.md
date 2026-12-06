@@ -177,3 +177,27 @@ The original stock FDT and overlay inputs were not overwritten. This result, tog
 This does not prove that the Samsung boot chain uses the same overlay application path/version or applies the same overlay in the same order. It does not validate all resulting peripheral semantics, hardware operation, kernel boot, or KernelSU Next runtime. The merged tree still requires a read-only structural inspection (root identity, key node presence, phandle integrity, and selected peripheral properties). Device validation remains unperformed.
 
 **Updated status:** external fixup-name resolution PASS (45/45); offline libfdt application PASS; post-merge semantic inspection PENDING; device validation NOT PERFORMED. Release gate remains **HOLD**.
+
+
+## Post-merge FDT inspection — user-provided Dropbox output
+
+The user supplied `txt4.txt` containing the output of the merged-tree inspection. The report file was read from Dropbox; its recorded metadata is `/txt4.txt`, server-modified `2026-12-06T14:01:25Z`.
+
+### Confirmed from the merged output
+
+- Root `model`: `MT6765`.
+- Root `compatible`: `mediatek,MT6765`.
+- The merged root child list contains the original MT6765 platform tree and the overlay-added `usb_notifier` node.
+- Relevant existing/merged platform nodes include touch, accdet, I2C controllers, USB controller/PHY, display/DSI, camera subsystem, and PMIC-related nodes. The PMIC subtree contains `compatible = "mediatek,mt6357"` and MT6357 battery/charger/ACCDET-related compatible strings.
+- The script counted 332 defined phandles and 332 unique values; no duplicate phandle values were found by that scan.
+- The merged DTS decompiled successfully. The captured diagnostics contain 80 warning lines: 1 `reg_format` and 79 `unit_address_vs_reg` warnings. No other warning classes appeared in the supplied warning section.
+
+### Interpretation of the warnings
+
+These are dtc structural/style diagnostics, not a direct proof that the overlay application failed. The output alone does not distinguish warnings inherited from the stock base tree from warnings introduced by the overlay. In particular, the single `reg_format` warning is at `/pwrap@1000d000/main_pmic/leds-mt6357/Isink1:reg`; it needs comparison with the stock-only decompilation before attributing it to the overlay. The 79 unit-address warnings likewise need a stock-only baseline comparison.
+
+### Updated assessment
+
+The offline overlay-application result remains PASS. The merged root identity remains MT6765, with no duplicate phandle values detected by the supplied scan. The merged tree exposes expected board/peripheral node families. However, a simple phandle uniqueness scan is not a full reference-integrity validator, and the current warning list has not been baseline-differenced against stock-only dtc output.
+
+**Updated status:** external fixup-name resolution PASS (45/45); offline libfdt application PASS; merged-tree decompilation PASS; phandle uniqueness scan PASS (332/332); dtc warnings baseline attribution PENDING; semantic and device validation INCOMPLETE / NOT PERFORMED. Release gate remains **HOLD**.
