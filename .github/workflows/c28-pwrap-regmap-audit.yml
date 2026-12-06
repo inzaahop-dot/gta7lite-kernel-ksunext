@@ -48,7 +48,7 @@ jobs:
             find source -type f | grep -Ei '(^|/)([^/]*pwrap[^/]*|[^/]*pmic[_-]wrap[^/]*|mt6357/registers\.h|mt6357/[^/]+\.(c|h))$' | sort || true
             echo
             echo '=== regmap initialization and provider registration references ==='
-            rg -n -i 'devm?_regmap_init|regmap_init|regmap_add|devm_regmap|regmap_config|regmap_bus|pwrap.*regmap|regmap.*pwrap|dev_get_regmap' source/drivers source/arch/arm64/boot/dts/mediatek 2>/dev/null || true
+            rg -n -i 'devm?_regmap_init|regmap_init|regmap_add|devm_regmap|regmap_config|regmap_bus|pwrap.*regmap|regmap.*pwrap|dev_get_regmap|mtk-pmic-wrap(_v1)?\\.o|CONFIG_MTK_PMIC_WRAP|MTK_PMIC_WRAP' source/drivers source/arch/arm64/boot/dts/mediatek 2>/dev/null || true
           } > evidence/pwrap-regmap-search.txt
           mapfile -t files < <(find source -type f | grep -Ei '(^|/)([^/]*pwrap[^/]*|[^/]*pmic[_-]wrap[^/]*|mt6357/registers\.h|mt6357/[^/]+\.(c|h))$' | sort)
           for f in "${files[@]}"; do
