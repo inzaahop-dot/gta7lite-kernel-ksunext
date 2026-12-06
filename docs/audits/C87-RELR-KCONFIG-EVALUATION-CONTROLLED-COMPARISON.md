@@ -37,21 +37,21 @@ A valid next experiment must not reuse or mutate the active build output directo
 - Run only `olddefconfig`.
 - Record resolved `CC`, `LD`, `NM`, and `OBJCOPY`, the complete resulting config, stdout/stderr, and `CONFIG_TOOLS_SUPPORT_RELR`.
 
-### Arm B — explicit LLVM RELR tool pair
+### Arm B — same linker, explicit LLVM NM/OBJCOPY
 
 - Fresh output directory B.
 - Copy the same byte-identical `T225-stock-config.txt` into B's `.config`.
 - Keep the same source, compiler, architecture, host compiler, and cross prefix.
-- Explicitly pass the pinned toolchain's `ld.lld`, `llvm-nm`, and `llvm-objcopy` to Kbuild for configuration. Keep the compiler selection identical to Arm A; do not silently change unrelated Kbuild settings.
+- Reuse the exact `LD` resolved in Arm A. Override only `NM` and `OBJCOPY` with the pinned `llvm-nm` and `llvm-objcopy`. Keep `CC`, `LD`, host compilers, architecture, and cross prefix identical to Arm A.
 - Run only `olddefconfig`.
 - Record resolved `CC`, `LD`, `NM`, and `OBJCOPY`, the complete resulting config, stdout/stderr, and `CONFIG_TOOLS_SUPPORT_RELR`.
 
 ### Comparison and acceptance rules
 
 1. Verify the input stock config SHA-256 is identical for both arms.
-2. Verify the source revision and toolchain executable hashes/versions are identical except for the intentionally selected RELR tool variables.
+2. Verify the source revision and the `CC`, `LD`, host compiler and cross-prefix values are identical. Only `NM` and `OBJCOPY` may differ.
 3. Verify that Arm A reproduces the previously observed RELR-disabled result before interpreting Arm B.
-4. Verify Arm B's RELR Kconfig probe itself succeeds with the resolved four-tool tuple.
+4. Verify Arm B's RELR Kconfig probe succeeds with the same `CC`/`LD` and LLVM `NM`/`OBJCOPY` tuple.
 5. Produce a complete config diff, not just a RELR grep. Identify every changed symbol and fail the audit if changes outside the expected tool-capability symbol set appear without explanation.
 6. Do not copy Arm B's config into the normal build output or change the project's canonical config as part of this audit.
 7. Archive both configs, logs, tool-resolution records, input hashes, and the diff as audit evidence.
@@ -60,7 +60,7 @@ This experiment tests Kconfig capability detection. It does not by itself prove 
 
 ## Finding and disposition
 
-C85 correctly identified that the diagnostic LLVM probe is separate from `olddefconfig`. C87 adds the exact Kconfig expression that consumes the tool tuple during configuration. The mechanism is now source-supported end-to-end.
+C85 correctly identified that the diagnostic LLVM probe is separate from `olddefconfig`. C87 adds the exact Kconfig expression that consumes the tool tuple during configuration. The mechanism is now source-supported end-to-end. The comparison deliberately holds `LD` constant because the existing workflow's successful LLVM probe also reuses the default resolved `LD`; it changes only `NM` and `OBJCOPY`.
 
 **Configuration parity remains PARTIAL** until the two-arm comparison is actually executed and its complete diff reviewed. No workflow/config change is approved by this report.
 
