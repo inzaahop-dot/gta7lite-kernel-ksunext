@@ -53,9 +53,9 @@ This is consistent with the C82 artifact observation:
 
 This audit identifies the mechanism; it does **not** establish that the RELR option is safe or necessary to change, nor that changing Kbuild tool selection is behavior-neutral. No recommendation to alter the config or workflow is made here.
 
-A separate, reviewable compile-only validation should compare two fresh output directories from the same exact source and stock config:
+A separate, reviewable config-only validation should compare two fresh output directories from the same exact source and stock config:
 1. existing tool resolution;
-2. explicit, internally consistent LLVM tool resolution (including linker, nm and objcopy, with the exact source-supported Kbuild interface).
+2. the exact same CC and LD with only NM and OBJCOPY overridden to the pinned LLVM tools. The existing workflow's successful LLVM probe reuses the already-resolved default LD, so changing LD as well would confound the comparison.
 
 It should capture the resolved tool paths, `olddefconfig` logs, full config diffs, and the RELR helper result for each path. The result must remain a config/toolchain audit, not a deployment artifact. Until that controlled comparison is completed, config parity remains **PARTIAL**.
 
