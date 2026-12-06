@@ -1,0 +1,22 @@
+Stock vs KernelSU vmlinux section-content comparison
+Scope: workflow-prepared stock-config control vs KernelSU build; not pristine Samsung source.
+Note: byte differences are descriptive; they do not alone identify which source change caused them.
+[__modver]
+stock bytes: 1688
+KernelSU bytes: 3448
+size delta (KernelSU - stock): 1760
+stock SHA-256: d572c93c72e4695d3ec48bb7a1decc8d73eec82468375e84a5223888726cb153
+KernelSU SHA-256: 08a4303117c0874fb899461b0a71cf003ab9182e28b3b9f6d0faba78c39d7ee4
+differing byte positions in common-length prefix: 60 / 1688
+first differing offset in common-length prefix: 0
+byte-identical: no
+[.rodata]
+stock bytes: 9749252
+KernelSU bytes: 9857924
+size delta (KernelSU - stock): 108672
+stock SHA-256: 0b5c1f0e897360e1ba13f63e9286326f93b41acce63e00a57203c8c5e0d9b31f
+KernelSU SHA-256: 0dee07e0115492885d38d840ddf6397a43ef1e7bd418fc0604809bd1a99c6070
+differing byte positions in common-length prefix: 8205140 / 9749252
+first differing offset in common-length prefix: 696
+byte-identical: no
+RESULT: PASS (both stock and KernelSU section dumps exist and were compared)
