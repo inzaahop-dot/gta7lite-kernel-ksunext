@@ -128,3 +128,30 @@ The first CI execution of the expanded read-only suite exposed a test failure: t
 The parser was corrected to find the `target-path` property independent of whether it is on a separate line. The correction is in commit `1b9558eb77b1afe18003c997b50f90d0cd8d002e`. GitHub Actions read-only regression run #5 completed successfully: [run 47657506708](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47657506708). Python syntax checking, all unit tests, and the PIT parser self-test passed.
 
 This confirms the parser regression suite passes; it is not yet a comparison result for the user's complete stock DTS and overlay DTS. The compile-only workflow for the same commit was still pending at the time of this report update. Compatibility remains **HOLD** pending a full local input comparison and device-independent structural validation.
+
+
+## Complete external-fixup comparison — user-run local parser result
+
+The user ran the committed read-only parser against the complete local files `~/stock-base.dts` and `~/build-overlay.dts`. The returned JSON summary was:
+
+| Check | Result |
+|---|---:|
+| Base `__symbols__` labels | 256 |
+| Overlay external fixup labels | 45 |
+| Resolved external fixup labels | 45 |
+| Missing external fixup labels | 0 |
+| Fragment blocks counted by parser | 62 |
+| Fragment target labels missing from fixup set | 0 |
+| `target-path` entries | `/` — exists in base DTS |
+
+**All 45 external fixup names resolve against the stock base symbol table.** The 62 fragment count includes the 61 numbered fragments plus `fragment@model`; it should not be read as 62 numbered peripheral fragments. The root target-path check is a textual existence check.
+
+This supersedes the earlier statement in this report that the complete symbol matrix was unavailable and the external-fixup comparison remained unperformed. The earlier partial excerpt was incomplete; the subsequent complete local parser output resolves that uncertainty.
+
+### Interpretation and remaining limits
+
+This is a meaningful positive structural result: there are no missing external symbol names in the overlay's `__fixups__` set against the recovered stock FDT's `__symbols__` table. It does **not** yet validate the byte offsets encoded in every fixup string, the phandle values at those offsets, the full `__local_fixups__` relocation graph, cell-width/property assumptions, or successful application by the device's actual DTBO loader. Nor does it prove kernel boot or peripheral operation.
+
+The input identities remain the recorded hashes: stock base FDT `9ac06b5fe9af0360edc146519b618fdddd0bb204fed6ccc74188a0a9caf5db52`; build overlay `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`. The MT6765 base / MT8768T board-overlay naming is consistent with the source-tree layering described in C9, but the exact binary application checks are still open.
+
+**Updated conclusion:** external symbol-name resolution PASS (45/45); full overlay structural/application validation INCOMPLETE; device validation NOT PERFORMED. Release gate remains **HOLD**.
