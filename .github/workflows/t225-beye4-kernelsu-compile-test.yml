@@ -190,7 +190,7 @@ jobs:
           PY
 
       - name: Record Samsung OSRC archive provenance
-        if: github.ref == 'refs/heads/work/t225-module-abi-audit'
+        if: github.ref == 'refs/heads/work/t225-beye4-lld-validation'
         shell: bash
         run: |
           set -euo pipefail
