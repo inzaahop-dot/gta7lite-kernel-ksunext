@@ -1,0 +1,30 @@
+name: T225 RELR audit helper syntax check
+
+on:
+  push:
+    branches:
+      - audit/c88-relr-pair-audit-script
+    paths:
+      - 'scripts/audit-relr-config-pair.sh'
+      - '.github/workflows/t225-relr-audit-script-check.yml'
+  pull_request:
+    paths:
+      - 'scripts/audit-relr-config-pair.sh'
+      - '.github/workflows/t225-relr-audit-script-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  shell-syntax:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Validate Bash syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s scripts/audit-relr-config-pair.sh
+          bash -n scripts/audit-relr-config-pair.sh
+          echo 'PASS: RELR config comparison helper parses as Bash.'
