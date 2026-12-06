@@ -56,6 +56,13 @@ jobs:
             mkdir -p "evidence/source/$(dirname "$rel")"
             cp "$f" "evidence/source/$rel"
           done
+          for f in source/drivers/soc/mediatek/Makefile source/drivers/soc/mediatek/Kconfig; do
+            if [ -f "$f" ]; then
+              rel="${f#source/}"
+              mkdir -p "evidence/source/$(dirname "$rel")"
+              cp "$f" "evidence/source/$rel"
+            fi
+          done
           find evidence/source -type f -print0 | sort -z | xargs -0 -r sha256sum > evidence/source-file-sha256.txt
           {
             echo "Candidate source files copied: $(find evidence/source -type f | wc -l)"
