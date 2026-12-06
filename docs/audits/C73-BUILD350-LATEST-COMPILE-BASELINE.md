@@ -1,4 +1,4 @@
-# C73 — Build #350 latest compile-only baseline verification
+# C73 — Build #350 compile-only baseline verification
 
 Date: 2026-12-06  
 Target: Samsung Galaxy Tab A7 Lite LTE SM-T225 / gta7lite / T225XXSBEYE4  
@@ -6,9 +6,11 @@ Scope: read-only verification of GitHub Actions run metadata and the downloaded 
 
 ## Result
 
-**C73: PASS — Build #350 is the latest verified successful compile-only baseline in the reviewed run history.**
+**C73: PASS — Build #350 is the latest independently audited successful compile-only baseline in the reviewed Build #310/#350 evidence set.**
 
-This corrects the older README/release-gate wording that still called Build #310 the latest build. Build #310 remains a valid earlier compile-only reference, but it is superseded as the latest compile artifact by Build #350.
+The checks in this report compare the two identified successful runs (#310 and #350); they do not enumerate the repository's complete historical Actions run list. Therefore, this report does not claim that no later workflow run exists. C74 records this evidence boundary and the PR documentation/link review.
+
+Build #310 remains a valid earlier compile-only reference, superseded by Build #350 within this reviewed evidence set.
 
 **Overall release status remains HOLD / NO-GO — DO NOT FLASH.** Build #350 is not an authenticated or installable release and has not been boot-tested.
 
@@ -28,7 +30,7 @@ This corrects the older README/release-gate wording that still called Build #310
 
 The artifact was downloaded and independently hashed in the audit workspace. The computed SHA-256 matches the digest returned by GitHub Actions.
 
-For comparison, Build #310 (run `47496650669`, commit `0a2bc65e53df74878ee32d4c39d980e559c35897`) also completed successfully. Its artifact SHA-256 remains `e0b23821e27ba1d1bf4ab84953372a2a6a112b8622e8f8afc198d81cfa258998`. Build #310 is historical baseline evidence, not the latest run.
+For comparison, Build #310 (run `47496650669`, commit `0a2bc65e53df74878ee32d4c39d980e559c35897`) also completed successfully. Its artifact SHA-256 remains `e0b23821e27ba1d1bf4ab84953372a2a6a112b8622e8f8afc198d81cfa258998`. Build #310 is historical baseline evidence.
 
 ## Build #350 artifact checks
 
@@ -86,10 +88,6 @@ These warnings were also recorded in the earlier stock-control evidence. They di
 - Its module outputs remain compile evidence, not an approved replacement for the stock vendor module set.
 
 The exact Build #350 MT6359 Kconfig/module provenance is separately documented in C71. That audit explains why two MT6359-named modules are present in the compile artifact; it does not establish that they belong in the target stock module set.
-
-## Documentation correction required
-
-The project README and release-gate matrix should identify Build #350 as the latest successful compile-only run, preserve Build #310 as a prior baseline, and keep all AVB/recovery/runtime blockers open. This report is the evidence for that documentation correction.
 
 ## Final disposition
 
