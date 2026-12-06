@@ -462,11 +462,17 @@ jobs:
           root = Path("source")
           dts = root / "arch/arm64/boot/dts/mediatek"
           files = [
+              # Exact target DTS that produces the gta7lite EUR OPEN board DTB.
+              dts / "mt8768t_gta7lite_eur_open_00.dts",
+              dts / "mt8768t-gta7lite_common.dtsi",
+              dts / "mt8768t_gta7lite_usa_single_00.dts",
               dts / "TabA7_Lite/AX3565-OT8-common.dtsi",
               dts / "TabA7_Lite/Tablite-sdhc.dtsi",
               dts / "ot8/cust.dtsi",
               dts / "mt6765.dts",
               dts / "Makefile",
+              dts / "samsung/mt8768t_gta7lite_eur_open_00.dts",
+              dts / "samsung/mt8768t-gta7lite_common.dtsi",
               root / "drivers/pinctrl/mediatek/mtk-eint.c",
               root / "drivers/pinctrl/mediatek/pinctrl-mt6765.c",
           ]
