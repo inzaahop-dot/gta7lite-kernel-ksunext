@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - audit/c92-relr-real-kbuild-run
+      - audit/c94-relr-pass-artifact-slimming
     paths:
       - 'scripts/audit-relr-config-pair.sh'
       - '.github/workflows/t225-relr-real-config-audit.yml'
@@ -128,7 +129,8 @@ jobs:
             evidence/lld-version.txt
             evidence/toolchain-input-sha256.txt
             evidence/clang-archive-observed-sha256.txt
-            evidence/relr-two-arm/**
-            !evidence/relr-two-arm/**/source/**
+            evidence/relr-two-arm/*.txt
+            evidence/relr-two-arm/*.config
+            evidence/relr-two-arm/*.log
           if-no-files-found: warn
           retention-days: 30
