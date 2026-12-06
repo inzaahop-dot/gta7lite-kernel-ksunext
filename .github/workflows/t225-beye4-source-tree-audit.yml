@@ -470,6 +470,8 @@ jobs:
               dts / "TabA7_Lite/AX3565-OT8-common.dtsi",
               dts / "TabA7_Lite/Tablite-sdhc.dtsi",
               dts / "ot8/cust.dtsi",
+              dts / "modem-MT6765ap-pdata.dtsi",
+              dts / "modem-MTK-pdata.dtsi",
               dts / "mt6765.dts",
               dts / "Makefile",
               dts / "samsung/mt8768t_gta7lite_eur_open_00.dts",
@@ -544,6 +546,35 @@ jobs:
           print("\n".join(out))
           PY
           test -s evidence/ot8-board-irq-parent-trace.txt
+
+      - name: Search all source references to SIM hot-plug EINT
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("source")
+          pattern = re.compile(r"md1_sim[12]_hot_plug_eint|md1_sim[12]|GPIO_SIM[12]_HOT_PLUG")
+          hits = []
+          scanned = 0
+          for path in root.rglob("*"):
+              if not path.is_file() or path.suffix.lower() not in (".c", ".h", ".dts", ".dtsi", ".mk", ".txt"):
+                  continue
+              try:
+                  lines = path.read_text(errors="replace").splitlines()
+              except OSError:
+                  continue
+              scanned += 1
+              for number, line in enumerate(lines, 1):
+                  if pattern.search(line):
+                      hits.append(f"{path}:{number}: {line.strip()}")
+          output = f"Scanned source text files: {scanned}\\nMatching lines: {len(hits)}\\n\\n" + "\\n".join(hits) + "\\n"
+          Path("evidence/sim-eint-global-reference-search.txt").write_text(output)
+          print(output)
+          PY
+          test -s evidence/sim-eint-global-reference-search.txt
+
 
       - name: Upload assembled source audit evidence
         uses: actions/upload-artifact@v4
