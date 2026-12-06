@@ -1,0 +1,3 @@
+9ac06b5fe9af0360edc146519b618fdddd0bb204fed6ccc74188a0a9caf5db52  evidence/mt6765-base.dtb
+6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31  evidence/mt8768t-gta7lite-lte-overlay.dtbo
+ce36fdc9102c9359a567efd9114f787a502a42f0adfa693454574a3b4f896933  evidence/mt6765-plus-gta7lite-lte.dtb
