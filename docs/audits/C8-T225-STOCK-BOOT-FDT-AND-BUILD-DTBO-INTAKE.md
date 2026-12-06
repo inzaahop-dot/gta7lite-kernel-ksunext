@@ -346,3 +346,52 @@ A follow-up workflow run is now tracing the OT8 board include chain, the MT6765 
 - Run: [47660032024](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47660032024)
 
 **Assessment:** OT8 vendor DTS match for both SIM nodes PASS; exact TabA7_Lite include-chain and parent interpretation PENDING. No DTBO changes made. The two-cell versus inherited three-cell discrepancy in the recovered stock FDT remains unresolved. Release gate remains **HOLD**.
+
+
+## OT8 board include-chain and IRQ-parent trace — source audit #17
+
+A second read-only source-tree workflow completed successfully and expanded the exact-source trace beyond the earlier #16 inventory:
+
+- Workflow: [47660032024](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47660032024)
+- Source-audit commit: `8ced12e08c546c3276fbd4c503272fba8298eaae`
+- Job: `146115223954`, conclusion `success`
+- Artifact: `t225-beye4-source-tree-audit`, ID `15991509930`, 3,918,881 bytes
+- GitHub artifact digest: `sha256:68fa72d8136e7dca3fbaa303aab40c9a626f3e6da1941d173815237d48c83643`
+- Artifact expires 2026-12-20.
+
+### Exact board and SoC DTS chain
+
+The assembled Samsung source confirms:
+
+- `mediatek/mt6765.dts` includes `mediatek/TabA7_Lite/AX3565-OT8-common.dtsi` at line 4263.
+- `AX3565-OT8-common.dtsi` includes `Tablite-sdhc.dtsi`, `ot8-battery.dtsi`, `ot8-tp.dtsi`, `ot8-sar.dtsi`, and `ot8-audio.dtsi`.
+- The inspected `AX3565-OT8-common.dtsi` does **not** include `mediatek/ot8/cust.dtsi`.
+- The separate `mediatek/ot8.dts` file includes `mediatek/ot8/cust.dtsi`, but the extracted include evidence does not establish that this is the board source path used for the TabA7_Lite target.
+- The MediaTek DTS Makefile lists both `mt6765.dtb` and `mt8768t_gta7lite_eur_open_00.dtb`; their relationship is not to be conflated with the board include above.
+
+This means the OT8 `cust.dtsi` SIM definitions are an exact family-level source match for the recovered overlay values, but are **not proven to be included** by the `mt6765.dts` → `AX3565-OT8-common.dtsi` chain.
+
+### Parent-cell facts in the exact MT6765 SoC DTS
+
+The exact Samsung `mediatek/mt6765.dts` source declares:
+
+- Root `interrupt-parent = <&sysirq>`.
+- `sysirq` compatible `mediatek,mt6577-sysirq`, with `#interrupt-cells = <3>`.
+- `pio` compatible `mediatek,mt6765-pinctrl`, marked as an interrupt controller with `#interrupt-cells = <2>`.
+- The two SIM EINT labels are declared as empty nodes in the SoC DTS and are later populated by board/family DTSI data.
+
+The OT8 `cust.dtsi` SIM blocks use `interrupts = <0 8>` and `interrupts = <1 8>`, respectively, and do not set `interrupt-parent` in those blocks. Since the TabA7_Lite common include does not include that OT8 `cust.dtsi`, the source evidence does not establish that these particular SIM blocks enter the TabA7_Lite final DTB through that include chain.
+
+### Driver-source scope
+
+The exact assembled source includes `drivers/pinctrl/mediatek/mtk-eint.c` and `pinctrl-mt6765.c`. The captured driver context shows EINT domain creation with `irq_domain_add_linear()`, IRQ mappings, and chained-handler setup. This confirms the relevant MT6765 EINT implementation exists in the source tree, but does not trace the SIM modem consumer's property parsing or prove which parent it expects.
+
+### Reconciled conclusion
+
+The two new merged-DTS `interrupts_property` warnings are mechanically explained by the recovered stock FDT's inherited three-cell `sysirq` parent being paired with two-cell SIM interrupt specifiers. The same SoC source also defines a two-cell PIO interrupt controller. However:
+
+1. The OT8 SIM values match the overlay, but the OT8 `cust.dtsi` include is not present in the inspected TabA7_Lite common chain.
+2. The exact SIM consumer/IRQ parsing path is not established by the captured driver context.
+3. Adding `interrupt-parent = <&pio>` remains a plausible hypothesis, **not a confirmed Samsung T225 correction**.
+
+No DTS/DTBO source was modified. Keep both SIM interrupt warnings open for further static source analysis. Offline libfdt application remains PASS; kernel boot, runtime interrupt operation, and KernelSU Next operation remain NOT PERFORMED. Release gate remains **HOLD**.
