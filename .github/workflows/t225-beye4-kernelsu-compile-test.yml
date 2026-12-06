@@ -1516,6 +1516,16 @@ jobs:
             -j2 2>&1 | tee evidence/kernel-build.log
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
+          # Preserve the exact section bytes so repeat-build differences can be attributed,
+          # rather than inferred from section sizes alone.
+          "$GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy" --dump-section __modver=evidence/vmlinux-modver.bin source/out/vmlinux
+          "$GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy" --dump-section .rodata=evidence/vmlinux-rodata.bin source/out/vmlinux
+          {
+            stat -c '%n %s bytes' evidence/vmlinux-modver.bin evidence/vmlinux-rodata.bin
+            sha256sum evidence/vmlinux-modver.bin evidence/vmlinux-rodata.bin
+          } > evidence/vmlinux-section-content-sha256.txt
+          test -s evidence/vmlinux-modver.bin
+          test -s evidence/vmlinux-rodata.bin
           # Collect size diagnostics only; do not alter the kernel configuration or outputs.
           {
             echo "=== File sizes ==="
