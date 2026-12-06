@@ -9,7 +9,7 @@ Scope: consolidate existing compile, ABI, Device Tree, source-provenance, and de
 
 **HOLD — compile and offline structural checks pass; physical-device boot and KernelSU runtime are not established.**
 
-The latest compile-only workflow is Build #346. It completed successfully on commit `48650d173d359d6db8087c12e189bde95e51bd90`:
+The latest compile-only workflow is Build #350. It completed successfully on commit `733a3a6008bb43b3297a422a54f5b2abf3a02de9`:
 
 - Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47662096402
 - Artifact ID: `15993974464`
@@ -29,10 +29,10 @@ The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 
 
 | Area | Evidence | Status | Limit |
 |---|---|---|---|
-| Compile | Builds #345 and #346 completed successfully | PASS | Compile-only |
+| Compile | Builds #345, #346, #349 and #350 completed successfully | PASS | Compile-only; #350 includes stock-control comparison |
 | Kernel release | `4.19.191-28847731-abT225XXSBEYE4` | PASS | Does not prove boot |
 | KernelSU link integration | `CONFIG_KSU=y`; 260 defined `ksu_*` symbols, zero undefined in audited ELF; selected manual-hook symbols present | PASS | Static ELF evidence only |
-| Stock ABI comparison | 12,601 exports; no missing stock exports, shared CRC mismatches, conflicting duplicate names, or KSU-only exports in audited comparison | PASS | Does not prove runtime module loading |
+| Stock ABI comparison | #350 stock-control and KSU builds: 12,601 exports each; identical Module.symvers SHA-256; no missing exports or shared CRC mismatches | PASS | Workflow-prepared source tree; does not prove runtime module loading |
 | Stock `module_layout` | Stock and KSU symtypes byte-identical in the audited control | PASS | Workflow-prepared control, not pristine independent Samsung rebuild |
 | Kernel modules | Nine ARM64 modules; ELF and vermagic checks pass | PASS | Runtime loading not tested |
 | Base DTB identity | Source-built MT6765 base DTB SHA-256 matches recovered stock FDT: `9ac06b5fe9af0360edc146519b618fdddd0bb204fed6ccc74188a0a9caf5db52` | PASS | Identity of this extracted base file only |
