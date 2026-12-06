@@ -23,7 +23,7 @@ Build #345 also completed successfully:
 - Artifact size: 47,125,180 bytes
 - Artifact digest: `sha256:9fa9ef5c2dd1f1b38a22a13e2ba2c89d17a678a0fbc2525570aff69d15fba670`.
 
-The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 208 identical files and seven differing auxiliary evidence/log files. The primary kernel and Device Tree outputs have matching SHA-256 values across the two builds. This is repeat-build identity for those primary outputs, not proof of full artifact or full `vmlinux` reproducibility.
+The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 208 identical files and seven differing auxiliary evidence/log files. A later compile-only Run #349 (run `47666649017`, commit `101275830e9f3302f5cc07734a2703e01adf0c36`) independently records the same full `source/out/vmlinux` SHA-256 as #346: `7b177f60a06b86b10a144b90ce8b21febd5af8f6958796c006c9baa7897d18ae`. It also records identical KernelSU symbol-list evidence and identical `Image.gz`, DTB, and `Module.symvers` hashes. The #346 and #349 ZIP digests differ; see [C17](C17-BUILD346-RUN349-VMLINUX-REPRODUCIBILITY.md) for the exact comparison scope.
 
 ## Evidence matrix
 
@@ -31,10 +31,10 @@ The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 
 |---|---|---|---|
 | Compile | Builds #345 and #346 completed successfully | PASS | Compile-only |
 | Kernel release | `4.19.191-28847731-abT225XXSBEYE4` | PASS | Does not prove boot |
-| KernelSU link integration | `CONFIG_KSU=y`; 260 defined `ksu_*` symbols, zero undefined in audited ELF; selected manual-hook symbols present | PASS | Static ELF evidence only |
+| KernelSU link integration | `CONFIG_KSU=y`; 260 defined `ksu_*` symbols, zero undefined; selected manual-hook symbols present; same `vmlinux` SHA in #346/#349 | PASS | Static ELF evidence only; see C16/C17 |
 | Stock ABI comparison | 12,601 exports; no missing stock exports, shared CRC mismatches, conflicting duplicate names, or KSU-only exports in audited comparison | PASS | Does not prove runtime module loading |
 | Stock `module_layout` | Stock and KSU symtypes byte-identical in the audited control | PASS | Workflow-prepared control, not pristine independent Samsung rebuild |
-| Kernel modules | Nine ARM64 modules; ELF and vermagic checks pass | PASS | Runtime loading not tested |
+| Kernel modules | Nine ARM64 modules; ELF and vermagic checks pass | PASS | Runtime loading not tested; only one overlaps stock vendor set |
 | Base DTB identity | Source-built MT6765 base DTB SHA-256 matches recovered stock FDT: `9ac06b5fe9af0360edc146519b618fdddd0bb204fed6ccc74188a0a9caf5db52` | PASS | Identity of this extracted base file only |
 | Overlay fixups | 45 external fixups resolved; zero missing | PASS | Symbol resolution is not semantic validation |
 | Offline overlay application | `fdtoverlay` succeeded; merged output SHA-256 `ce36fdc9102c9359a567efd9114f787a502a42f0adfa693454574a3b4f896933` | PASS | Host-side libfdt only |
@@ -43,6 +43,8 @@ The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 
 | SIM modem EINT semantics | Two-cell SIM interrupt tuples inherit a three-cell root sysirq parent; no direct C/H consumer found in 66,152 public OSRC text files | OPEN | Proprietary modem firmware/indirect consumers unavailable; do not guess an interrupt-parent fix |
 | OSRC provenance | Pinned archive hashes and expected target-file checks recorded; Archive.org metadata collected | PARTIAL | No authenticated chain to Samsung official OSRC portal |
 | Pristine binary baseline | Not established | OPEN | No independent pristine Samsung rebuild comparison |
+| RELR config/tool capability | Stock `CONFIG_TOOLS_SUPPORT_RELR=y`; build config option absent; pinned LLVM probe passes while default tools fail | OPEN | Semantic/configuration delta not dispositioned; see C18 |
+| MT6359 duplicate-export modules | Three duplicate export warnings; both MT6359 modules absent from inspected stock vendor module directory and `modules.load` | EXCLUDE FROM DEPLOYMENT | Samsung loader rejects duplicate export names if requested; see C7/C18 |
 | Physical boot | Not tested on exact SM-T225 / T225XXSBEYE4 | NOT TESTED | No bootability claim |
 | KernelSU runtime | Not tested on tablet | NOT TESTED | No root/runtime claim |
 | Runtime peripherals/modules | Not tested | NOT TESTED | No functionality claim |
@@ -56,10 +58,17 @@ The whole public OSRC text scan found no direct C/H consumer of the SIM hot-plug
 
 Detailed evidence is in [C8](C8-T225-STOCK-BOOT-FDT-AND-BUILD-DTBO-INTAKE.md).
 
+## Updated static audit links
+
+- [C15 — exact Build #346 module inventory](C15-BUILD346-EXACT-MODULE-INVENTORY.md): exact nine generated modules and stock-vendor overlap.
+- [C16 — KernelSU Next source and ELF provenance](C16-KERNELSU-NEXT-SOURCE-AND-ELF-PROVENANCE.md): source/UAPI pin and linked-ELF evidence.
+- [C17 — Build #346 / Run #349 vmlinux reproducibility](C17-BUILD346-RUN349-VMLINUX-REPRODUCIBILITY.md): exact `vmlinux` SHA-256 match.
+- [C18 — RELR and PMIC duplicate-export triage](C18-RELR-PMIC-DUPLICATE-EXPORT-TRIAGE.md): unresolved config delta and safe exclusion of non-stock MT6359 modules.
+
 ## Next work — no redundant rebuilds
 
 1. Keep the SIM EINT semantic question documented as unresolved unless authoritative consumer evidence becomes available.
-2. Preserve #346 as the latest compile-only baseline; do not rerun unchanged compilation just to obtain another green check.
+2. Preserve #346 as the full artifact baseline and #349 as an independent exact-`vmlinux` reproduction; do not rerun unchanged compilation just to obtain another green check.
 3. If new source or configuration changes are proposed, require a narrowly scoped static review and compile-only CI comparison.
 4. Keep device boot, KernelSU initialization, module loading, and peripheral behavior as separate unverified gates.
 
