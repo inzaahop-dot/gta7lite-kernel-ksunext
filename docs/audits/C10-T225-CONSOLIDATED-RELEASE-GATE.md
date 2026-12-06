@@ -43,7 +43,7 @@ The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 
 | SIM modem EINT semantics | Two-cell SIM interrupt tuples inherit a three-cell root sysirq parent; no direct C/H consumer found in 66,152 public OSRC text files | OPEN | Proprietary modem firmware/indirect consumers unavailable; do not guess an interrupt-parent fix |
 | OSRC provenance | Pinned archive hashes and expected target-file checks recorded; Archive.org metadata collected | PARTIAL | No authenticated chain to Samsung official OSRC portal |
 | Pristine binary baseline | Not established | OPEN | No independent pristine Samsung rebuild comparison |
-| RELR config/tool capability | Stock `CONFIG_TOOLS_SUPPORT_RELR=y`; build config option absent; default probe fails, LLVM probe passes | OPEN — config parity only | Neither config shows `CONFIG_RELR` or `CONFIG_ARCH_HAS_RELR`; actual RELR packing is not established. Likely default `nm` false negative; isolated Kconfig A/B remains open. See C18-C20 |
+| RELR config/tool capability | Stock `CONFIG_TOOLS_SUPPORT_RELR=y`; build config option absent; default probe fails, LLVM probe passes | OPEN — config parity only | Neither config shows `CONFIG_RELR` or `CONFIG_ARCH_HAS_RELR`; actual RELR packing is not established. Default GNU cross `nm`/`objcopy` paths confirmed in Build #346; LLVM pair passes. Isolated Kconfig A/B remains open. See C18-C21 |
 | MT6359 duplicate-export modules | Three duplicate export warnings; both MT6359 modules absent from inspected stock vendor module directory and `modules.load` | EXCLUDE FROM DEPLOYMENT | Samsung loader rejects duplicate export names if requested; see C7/C18 |
 | Physical boot | Not tested on exact SM-T225 / T225XXSBEYE4 | NOT TESTED | No bootability claim |
 | KernelSU runtime | Not tested on tablet | NOT TESTED | No root/runtime claim |
@@ -66,6 +66,7 @@ Detailed evidence is in [C8](C8-T225-STOCK-BOOT-FDT-AND-BUILD-DTBO-INTAKE.md).
 - [C18 — RELR and PMIC duplicate-export triage](C18-RELR-PMIC-DUPLICATE-EXPORT-TRIAGE.md): config delta and safe exclusion of non-stock MT6359 modules.
 - [C19 — RELR Kconfig tool-detection root cause](C19-RELR-KCONFIG-TOOL-DETECTION-ROOT-CAUSE.md): likely default `nm` false negative.
 - [C20 — RELR capability vs packing semantics](C20-RELR-CAPABILITY-VS-PACKING-SEMANTICS.md): no evidence that actual RELR packing is enabled.
+- [C21 — Kbuild RELR tool-selection trace](C21-KBUILD-RELR-TOOL-SELECTION-TRACE.md): confirms the resolved GNU cross tool paths.
 
 ## Next work — no redundant rebuilds
 
