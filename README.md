@@ -6,7 +6,7 @@ Read-only research and compile-validation project for Samsung Galaxy Tab A7 Lite
 
 **HOLD — NOT DEVICE-TESTED; NOT INSTALLATION-READY.**
 
-The latest full artifact baseline remains GitHub Actions [Build #346](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47662096402), completed successfully on 2026-12-06. A later compile-only [Run #349](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47666649017) independently reproduced the exact same linked `vmlinux` SHA-256 and the same primary kernel/DT outputs. The two ZIP artifact digests differ; see C17 for the exact comparison scope.
+The latest compile-only workflow is [Build #350](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47676527213), completed successfully on 2026-12-06. It added a stock-config ABI control build and direct stock-vs-KernelSU comparisons. Build #350 reproduces the same primary KernelSU outputs and exact linked `vmlinux` SHA-256 previously recorded by #346/#349; see [C22](docs/audits/C22-BUILD350-STOCK-CONTROL-AND-KSU-COMPARISON.md). The two ZIP artifact digests differ; see C17 for the exact comparison scope.
 
 - Artifact: `t225-beye4-kernelsu-compile-only` (Build #346; artifact ID `15993974464`, 47,125,215 bytes)
 - Artifact ZIP SHA-256: `a92d6b7cfb1eddc8644309b9ce01c41f3179f3504ddbf2cc2dcedb2dd0e11a49`
@@ -22,7 +22,7 @@ Repeat-build comparison: [Builds #328, #330, and #333 reproducibility report](do
 Auxiliary evidence and MTK hardware review: [Build #333 auxiliary evidence and MTK hardware audit](docs/build-reports/BUILD333_AUXILIARY_EVIDENCE_AND_MTK_HARDWARE_AUDIT.md).  
 Build #330 source-provenance addendum: [OSRC provenance and compile audit](docs/build-reports/BUILD330_OSRC_PROVENANCE_AND_COMPILE_AUDIT.md).
 
-Consolidated release-gate matrix: [C10 — compile, ABI, DTB/DTBO, source provenance, and device-validation status](docs/audits/C10-T225-CONSOLIDATED-RELEASE-GATE.md).  
+Build #350 stock-control and KernelSU comparison: [C22](docs/audits/C22-BUILD350-STOCK-CONTROL-AND-KSU-COMPARISON.md). The stock-config control completed; normalized configs differ by six KSU-only options, and stock/KSU `Module.symvers` hashes are identical across 12,601 exports. The build still emits three duplicate-export warnings for MT6359 modules; these remain excluded from deployment.\n\nConsolidated release-gate matrix: [C10 — compile, ABI, DTB/DTBO, source provenance, and device-validation status](docs/audits/C10-T225-CONSOLIDATED-RELEASE-GATE.md).  
 AVB / boot-chain evidence matrix: [C11 — PIT geometry, known metadata, and missing descriptor-chain evidence](docs/audits/C11-T225-AVB-BOOTCHAIN-EVIDENCE-MATRIX.md). The carried-forward firmware blockers remain: the nine generated `.ko` files overlap the audited ten-module stock vendor set only at `trace_mmstat.ko`, and the earlier candidate modified boot payload did not match the stock signed AVB boot descriptor. No verified signing/enrollment path, bootloader acceptance, or recovery route is established. Compile success does not resolve these issues.
 
 KernelSU source and ELF provenance: [C16](docs/audits/C16-KERNELSU-NEXT-SOURCE-AND-ELF-PROVENANCE.md). Reproducibility comparison: [C17](docs/audits/C17-BUILD346-RUN349-VMLINUX-REPRODUCIBILITY.md). Remaining RELR and PMIC duplicate-export triage: [C18](docs/audits/C18-RELR-PMIC-DUPLICATE-EXPORT-TRIAGE.md). C17 confirms the exact linked `vmlinux` hash matches across Build #346 and Run #349. C18 records the stock RELR config delta and excludes the unlisted MT6359 modules from any deployment bundle.
@@ -37,7 +37,7 @@ This closes the missing metadata-collection step, **not** official-source authen
 
 | Gate | Status |
 |---|---|
-| Compile and static audit | PASS — Build #346 (primary outputs match #345) |
+| Compile and static audit | PASS — Build #350 (primary outputs reproduce #346/#349) |
 | Offline stock-FDT + DTBO fixup resolution and overlay application | PASS — 45/45 fixups; libfdt apply PASS (not boot validation) |
 | SIM hot-plug GPIO mapping | PASS — SIM1 PIO 47; SIM2 PIO 46 |
 | SIM modem EINT consumer / interrupt-parent interpretation | Not established — no direct public OSRC C/H consumer found |
@@ -49,7 +49,7 @@ This closes the missing metadata-collection step, **not** official-source authen
 | Physical boot on exact SM-T225 firmware | Not tested |
 | KernelSU runtime initialization | Not tested |
 | Runtime module loading and peripheral validation | Not tested |
-| RELR stock/build config parity | OPEN — stock `CONFIG_TOOLS_SUPPORT_RELR=y`, build absent |
+| RELR stock/build config parity | OPEN — tool-detection/config parity remains unresolved; no evidence of actual RELR packing |
 | MT6359 duplicate-export modules in stock vendor load list | NO — absent from inspected vendor module directory and `modules.load`; do not package/load |
 | KernelSU linked `vmlinux` identity across #346/#349 | PASS — identical SHA-256; static only |
 | Verified device-specific recovery/installation path | Not established |
