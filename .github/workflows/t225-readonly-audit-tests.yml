@@ -30,7 +30,7 @@ jobs:
       - name: Check Python syntax
         run: |
           python3 --version
-          python3 -m py_compile tools/samsung-pit-audit.py tests/test_samsung_pit_audit.py
+          python3 -m py_compile tools/samsung-pit-audit.py tests/test_samsung_pit_audit.py tools/dtbo-symbol-audit.py tests/test_dtbo_symbol_audit.py
 
       - name: Run read-only PIT parser regression suite
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
