@@ -23,7 +23,9 @@ The actual device PIT geometry is established for the three AVB metadata partiti
 | `vbmeta_system` partition / payload | PIT ID 40; 128 sectors; capacity 65,536 bytes. Supplied `cfg.7z` contains a 3,648-byte `vbmeta_system.img` with valid AVB 1.0 header and embedded-key SHA256_RSA4096 signature | Its chain to a Samsung-trusted root and complete descriptor relationships are not established |
 | `vbmeta_vendor` partition / payload | PIT ID 41; 128 sectors; capacity 65,536 bytes | No `vbmeta_vendor.img` was found in the supplied AP subset; payload/signature/descriptors and any chain relationship remain unavailable |
 | Stock `vbmeta.img` payload | Supplied `cfg.7z`: 7,424 bytes; AVB 1.0 header; SHA256_RSA4096 signature verifies against the key embedded in the image | Embedded-key signature verification alone does not establish a Samsung-trusted root; a payload SHA-256 is not recorded in the reviewed matrix |
-| Stock boot descriptor / candidate | Stock primary-vbmeta boot descriptor covers 17,734,160 bytes and matches the stock boot image using its salt and SHA-256; the modified candidate digest does not match | No Samsung signing key or device-confirmed custom-key trust path is established |
+| Stock boot descriptor / candidate | Stock primary-vbmeta boot descriptor covers 17,734,160 bytes and matches the stock boot image using its salt and SHA-256; stock `boot.img` SHA-256 is `cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6`; the modified candidate digest does not match | No Samsung signing key or device-confirmed custom-key trust path is established |
+| Stock recovery descriptor | Primary-vbmeta recovery descriptor covers 29,616,656 bytes and matches the supplied stock recovery image using its salt and SHA-256 | Does not establish acceptance of a modified recovery image or a usable recovery route |
+| Stock DTBO baseline | Supplied `dtbo.img` is 41,632 bytes; SHA-256 `e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db`; its sole 37,357-byte overlay payload matches the audited build payload | Structural identity does not prove runtime overlay selection/application or AVB trust for modified boot |
 | Samsung acceptance | Not established | An unlocked bootloader is not proof of acceptance of this candidate |
 | Runtime and recovery | Not tested / not validated | No device boot, KernelSU runtime, or recovery success claim |
 
@@ -34,6 +36,8 @@ From the exact PIT / CSC audit:
 - Outer `Download.7z` SHA-256: `e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399` (350,847,597 bytes; re-materialized and re-hashed in this audit)
 - `Ap.7z` SHA-256: `54311facc2e30f6dc08414d507e9cb73bc12f011b750f4ac0fcdbc9360d791d8` (50,304,346 bytes; re-materialized and re-hashed)
 - `cfg.7z` SHA-256: `c62e97b586366d3eacf7b54540257fbec7c7def8f704e987f6f602bd8a2563e6` (34,375,703 bytes; re-materialized and re-hashed)
+- Stock `boot.img` SHA-256: `cd658fa18f82f209c08d1a0fe8c10146691a3af002fe600886c6c478e5a7eea6` (33,554,432 bytes; extracted from `cfg.7z`).
+- Stock `dtbo.img` SHA-256: `e796b381c63ab3fde925155221517b8625315ce689e639d79d2ba6e9cd9932db` (41,632 bytes; extracted from `cfg.7z`).
 - CSC member SHA-256: `e3e34a64f0865c4b6227bdb216b64a09a49b4f652591f04a00b5b8f23e40fb93`
 - CSC TAR.MD5 footer / computed payload MD5: `293c4d9fb6e2c0bd7679bef4e92038a8`
 - PIT SHA-256: `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`
