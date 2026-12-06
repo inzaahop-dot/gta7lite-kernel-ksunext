@@ -94,7 +94,7 @@ The archived target blob decompiles successfully and is identified as a Samsung 
 - Root overlay fragments: 61, all identifiers unique.
 - Every one of the 61 root fragment target placeholders has a corresponding `__fixups__` target path.
 - No target-fixup path refers to a fragment absent from the root fragment inventory.
-- `__symbols__` contains 61 named overlay symbols.
+- `__symbols__` contains 76 named overlay symbols.
 - Nested local-fixup fragment records: 9 (fragments 1, 6, 9, 10, 12, 14, 16, 18, 56).
 
 This is a stronger structural consistency check than merely counting fragments. However, the DTBO has not been applied to the exact stock base DTB from the user's device; target phandle resolution against that exact base tree and runtime overlay application remain unverified. A successful decompile and internally consistent fixup map are not a physical-device compatibility test.
