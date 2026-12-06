@@ -395,3 +395,57 @@ The two new merged-DTS `interrupts_property` warnings are mechanically explained
 3. Adding `interrupt-parent = <&pio>` remains a plausible hypothesis, **not a confirmed Samsung T225 correction**.
 
 No DTS/DTBO source was modified. Keep both SIM interrupt warnings open for further static source analysis. Offline libfdt application remains PASS; kernel boot, runtime interrupt operation, and KernelSU Next operation remain NOT PERFORMED. Release gate remains **HOLD**.
+
+
+## Exact gta7lite overlay include path and SIM source reconciliation — source audit #18
+
+A third read-only Samsung OSRC source-tree audit completed successfully and captured the exact board overlay DTS and its include relationships:
+
+- Workflow run: [47660580738](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47660580738)
+- Commit: `945b8d60aa3df650ea99a88517ed17f0ffe21db0`
+- Job: `146116942732`, conclusion `success`
+- Artifact: `t225-beye4-source-tree-audit`, ID `15992461486`, 3,919,304 bytes
+- GitHub artifact digest: `sha256:15a95a0924873470b7439894e904aa28e1c894976bce7890f83e18b051f8ce1c`
+- Artifact expires 2026-12-20.
+
+### Exact board overlay source
+
+The assembled source's exact target file is:
+
+`source/arch/arm64/boot/dts/mediatek/mt8768t_gta7lite_eur_open_00.dts`
+
+It declares `/dts-v1/;` and `/plugin/;`, then includes:
+
+```dts
+#include "../mediatek/ot8.dts"
+#include "mt8768t-gta7lite_common.dtsi"
+```
+
+The same file declares the board compatibility strings `Samsung,Tab-A7-Lite EUR OPEN 00` and `Mediatek,MT8768T`, matching the recovered build-side overlay identity.
+
+The source audit also confirms that `source/arch/arm64/boot/dts/mediatek/ot8.dts` includes `mediatek/ot8/cust.dtsi` (line 586 in the assembled source). That `cust.dtsi` contains the two SIM hot-plug blocks with the exact values present in the built overlay:
+
+- SIM1: `interrupts = <0 8>`
+- SIM2: `interrupts = <1 8>`
+
+Neither SIM block sets an explicit `interrupt-parent`.
+
+**Correction to the previous section:** the earlier #17 discussion correctly noted that `AX3565-OT8-common.dtsi` does not include `ot8/cust.dtsi`, but it did not account for the direct include from the actual target overlay DTS to `ot8.dts`. The target overlay's include path does reach `ot8/cust.dtsi`. The exact SIM values are therefore not merely an OT8-family comparator; they are present through the target overlay source's direct include path.
+
+### IRQ-parent interpretation remains unresolved
+
+The exact Samsung `mediatek/mt6765.dts` source declares root `interrupt-parent = <&sysirq>`; `sysirq` has `#interrupt-cells = <3>`. Its `pio` controller has `#interrupt-cells = <2>`. Since the SIM blocks in the included OT8 `cust.dtsi` provide two-cell `interrupts` values but do not override `interrupt-parent`, the source layout is consistent with the two DTC warnings observed after applying the overlay to the recovered stock FDT.
+
+This establishes the source of the property combination; it does **not** establish whether the modem-side SIM hot-plug consumer intentionally parses these properties outside the normal OF interrupt-parent path, whether another included fragment changes the effective parent, or whether the vendor DTS itself carries an inherited-parent inconsistency. The captured EINT driver context still does not trace the modem consumer's exact property parsing.
+
+### Decision
+
+- Exact target overlay DTS → `ot8.dts` → `ot8/cust.dtsi` include path: **CONFIRMED**.
+- Exact Samsung SIM1/SIM2 values in the included source: **CONFIRMED**.
+- Explicit per-node SIM `interrupt-parent`: **ABSENT** in the source blocks.
+- DTC two-cell versus inherited three-cell warning mechanism: **EXPLAINED**.
+- Whether PIO should be assigned explicitly, or whether the modem consumer uses a vendor-specific parsing path: **NOT CONFIRMED**.
+
+No DTS/DTBO or kernel source was changed. Do not add `interrupt-parent = <&pio>` based solely on the warning. The next static check should inspect the complete `ot8.dts` top-level include chain and search the assembled source for the SIM compatible strings in modem/EINT consumer code, not just the generic pinctrl EINT driver.
+
+Offline libfdt application remains PASS. Kernel boot, runtime SIM interrupt operation, and KernelSU Next operation remain NOT PERFORMED. Release gate remains **HOLD**.
