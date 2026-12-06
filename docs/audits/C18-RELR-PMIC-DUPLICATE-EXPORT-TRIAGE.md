@@ -26,7 +26,7 @@ The diagnostic `relr-toolchain-diagnostic.txt` records:
 
 This proves the pinned LLVM tool set passes the RELR capability probe while the default tool set does not. It does **not** prove that the final kernel image is incompatible, nor does it explain why the stock config option is absent in the generated build config. The final linked output and exact stock config evidence are reproducible, but the semantic disposition of this config delta is still missing.
 
-**Disposition:** open. Do not silently normalize the stock config or infer that tool capability alone makes the config delta irrelevant. A source/config-level explanation and validation of the intended RELR path are still required.
+**Disposition:** open as a config-parity item, but not established as an actual relocation-format or boot blocker. C19 identifies the likely default GNU `nm` probe false negative; C20 confirms neither compared config records `CONFIG_RELR` or `CONFIG_ARCH_HAS_RELR`. The isolated Kconfig A/B and source-consumer check remain outstanding. See [C19](C19-RELR-KCONFIG-TOOL-DETECTION-ROOT-CAUSE.md) and [C20](C20-RELR-CAPABILITY-VS-PACKING-SEMANTICS.md).
 
 ## 2. Duplicate PMIC-related exports
 
