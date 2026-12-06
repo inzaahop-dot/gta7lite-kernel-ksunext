@@ -8,7 +8,7 @@ Scope: read-only comparison of the archived `kernel-config` with the nine module
 
 ## Result
 
-**C76: PARTIAL PASS — eight of the nine generated module records have direct corresponding module-valued config entries in the archived Build #350 config. The `8250_of.ko` mapping is not established by the available config excerpt.**
+**C76: PASS — all nine generated module records have direct module-valued config entries in the archived Build #350 config. The previously unresolved `8250_of.ko` mapping is now traced to `CONFIG_SERIAL_OF_PLATFORM=m` and its exact Kconfig/Makefile rules.**
 
 This is a provenance cross-check, not a recommendation to change config. It does not establish that any generated module belongs in the stock vendor load set. C75 remains authoritative for the stock-set intersection: only `trace_mmstat.ko` overlaps the audited ten-module stock vendor inventory.
 
@@ -31,9 +31,20 @@ This is a provenance cross-check, not a recommendation to change config. It does
 | `tcp_htcp.ko` | `CONFIG_TCP_CONG_HTCP=m` | Direct module-valued match |
 | `tcp_westwood.ko` | `CONFIG_TCP_CONG_WESTWOOD=m` | Direct module-valued match |
 | `mt6359-accdet.ko` | `CONFIG_SND_SOC_MT6359_ACCDET=m` | Direct module-valued match; exact downstream Kconfig default provenance is in C71 |
-| `8250_of.ko` | No exact module-valued `8250_of` option found in the archived config text | Unresolved; do not infer a config mapping |
+| `8250_of.ko` | `CONFIG_SERIAL_OF_PLATFORM=m` | Direct module-valued match; exact source Kconfig/Makefile mapping verified below |
 
-The config also contains `CONFIG_SERIAL_8250=y` and `CONFIG_SERIAL_8250_FSL=y`. Those built-in settings are recorded as context only; they do not, by themselves, prove which Kbuild rule emitted the separate `8250_of.ko` output. The exact downstream Kconfig/Makefile provenance for that output was not present in the inspected excerpt.
+The config also contains `CONFIG_SERIAL_8250=y` and `CONFIG_SERIAL_8250_FSL=y`. These are supporting 8250 settings; the module-valued `CONFIG_SERIAL_OF_PLATFORM=m` is the direct control for `8250_of.ko`.
+
+## Exact source mapping for the previously unresolved outputs
+
+The source repository `gta7lite/android_kernel_samsung_ot8` at commit `4497b6897b9d97053bcd99c2551ef2356cb69278` supplies the exact relevant lines:
+
+- `drivers/tty/serial/8250/Kconfig` (SHA-1 Git blob `f005eaf8bc57aab704adffc21258f8ee5e8cabbf`) defines `config SERIAL_OF_PLATFORM` as a tristate and depends on `SERIAL_8250 && OF`.
+- `drivers/tty/serial/8250/Makefile` (SHA-1 Git blob `18751bc63a848ec6c806415eefd3c4088df06c3e`) maps `obj-$(CONFIG_SERIAL_OF_PLATFORM) += 8250_of.o`.
+- `kernel/trace/Kconfig` (SHA-1 Git blob `920967ca5655820fc65f18120555355ebac6f9ed`) defines `config MMSTAT_TRACER` as a tristate with `default m`.
+- `kernel/trace/Makefile` (SHA-1 Git blob `4be626cf82653884cab5721cb39679f3784c4c9f`) maps `obj-$(CONFIG_MMSTAT_TRACER) += trace_mmstat.o`.
+
+The archived Build #350 config contains `CONFIG_SERIAL_OF_PLATFORM=m` (line 2641) and `CONFIG_MMSTAT_TRACER=m` (line 5855). Thus both module outputs now have a direct config-to-object mapping. The source commit and file hashes are recorded so the source evidence is reproducible.
 
 ## Interpretation
 
@@ -45,11 +56,11 @@ The config also contains `CONFIG_SERIAL_8250=y` and `CONFIG_SERIAL_8250_FSL=y`. 
 
 ## Safe next evidence
 
-A future source-only follow-up may inspect the exact Build #350 downstream Kconfig/Makefile provenance for `8250_of.ko` and `MMSTAT_TRACER`, then compare their target selection with the exact stock DTS and stock module metadata. No config edits should be inferred from this report alone.
+No config edits should be inferred from this report alone. The next meaningful module work is to assess the hardware relevance of non-stock compile outputs against target device-tree and stock module-load evidence, without turning compile outputs into a proposed module bundle.
 
 ## Final disposition
 
-**Eight direct config/module matches: PASS. One module mapping (`8250_of.ko`): UNRESOLVED.**  
+**Nine direct config/module matches: PASS.**  
 **Module packaging: NOT APPROVED. Runtime loading: NOT TESTED.**
 
 **Overall project remains HOLD / NO-GO — DO NOT FLASH.**
