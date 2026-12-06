@@ -6,17 +6,16 @@ Read-only research and compile-validation project for Samsung Galaxy Tab A7 Lite
 
 **HOLD — NOT DEVICE-TESTED; NOT INSTALLATION-READY.**
 
-The latest confirmed compile-only result is GitHub Actions [Build #333](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47639084018), completed successfully on 2026-12-06.
+The latest confirmed compile-only result is GitHub Actions [Build #335](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47643006987), completed successfully on 2026-12-06.
 
 - Artifact: `t225-beye4-kernelsu-compile-only`
-- Artifact ID: `15983764441`
-- Artifact size: `46,948,288` bytes
-- Artifact SHA-256: `7060e521aef586fb7f300fc383c39c67f760f9f160419a5e63bb611d55c95151`
+- Artifact: `t225-beye4-kernelsu-compile-only` (Build #335; see Actions run for current artifact metadata)
 - Kernel image SHA-256: `daca987d27c8aa788a42b500184a389907c7daddf055aa8d6ff082fed930c8b9`
 - Kernel release: `4.19.191-28847731-abT225XXSBEYE4`
 
-Build #333 completed successfully. Static checks passed: final linked `vmlinux` contains 260 defined `ksu_*` symbols and zero unresolved `ksu_*` references; all seven selected manual-hook symbols are visible; the separate stock-config control has `CONFIG_KSU=n`; stock-vs-KSU ABI comparison found 12,601 exports with no missing symbols or shared CRC mismatches; nine ARM64 module ELF/vermagic checks passed; and DTBO fragment/fixup structure is internally consistent.
+Build #335 completed successfully (73/73 steps). Static checks passed: final linked `vmlinux` contains the expected KernelSU symbols; the separate stock-config control has `CONFIG_KSU=n`; the current KSU and stock-control `Module.symvers` files are byte-identical by SHA-256 across 12,601 exports; nine ARM64 module ELF/vermagic checks passed; and DTBO fragment/fixup structure is internally consistent. The stock vendor import audit supports 909/909 exact kernel-export CRC matches by transitive static evidence. None of this establishes device boot or runtime behavior.
 
+Build #335 ABI reconciliation: [Stock vendor ABI and PMIC reconciliation](docs/build-reports/BUILD335_STOCK_VENDOR_ABI_RECONCILIATION.md).  
 Build #333 detailed audit: [KernelSU ELF, stock ABI, and DTBO audit](docs/build-reports/BUILD333_KERNELSU_ELF_STOCK_ABI_DTBO_AUDIT.md).  
 Repeat-build comparison: [Builds #328, #330, and #333 reproducibility report](docs/build-reports/BUILD328_330_333_REPRODUCIBILITY.md).  
 Auxiliary evidence and MTK hardware review: [Build #333 auxiliary evidence and MTK hardware audit](docs/build-reports/BUILD333_AUXILIARY_EVIDENCE_AND_MTK_HARDWARE_AUDIT.md).  
@@ -32,7 +31,7 @@ This closes the missing metadata-collection step, **not** official-source authen
 
 | Gate | Status |
 |---|---|
-| Compile and static audit | PASS — Build #333 |
+| Compile and static audit | PASS — Build #335 |
 | Pinned source archive SHA-256 and expected target-file checks | PASS — Build #330 |
 | Archive.org OSRC metadata record collected | PASS — Build #330 |
 | Authenticated chain to Samsung's official OSRC portal | Not established |
