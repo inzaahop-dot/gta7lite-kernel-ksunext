@@ -37,7 +37,7 @@ class DtboSymbolAuditTests(unittest.TestCase):
         result = AUDIT.analyze(base, overlay)
         self.assertEqual(result["resolved_fixups"], ["chosen", "pio"])
         self.assertEqual(result["missing_fixups"], ["missing_bus"])
-        self.assertEqual(result["fragment_count"], 3)
+        self.assertEqual(result["fragment_count"], 4)  # includes fragment@model
         self.assertEqual(result["target_paths"], [
             {"path": "/", "exists_in_base_dts": True}
         ])
