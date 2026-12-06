@@ -756,17 +756,23 @@ jobs:
             rm -f "$archive"
           fi
           if [ ! -s "$archive" ]; then
-            for attempt in 1 2 3; do
-              rm -f "$archive.tmp"
-              if curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url" -o "$archive.tmp" \
-                && gzip -t "$archive.tmp" \
-                && echo "$expected  $archive.tmp" | sha256sum --check --status; then
-                mv "$archive.tmp" "$archive"
-                break
+            # Keep partial bytes between attempts and resume with HTTP Range.
+            # Gitiles has intermittently ended early without curl reporting a
+            # transport error; deleting partial data repeats the same full transfer.
+            for attempt in 1 2 3 4 5; do
+              if curl --continue-at - --fail --location --retry 2 --retry-all-errors --connect-timeout 30 --max-time 1800 "$url" -o "$archive.tmp"; then
+                if gzip -t "$archive.tmp" \
+                  && echo "$expected  $archive.tmp" | sha256sum --check --status; then
+                  mv "$archive.tmp" "$archive"
+                  break
+                fi
               fi
-              echo "Pinned Clang archive download/validation attempt $attempt failed."
-              rm -f "$archive.tmp"
-              sleep 3
+              partial_bytes=0
+              if [ -f "$archive.tmp" ]; then
+                partial_bytes="$(stat -c '%s' "$archive.tmp")"
+              fi
+              echo "Pinned Clang archive attempt $attempt incomplete or invalid; retained $partial_bytes bytes for range-resume."
+              sleep 5
             done
           fi
           test -s "$archive"
