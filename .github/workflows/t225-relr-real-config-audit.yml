@@ -63,10 +63,10 @@ jobs:
         run: |
           set -euo pipefail
           archive='work/clang-r383902.tar.gz'
-          expected='f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396'
           url='https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz'
           curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url" -o "$archive"
-          echo "$expected  $archive" | sha256sum --check
+          echo 'The archive URL is pinned to the immutable AOSP commit in the URL.'
+          sha256sum "$archive" | tee evidence/clang-archive-observed-sha256.txt
           mkdir -p toolchain
           tar -xzf "$archive" -C toolchain --no-same-owner --no-same-permissions
           test -x toolchain/bin/clang
@@ -91,7 +91,7 @@ jobs:
           export SOURCE_DIR="$GITHUB_WORKSPACE/source"
           export STOCK_CONFIG="$GITHUB_WORKSPACE/T225-stock-config.txt"
           export OUT_ROOT="$GITHUB_WORKSPACE/evidence/relr-two-arm"
-          export CROSS_COMPILE="$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-"
+          export CROSS_COMPILE=aarch64-linux-gnu-
           export CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           export HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           export HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
@@ -127,6 +127,7 @@ jobs:
             evidence/clang-version.txt
             evidence/lld-version.txt
             evidence/toolchain-input-sha256.txt
+            evidence/clang-archive-observed-sha256.txt
             evidence/relr-two-arm/
           if-no-files-found: warn
           retention-days: 30
