@@ -354,6 +354,103 @@ jobs:
           PY
           test -s evidence/clock-table-lifetime-audit.txt
 
+      - name: Audit exact T225 SIM hot-plug DTS and MediaTek EINT source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import re
+
+          root = Path("source")
+          dts_root = root / "arch/arm64/boot/dts"
+          out = [
+              "Exact Samsung OSRC 13155 + T225 BEYE4 SIM hot-plug EINT source audit",
+              "This is a read-only source inspection; no DTS or driver files are modified.",
+              "",
+          ]
+
+          patterns = re.compile(
+              r"md1_sim[12]_hot_plug_eint|md1_sim[12]_hot_plug|"
+              r"mediatek,md1_sim[12]_hot_plug_eint-eint"
+          )
+          files = sorted(
+              p for p in dts_root.rglob("*")
+              if p.is_file() and p.suffix in (".dts", ".dtsi")
+          )
+          matches = []
+          for path in files:
+              lines = path.read_text(errors="replace").splitlines()
+              for i, line in enumerate(lines):
+                  if patterns.search(line):
+                      lo, hi = max(0, i - 8), min(len(lines), i + 18)
+                      matches.append((path, i + 1, lines[lo:hi]))
+
+          out.append(f"DTS/DTSI files scanned: {len(files)}")
+          out.append(f"Matching context windows: {len(matches)}")
+          for path, line_no, context in matches:
+              out += ["", f"===== {path}:{line_no} ====="]
+              out.extend(f"{j}: {line}" for j, line in
+                         enumerate(context, max(1, line_no - 8)))
+
+          out += ["", "===== All source references to SIM hot-plug labels/compatibles ====="]
+          source_files = [
+              p for p in root.rglob("*")
+              if p.is_file() and p.suffix in (".c", ".h", ".dts", ".dtsi", ".yaml", ".yml", ".txt")
+          ]
+          ref_count = 0
+          for path in source_files:
+              try:
+                  lines = path.read_text(errors="replace").splitlines()
+              except OSError:
+                  continue
+              hits = [(i + 1, line) for i, line in enumerate(lines)
+                      if patterns.search(line)]
+              if hits:
+                  ref_count += len(hits)
+                  out.append(f"--- {path} ---")
+                  out.extend(f"{n}: {line}" for n, line in hits)
+          out.append(f"Total direct source references: {ref_count}")
+
+          out += ["", "===== MediaTek EINT / PIO driver candidates ====="]
+          driver_roots = [
+              root / "drivers/pinctrl/mediatek",
+              root / "drivers/misc/mediatek",
+              root / "drivers/soc/mediatek",
+          ]
+          driver_patterns = re.compile(
+              r"irq_domain_xlate|irq_domain_add|irq_domain_ops|"
+              r"of_irq_get|of_get_named_irq|mtk_eint|#interrupt-cells"
+          )
+          for driver_root in driver_roots:
+              if not driver_root.exists():
+                  continue
+              for path in sorted(driver_root.rglob("*")):
+                  if not path.is_file() or path.suffix not in (".c", ".h"):
+                      continue
+                  try:
+                      lines = path.read_text(errors="replace").splitlines()
+                  except OSError:
+                      continue
+                  hits = [(i + 1, line) for i, line in enumerate(lines)
+                          if driver_patterns.search(line)]
+                  if hits:
+                      out.append(f"--- {path} ---")
+                      out.extend(f"{n}: {line}" for n, line in hits[:160])
+
+          target = root / "arch/arm64/boot/dts/mediatek"
+          out += ["", "===== Target DTS directory file inventory ====="]
+          if target.exists():
+              out.extend(str(p) for p in sorted(target.rglob("*"))
+                         if p.is_file() and p.suffix in (".dts", ".dtsi"))
+
+          result = "\\n".join(out) + "\\n"
+          Path("evidence/sim-eint-source-audit.txt").write_text(result)
+          print(result)
+          PY
+          test -s evidence/sim-eint-source-audit.txt
+
       - name: Upload assembled source audit evidence
         uses: actions/upload-artifact@v4
         with:
