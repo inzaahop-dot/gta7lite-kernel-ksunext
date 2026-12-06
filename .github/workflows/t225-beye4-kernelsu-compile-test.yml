@@ -136,7 +136,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          source_date_epoch="$(git show -s --format=%ct "$GITHUB_SHA")"
+          # Audit-only fixed epoch for repeat-build comparison; not a release approval.
+          source_date_epoch="1796083200"
           timestamp="$(date -u -d "@${source_date_epoch}" '+%a %b %-d %T UTC %Y')"
           {
             echo "SOURCE_DATE_EPOCH=${source_date_epoch}"
