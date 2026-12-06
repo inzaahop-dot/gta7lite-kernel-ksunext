@@ -128,6 +128,7 @@ jobs:
             evidence/lld-version.txt
             evidence/toolchain-input-sha256.txt
             evidence/clang-archive-observed-sha256.txt
-            evidence/relr-two-arm/
+            evidence/relr-two-arm/**
+            !evidence/relr-two-arm/**/source/**
           if-no-files-found: warn
           retention-days: 30
