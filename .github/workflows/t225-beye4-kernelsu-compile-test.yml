@@ -751,33 +751,17 @@ jobs:
           set -euo pipefail
           archive='work/clang-r383902.tar.gz'
           expected='f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396'
-          path='0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz'
-          urls=(
-            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$path"
-            "https://android.xilinx.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$path"
-            "https://android.1.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$path"
-          )
+          url='https://github.com/ravindu644/Android-Kernel-Tutorials/releases/download/toolchains/clang-r383902.tar.gz'
           if [ -s "$archive" ] && ! echo "$expected  $archive" | sha256sum --check --status; then
             rm -f "$archive"
           fi
           if [ ! -s "$archive" ]; then
-            # Gitiles archive endpoints do not support HTTP Range reliably.
-            # Try independent mirrors; accept only the exact pinned archive hash.
-            for url in "${urls[@]}"; do
-              rm -f "$archive.tmp"
-              echo "Trying pinned Clang archive mirror: $url"
-              if curl --fail --location --retry 2 --retry-all-errors --connect-timeout 30 --max-time 2400 "$url" -o "$archive.tmp" \
-                && gzip -t "$archive.tmp" \
-                && echo "$expected  $archive.tmp" | sha256sum --check --status; then
-                mv "$archive.tmp" "$archive"
-                break
-              fi
-              partial_bytes=0
-              if [ -f "$archive.tmp" ]; then
-                partial_bytes="$(stat -c '%s' "$archive.tmp")"
-              fi
-              echo "Mirror failed archive validation after receiving $partial_bytes bytes; trying next mirror."
-            done
+            rm -f "$archive.tmp"
+            echo "Downloading pinned Clang r383902 release asset."
+            curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 2400 "$url" -o "$archive.tmp"
+            gzip -t "$archive.tmp"
+            echo "$expected  $archive.tmp" | sha256sum --check
+            mv "$archive.tmp" "$archive"
           fi
           test -s "$archive"
           echo "$expected  $archive" | sha256sum --check
