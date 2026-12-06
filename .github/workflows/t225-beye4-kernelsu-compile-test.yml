@@ -1526,6 +1526,55 @@ jobs:
           } > evidence/vmlinux-section-content-sha256.txt
           test -s evidence/vmlinux-modver.bin
           test -s evidence/vmlinux-rodata.bin
+      - name: Compare stock and KernelSU vmlinux section contents
+        if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-beye4-lld-validation'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+
+          pairs = {
+              "__modver": (
+                  Path("evidence/vmlinux-stock-baseline-modver.bin"),
+                  Path("evidence/vmlinux-modver.bin"),
+              ),
+              ".rodata": (
+                  Path("evidence/vmlinux-stock-baseline-rodata.bin"),
+                  Path("evidence/vmlinux-rodata.bin"),
+              ),
+          }
+          report = [
+              "Stock vs KernelSU vmlinux section-content comparison",
+              "Scope: workflow-prepared stock-config control vs KernelSU build; not pristine Samsung source.",
+              "Note: byte differences are descriptive; they do not alone identify which source change caused them.",
+          ]
+          for name, (stock_path, ksu_path) in pairs.items():
+              stock = stock_path.read_bytes()
+              ksu = ksu_path.read_bytes()
+              if not stock or not ksu:
+                  raise SystemExit(f"FAIL: {name} dump is empty")
+              common = min(len(stock), len(ksu))
+              differing = sum(a != b for a, b in zip(stock[:common], ksu[:common]))
+              first = next((i for i, (a, b) in enumerate(zip(stock[:common], ksu[:common])) if a != b), None)
+              report.extend([
+                  f"[{name}]",
+                  f"stock bytes: {len(stock)}",
+                  f"KernelSU bytes: {len(ksu)}",
+                  f"size delta (KernelSU - stock): {len(ksu) - len(stock)}",
+                  f"stock SHA-256: {hashlib.sha256(stock).hexdigest()}",
+                  f"KernelSU SHA-256: {hashlib.sha256(ksu).hexdigest()}",
+                  f"differing byte positions in common-length prefix: {differing} / {common}",
+                  f"first differing offset in common-length prefix: {first if first is not None else 'none'}",
+                  f"byte-identical: {'yes' if stock == ksu else 'no'}",
+              ])
+          report.append("RESULT: PASS (both stock and KernelSU section dumps exist and were compared)")
+          output = Path("evidence/vmlinux-stock-vs-kernelsu-section-content-audit.txt")
+          output.write_text("\\n".join(report) + "\\n")
+          print("\\n".join(report))
+          PY
+          test -s evidence/vmlinux-stock-vs-kernelsu-section-content-audit.txt
           # Collect size diagnostics only; do not alter the kernel configuration or outputs.
           {
             echo "=== File sizes ==="
