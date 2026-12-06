@@ -119,7 +119,8 @@ run_arm() {
     elif grep -q '^# CONFIG_TOOLS_SUPPORT_RELR is not set$' "$output_dir/.config"; then
         echo n > "$OUT_ROOT/$name-relr-config-value.txt"
     else
-        echo missing-or-unexpected > "$OUT_ROOT/$name-relr-config-value.txt"
+        # A hidden bool with no serialized entry is disabled in this .config.
+        echo n > "$OUT_ROOT/$name-relr-config-value.txt"
     fi
 }
 
