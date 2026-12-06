@@ -465,6 +465,7 @@ jobs:
               # Exact target DTS that produces the gta7lite EUR OPEN board DTB.
               dts / "mt8768t_gta7lite_eur_open_00.dts",
               dts / "mt8768t-gta7lite_common.dtsi",
+              dts / "ot8.dts",
               dts / "mt8768t_gta7lite_usa_single_00.dts",
               dts / "TabA7_Lite/AX3565-OT8-common.dtsi",
               dts / "TabA7_Lite/Tablite-sdhc.dtsi",
@@ -494,6 +495,17 @@ jobs:
                   for i, line in enumerate(lines):
                       if patterns.search(line):
                           selected.update(range(max(0, i-12), min(len(lines), i+24)))
+                  previous = -2
+                  for i in sorted(selected):
+                      if i > previous + 1: out.append("...")
+                      out.append(f"{i+1}: {lines[i]}")
+                      previous = i
+              elif path.name == "ot8.dts":
+                  # Exact target DTS includes this file; retain its include chain.
+                  selected = set(range(min(70, len(lines))))
+                  for i, line in enumerate(lines):
+                      if re.search(r"cust\\.dtsi|mt6765\\.dts|#include", line):
+                          selected.update(range(max(0, i-3), min(len(lines), i+5)))
                   previous = -2
                   for i in sorted(selected):
                       if i > previous + 1: out.append("...")
