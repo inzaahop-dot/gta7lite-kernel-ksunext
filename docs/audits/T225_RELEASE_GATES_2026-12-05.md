@@ -1,10 +1,10 @@
-# SM-T225 KernelSU Next — release gates (2026-12-05)
+# SM-T225 KernelSU Next — release gates (updated 2026-12-06)
 
 ## Current disposition
 
 **HOLD — DO NOT FLASH.**
 
-Compile-only build #310 succeeded and its artifact passed the static checks listed below. The project still has no boot-tested, Samsung-authenticated, or approved installable kernel package.
+Build #350 is the latest independently audited successful compile-only run within the reviewed #310/#350 evidence set; the complete historical Actions run list was not enumerated. It supersedes Build #310 within that reviewed set, but does not clear AVB, Samsung bootloader acceptance, recovery, runtime, or installable-release gates. The detailed artifact verification and its evidence boundary are recorded in [C73](C73-BUILD350-LATEST-COMPILE-BASELINE.md); the Build #350 module inventory and stock-set boundary are recorded in [C75](C75-BUILD350-MODULE-SET-BOUNDARY.md), with the config mapping limits documented in [C76](C76-BUILD350-MODULE-CONFIG-PROVENANCE.md); AVB/recovery evidence is synthesized in [C72](C72-AVB-RECOVERY-RELEASE-GATE-SYNTHESIS.md). PR/documentation integrity checks are recorded in [C74](C74-PR-DOCUMENTATION-INTEGRITY.md).
 
 ## Gate matrix
 
@@ -15,31 +15,44 @@ Compile-only build #310 succeeded and its artifact passed the static checks list
 | CSC archive integrity | PASS | Original Download.7z SHA-256 and extracted CSC SHA-256 verified; actual appended CSC TAR.MD5 digest matches the 212,060,160-byte TAR payload. |
 | PIT extraction and structure | PASS | Exactly one regular GTA7LITE_EUR_OPEN.pit found in CSC; 7,932 bytes, 56 entries, SHA-256 recorded in the [PIT geometry audit](T225_REAL_PIT_GEOMETRY_2026-12-03.md). |
 | Partition geometry | PASS WITH SCOPE LIMIT | Device-specific 512-byte sector interpretation cross-checked against stock image lengths and contiguous ordinary partition boundaries. Does not prove AVB or bootloader policy. |
-| Kernel compilation | PASS — BUILD #310 | [Run #310](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47496650669) completed successfully. ARM64 Image.gz gzip/header checks passed; kernel release exactly matches stock BEYE4. |
-| Kernel module ABI | PASS — BUILD #310 | 12,601 exported symbols; zero missing symbols, zero CRC mismatches, zero conflicting duplicate names. Stock and KSU Module.symvers are byte-identical; module_layout symbol types are byte-identical. |
-| Kernel config parity | PASS — BUILD #310 | Exactly six KSU-related config differences; zero unexpected non-KSU changes. |
-| Module static preflight | PASS — BUILD #310 | Nine ARM64 modules; all ELF machine types and vermagic strings match the exact target kernel release. Runtime module loading is not claimed. |
-| Module packaging boundary | NOT APPROVED | Only `trace_mmstat.ko` overlaps the audited ten-module stock vendor set; the other eight Build #310 outputs are not stock vendor modules. Do not treat the nine build outputs as an installable module bundle; see the [module-set audit](T225_BUILD310_MODULE_SET_AUDIT_2026-12-05.md). |
-| DTB / DTBO static checks | PASS — BUILD #310 | Compiled target DTB archived; DTBO overlay decompiles, has 61 root fragments, 9 nested local-fixup fragment records, expected Samsung/MT8768T compatibles, fixups and symbols. No device-side application tested. |
-| Embedded kernel headers | PASS — BUILD #310 | CONFIG_IKHEADERS archive exists; 8,798 entries; normalized timestamps and ownership; deterministic archive audit passed. |
-| Modified boot AVB digest | BLOCKED | Candidate modified boot payload does not match the stock signed AVB boot descriptor. No Samsung signing key or verified custom-key enrollment path is established. |
+| Kernel compilation | PASS — BUILD #350 | [Run #350](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47676527213) completed successfully on 2026-12-06; ARM64 Image.gz gzip/header checks passed and final kernel release exactly matches stock BEYE4. |
+| Kernel module ABI | PASS — BUILD #350 | 12,601 exported symbols; zero missing symbols, zero CRC mismatches, zero conflicting duplicate names in the stock-vs-KSU comparison. Stock and KSU module_layout symbol types are byte-identical. |
+| Kernel config parity | PASS — BUILD #350 | Exactly six KSU-related config differences; zero unexpected non-KSU changes. |
+| Module static preflight | PASS — BUILD #350 | Nine ARM64 modules; all ELF machine types and vermagic strings match the exact target kernel release. Runtime module loading is not claimed. |
+| Module packaging boundary | NOT APPROVED | Compile outputs are not an approved replacement for the stock vendor module set. The earlier Build #310 module-set audit identified only one overlap with the audited ten-module stock vendor set; Build #350 also contains MT6359-named outputs whose target-runtime inclusion is not established. Do not treat either build's nine outputs as an installable module bundle. |
+| DTB / DTBO static checks | PASS — BUILD #350 | Target DTB archived; DTBO decompiles with expected Samsung/MT8768T compatibles, 61 root fragments and 9 nested local-fixup records. Source-built MT6765 base DTB plus LTE overlay structurally applies with 45/45 external fixups resolved. This is not an exact-stock-FDT or runtime test. |
+| Embedded kernel headers | PASS — BUILD #350 | CONFIG_IKHEADERS archive exists; 8,798 entries; normalized timestamps and ownership; deterministic archive audit passed. |
+| Modified boot AVB digest | BLOCKED | No candidate boot.img was assembled in Build #350. Existing evidence states the modified boot payload does not match the stock signed AVB boot descriptor. No Samsung signing key or verified device-compatible custom-key acceptance path is established. |
 | Samsung bootloader acceptance | UNKNOWN / BLOCKED | An unlocked bootloader is not proof that this modified image will be accepted by this exact Samsung firmware and boot chain. |
-| Runtime boot and stability | NOT TESTED | No KernelSU candidate has been booted on the tablet. No runtime, suspend/resume, LTE, Wi-Fi, camera, audio, or recovery validation exists. |
-| Recovery path | NOT VALIDATED | No tested recovery procedure for this exact modified image is established. |
-| Installable package | NOT APPROVED | Build #310 is compile-only: it contains Image.gz, DTB, modules and evidence, but no rebuilt boot.img or flashable installer. No signed, flashable release is authorized by the current evidence. |
+| Runtime boot and stability | NOT TESTED | No KernelSU candidate has been booted on the tablet. No runtime, suspend/resume, LTE, Wi-Fi, camera, audio, charging, touch, thermal or stability validation exists. |
+| Recovery path | NOT VALIDATED | No tested recovery/rollback procedure for this exact modified candidate is established. Stock recovery image size and PIT geometry do not prove a candidate-specific recovery path. |
+| Installable package | NOT APPROVED | Build #350 is compile-only: it contains Image.gz, DTB, modules and evidence, but no rebuilt boot.img, Samsung-authenticated image or flashable installer. No signed, flashable release is authorized by the current evidence. |
 
-## Build #310 artifact
+## Latest compile-only artifact — Build #350
 
-The nine generated `.ko` files are compile outputs, not an approved replacement for the stock vendor module set. Their inventory and packaging boundary are documented in [the Build #310 module-set audit](T225_BUILD310_MODULE_SET_AUDIT_2026-12-05.md).
-
+- Workflow run: [#350](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47676527213)
+- Head commit: `733a3a6008bb43b3297a422a54f5b2abf3a02de9`
+- Artifact ID: `16000666249`
 - Artifact: `t225-beye4-kernelsu-compile-only`
-- Artifact ZIP SHA-256: `e0b23821e27ba1d1bf4ab84953372a2a6a112b8622e8f8afc198d81cfa258998`
-- `Image.gz` SHA-256: `1a27b015ac34206832076ecb85529af8825e605c108ae51d1dafb60373adde62`
-- `Image.gz` size: 15,867,451 bytes; decompressed ARM64 Image: 32,649,232 bytes
+- Artifact size: 47,125,065 bytes
+- Artifact ZIP SHA-256: `f6ef08d8b7cb4d1c3ff91141c099cf9f10c3af485c0a2ad9629c089e44eb6927`
+- `Image.gz` SHA-256: `daca987d27c8aa788a42b500184a389907c7daddf055aa8d6ff082fed930c8b9`
+- `Image.gz` size: 15,869,532 bytes; decompressed ARM64 Image: 32,649,232 bytes
 - DTB SHA-256: `6356171bfcb08e6599e08c67a974a37ecf5f0056acc4519b05e3abe3992b3e31`
 - `Module.symvers` SHA-256: `c9121ab512d2286ca2c43ecc513b23975e0d7ecba9119362578277bb4816fd3b`
 - Kernel release: `4.19.191-28847731-abT225XXSBEYE4`
-- Three duplicate-export warnings remain: `tpd_get_boot_mode`, `accdet_read_audio_res`, and `accdet_late_init`; the same warnings were present in the stock-control build. They did not fail compilation, but are retained as audit notes.
+- Three duplicate-export warnings remain: `tpd_get_boot_mode`, `accdet_read_audio_res`, and `accdet_late_init`; they are recorded for review and are not claimed to be runtime-safe merely because compilation succeeded.
+
+See [C73 — Build #350 latest compile baseline verification](C73-BUILD350-LATEST-COMPILE-BASELINE.md) for the full artifact and workflow cross-check.
+
+## Previous compile-only artifact — Build #310
+
+Build #310 remains a successful earlier baseline, but is superseded by Build #350 as the latest compile run.
+
+- Workflow run: [#310](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47496650669)
+- Head commit: `0a2bc65e53df74878ee32d4c39d980e559c35897`
+- Artifact ZIP SHA-256: `e0b23821e27ba1d1bf4ab84953372a2a6a112b8622e8f8afc198d81cfa258998`
+- Earlier module-set boundary: [T225_BUILD310_MODULE_SET_AUDIT_2026-12-05.md](T225_BUILD310_MODULE_SET_AUDIT_2026-12-05.md)
 
 ## Verified archive values
 
