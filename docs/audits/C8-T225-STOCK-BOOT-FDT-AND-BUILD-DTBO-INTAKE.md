@@ -228,3 +228,35 @@ Importantly, the remaining `reg_format` warning at `/pwrap@1000d000/main_pmic/le
 Inspect the exact properties of both `/md1_sim1_hot_plug_eint` and `/md1_sim2_hot_plug_eint` in stock-only and merged DTBs, including `compatible`, `interrupt-parent`, `interrupts`, and `#interrupt-cells`, and inspect the referenced interrupt controller's `#interrupt-cells`. Determine whether these are pre-existing nodes whose properties are changed by the overlay or overlay-created nodes. Do not patch the DTS based solely on dtc warning text.
 
 **Updated status:** stock-versus-merged warning delta captured; no new `reg_format` signatures; 2 new interrupt-property warnings require semantic inspection; offline overlay application remains PASS; device validation NOT PERFORMED. Release gate remains **HOLD**.
+
+
+## SIM hot-plug EINT parent investigation — follow-up
+
+The user inspected the stock-only and merged decompiled trees.
+
+### Exact SM-T225 evidence
+
+- In the stock-only tree, `md1_sim1_hot_plug_eint` and `md1_sim2_hot_plug_eint` exist as labelled nodes with phandles `0xf8` and `0xf9`, but no interrupt properties are present in those base nodes.
+- The overlay fragments 44 and 45 add the SIM hot-plug properties, including `interrupts = <0 8>` and `interrupts = <1 8>`, plus compatible/debounce/dedicated/src_pin/sockettype/status.
+- The root node has `interrupt-parent = <0x01>`. In this exact stock base tree, phandle `0x01` resolves to `sysirq: intpol-controller@10200a80`, compatible `mediatek,mt6577-sysirq`, with `#interrupt-cells = <3>`. This is why dtc sees each two-cell SIM interrupt specifier as inconsistent after overlay application.
+- The same stock base tree has `pio: pinctrl@1000b000`, compatible `mediatek,mt6765-pinctrl`, marked as an interrupt controller with `#interrupt-cells = <2>` and phandle `0x1f`.
+- The extracted source inventory available to the user under `t225-audit325` contains built modules and selected audit/build files, but not the complete kernel source or the EINT driver source. The user's grep found no driver implementation for these compatibles in that directory.
+- The saved stock config records `CONFIG_EINT_MTK=y`, `CONFIG_PINCTRL_MTK=y`, and `CONFIG_PINCTRL_MT6765=y`; this confirms the relevant driver families are enabled in the config, not their exact runtime parsing behavior.
+
+### Comparative upstream DTS evidence (not device-specific proof)
+
+A public MediaTek-derived device tree in NothingOSS contains the same two compatible strings and the same two-cell values for both SIM hot-plug nodes, but explicitly assigns `interrupt-parent = <&pio>` to each node:
+https://github.com/NothingOSS/android_kernel_5.15_nothing_mt6886/blob/c09392da48d41a814258665c617249fa765ab222/arch/arm64/boot/dts/k6886v1_64/cust.dtsi
+
+That is a strong corroborating example for the likely intended parent: the MTK PIO controller, not the inherited sysirq controller. A second public MediaTek-derived `cust.dtsi` also shows the same SIM node names and two-cell values, although without an explicit per-node parent in the displayed excerpt:
+https://github.com/MotorolaMobilityLLC/kernel-mtk/blob/4cbe43fe20dc19b9c5218553468efb3b868567c5/cust.dtsi
+
+These are other SoCs / kernel trees, so they are comparative evidence only. They do not prove the exact SM-T225 vendor binding or justify silently changing the target overlay.
+
+### Assessment and next validation
+
+The two new `interrupts_property` warnings are explained by the inherited root parent (`sysirq`, three cells) conflicting with the two-cell SIM specifiers. The target's own PIO controller uses two cells, and an independent MediaTek-derived DTS uses explicit PIO parenting for these exact SIM compatible strings. Therefore `interrupt-parent = <&pio>` on both SIM nodes is now the leading hypothesis for the intended wiring.
+
+Do not change the overlay yet. Before treating this as a confirmed target fix, compare against the exact Samsung/MediaTek source DTSI for the SM-T225 OSRC release and, if available, inspect the target kernel's EINT driver path that consumes these nodes. The original driver source was not present in the user's current extracted audit directory.
+
+**Updated status:** structural mismatch source identified; likely PIO parent corroborated by matching MediaTek-derived DTS examples; exact SM-T225 source/driver confirmation PENDING; no overlay modification made; device validation NOT PERFORMED. Release gate remains **HOLD**.
