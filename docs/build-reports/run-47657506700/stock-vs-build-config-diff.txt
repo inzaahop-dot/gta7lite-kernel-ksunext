@@ -1,0 +1,36 @@
+Stock /proc/config.gz vs KernelSU-enabled CI configuration
+Stock unique options: 4757; duplicate entries: 0; conflicts: 0
+Build unique options: 4762; duplicate entries: 0; conflicts: 0
+Different/missing options: 7
+
+FULL CONFIG DIFFERENCES:
+CONFIG_KSU: stock=<missing> | build=y
+CONFIG_KSU_ALLOWLIST_WORKAROUND: stock=<missing> | build=n
+CONFIG_KSU_DEBUG: stock=<missing> | build=n
+CONFIG_KSU_DISABLE_MANAGER: stock=<missing> | build=n
+CONFIG_KSU_DISABLE_POLICY: stock=<missing> | build=n
+CONFIG_KSU_MANUAL_HOOK: stock=<missing> | build=y
+CONFIG_TOOLS_SUPPORT_RELR: stock=y | build=<missing>
+
+STRUCT MODULE CONDITIONAL CONFIG REFERENCES:
+CONFIG_CFI_CLANG: stock=<missing> | build=<missing>
+CONFIG_CONSTRUCTORS: stock=<missing> | build=<missing>
+CONFIG_EVENT_TRACING: stock=y | build=y
+CONFIG_FTRACE_MCOUNT_RECORD: stock=y | build=y
+CONFIG_FUNCTION_ERROR_INJECTION: stock=<missing> | build=<missing>
+CONFIG_GENERIC_BUG: stock=y | build=y
+CONFIG_JUMP_LABEL: stock=n | build=n
+CONFIG_KALLSYMS: stock=y | build=y
+CONFIG_LIVEPATCH: stock=<missing> | build=<missing>
+CONFIG_MODULES: stock=y | build=y
+CONFIG_MODULES_TREE_LOOKUP: stock=y | build=y
+CONFIG_MODULE_UNLOAD: stock=y | build=y
+CONFIG_SMP: stock=y | build=y
+CONFIG_SYSFS: stock=y | build=y
+CONFIG_TRACEPOINTS: stock=y | build=y
+CONFIG_TRACING: stock=y | build=y
+CONFIG_UNUSED_SYMBOLS: stock=n | build=n
+
+MODULE ABI / BUILD CONFIG DIFFERENCES:
+SHA256 source/include/linux/module.h: da228859c9bc731b2da7943e4f21bd942821897fe181953e4c52b060914a8aa5
+SHA256 source/arch/arm64/include/asm/module.h: aefdf6c59ed8e003f0d82ea2c32f734a6ed0a75de80dae2a330bb174118bf355

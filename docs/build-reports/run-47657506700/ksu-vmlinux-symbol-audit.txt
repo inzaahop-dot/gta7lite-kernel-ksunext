@@ -1,0 +1,108 @@
+Final linked vmlinux KernelSU symbol audit
+ELF: source/out/vmlinux
+Defined ksu_* symbols: 260
+Undefined ksu_* symbols: 0
+
+Key manual-hook symbol visibility:
+PRESENT: ksu_handle_sys_reboot
+PRESENT: ksu_handle_execveat
+PRESENT: ksu_handle_faccessat
+PRESENT: ksu_handle_sys_read
+PRESENT: ksu_handle_stat
+PRESENT: ksu_handle_newfstat_ret
+PRESENT: ksu_handle_input_handle_event
+
+ELF identity:
+  Class:                             ELF64
+  Data:                              2's complement, little endian
+  Type:                              EXEC (Executable file)
+  Machine:                           AArch64
+
+KernelSU-related printable strings (sample):
+	Tksu
+	Tksu`f
+    exec u:r:ksu:s0 root -- /data/adb/ksud boot-completed
+    exec u:r:ksu:s0 root -- /data/adb/ksud post-fs-data
+    exec u:r:ksu:s0 root -- /data/adb/ksud services
+%s fail, cksum=0x%08x, golden=0x%08x
+%s: Checksum mismatch for freelist %p! Expected 0x%016llx calculated 0x%016llx
+(0x02c)GA_CHKSUM=0x%x
+../drivers/kernelsu/compat/kernel_compat.c
+../drivers/kernelsu/core/init.c
+../drivers/kernelsu/extras.c
+../drivers/kernelsu/feature/adb_root.c
+../drivers/kernelsu/feature/kernel_umount.c
+../drivers/kernelsu/feature/selinux_hide.c
+../drivers/kernelsu/feature/shell_su_adb_only.c
+../drivers/kernelsu/feature/sucompat.c
+../drivers/kernelsu/feature/sulog.c
+../drivers/kernelsu/hook/hook_manager.c
+../drivers/kernelsu/hook/lsm_hooks.c
+../drivers/kernelsu/hook/setuid_hook.c
+../drivers/kernelsu/infra/event_queue.c
+../drivers/kernelsu/infra/file_wrapper.c
+../drivers/kernelsu/infra/su_mount_ns.c
+../drivers/kernelsu/manager/apk_sign.c
+../drivers/kernelsu/manager/pkg_observer.c
+../drivers/kernelsu/manager/throne_tracker.c
+../drivers/kernelsu/policy/allowlist.c
+../drivers/kernelsu/policy/app_profile.c
+../drivers/kernelsu/policy/feature.c
+../drivers/kernelsu/preinit/preinit.c
+../drivers/kernelsu/runtime/boot_event.c
+../drivers/kernelsu/runtime/ksud_integration.c
+../drivers/kernelsu/selinux/rules.c
+../drivers/kernelsu/selinux/selinux.c
+../drivers/kernelsu/selinux/sepolicy.c
+../drivers/kernelsu/sulog/event.c
+../drivers/kernelsu/sulog/fd.c
+../drivers/kernelsu/supercall/dispatch.c
+../drivers/kernelsu/supercall/perm.c
+../drivers/kernelsu/supercall/supercall.c
+../lib/checksum.c
+../net/ipv6/ip6_checksum.c
+/data/adb/ksu/.allowlist
+/data/adb/ksu/lib/libadbroot.so
+/data/adb/ksud
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/crypto
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/include/asm
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/include/asm/vdso
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/include/uapi/asm
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/kernel
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/kernel/.
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/kernel/probes
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/lib
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/mm
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../arch/arm64/net
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../block
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../block/partitions
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../certs
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../crypto
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../crypto/asymmetric_keys
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/amba
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/android
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/android/.
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/base
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/base/firmware_loader
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/base/firmware_loader/..
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/base/power
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/base/power/..
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/base/regmap
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/base/regmap/.
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/block
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/block/zram
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/block/zram/..
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/char
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/char/../tty/hvc
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/char/hw_random
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/char/rpmb
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/clk
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/../drivers/clk/mediatek
+
+SHA-256:
+7b177f60a06b86b10a144b90ce8b21febd5af8f6958796c006c9baa7897d18ae  source/out/vmlinux
+ec83b0f30265b432b81504ea442a5b6e55911122265e788863e9ab956f722cd9  evidence/ksu-vmlinux-defined-symbols.txt
+
+RESULT: PASS — KernelSU symbols are present in the final linked vmlinux and no unresolved ksu_* references remain.
+Scope: static ELF evidence only; does not prove runtime initialization or device compatibility.
