@@ -451,6 +451,82 @@ jobs:
           PY
           test -s evidence/sim-eint-source-audit.txt
 
+      - name: Trace OT8 board DTS include chain and interrupt parents
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("source")
+          dts = root / "arch/arm64/boot/dts/mediatek"
+          files = [
+              dts / "TabA7_Lite/AX3565-OT8-common.dtsi",
+              dts / "TabA7_Lite/Tablite-sdhc.dtsi",
+              dts / "ot8/cust.dtsi",
+              dts / "mt6765.dts",
+              dts / "Makefile",
+              root / "drivers/pinctrl/mediatek/mtk-eint.c",
+              root / "drivers/pinctrl/mediatek/pinctrl-mt6765.c",
+          ]
+          out = ["OT8 board DTS include / SIM IRQ parent trace",
+                 "Read-only extraction from assembled Samsung OSRC source.", ""]
+          for path in files:
+              if not path.is_file():
+                  out += [f"NOT FOUND: {path}", ""]
+                  continue
+              lines = path.read_text(errors="replace").splitlines()
+              out += [f"===== {path} ====="]
+              if path.name == "mt6765.dts":
+                  patterns = re.compile(
+                      r"interrupt-parent|sysirq|intpol-controller|"
+                      r"pio:|pinctrl@1000b000|#interrupt-cells|"
+                      r"md1_sim[12]_hot_plug_eint"
+                  )
+                  selected = set()
+                  for i, line in enumerate(lines):
+                      if patterns.search(line):
+                          selected.update(range(max(0, i-12), min(len(lines), i+24)))
+                  previous = -2
+                  for i in sorted(selected):
+                      if i > previous + 1: out.append("...")
+                      out.append(f"{i+1}: {lines[i]}")
+                      previous = i
+              elif path.name == "mtk-eint.c":
+                  patterns = re.compile(
+                      r"irq_domain_add_linear|irq_domain_ops|\.xlate|"
+                      r"of_node|#interrupt-cells|irq_domain"
+                  )
+                  selected = set()
+                  for i, line in enumerate(lines):
+                      if patterns.search(line):
+                          selected.update(range(max(0, i-12), min(len(lines), i+20)))
+                  previous = -2
+                  for i in sorted(selected):
+                      if i > previous + 1: out.append("...")
+                      out.append(f"{i+1}: {lines[i]}")
+                      previous = i
+              else:
+                  out.extend(f"{i+1}: {line}" for i, line in enumerate(lines))
+              out.append("")
+
+          out += ["===== Include references to OT8 and cust DTSI ====="]
+          for path in sorted(dts.rglob("*")):
+              if not path.is_file() or path.suffix not in (".dts", ".dtsi", ".mk"):
+                  continue
+              lines = path.read_text(errors="replace").splitlines()
+              hits = [(i+1,line) for i,line in enumerate(lines)
+                      if re.search(r"ot8/cust|cust\.dtsi|AX3565-OT8|TabA7_Lite",line)]
+              if hits:
+                  out.append(f"--- {path} ---")
+                  out.extend(f"{n}: {line}" for n,line in hits)
+
+          Path("evidence/ot8-board-irq-parent-trace.txt").write_text("\n".join(out)+"\n")
+          print("\n".join(out))
+          PY
+          test -s evidence/ot8-board-irq-parent-trace.txt
+
       - name: Upload assembled source audit evidence
         uses: actions/upload-artifact@v4
         with:
