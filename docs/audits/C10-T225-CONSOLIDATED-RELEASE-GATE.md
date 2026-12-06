@@ -68,3 +68,32 @@ Detailed evidence is in [C8](C8-T225-STOCK-BOOT-FDT-AND-BUILD-DTBO-INTAKE.md).
 This repository's CI evidence is not an installation package. No boot image, recovery installer, or flashable archive is approved by this report. Compile success and offline DTB/DTBO application do not establish that the modified kernel will boot or operate correctly on the tablet.
 
 **Final status: HOLD — strong compile/static evidence; device compatibility and runtime remain unverified.**
+
+
+## Firmware integration blockers carried forward from the 2026-12-05 release-gate audit
+
+The earlier exact-target release-gate audit and module inventory were recovered from commit `4bba875c5cb4eaab52dc0e4e68b409cceea64325`. Their findings remain relevant and are not superseded by later compile success:
+
+### Stock vendor module set is not the generated module set
+
+The separately supplied stock vendor archive contained ten modules:
+`trace_mmstat.ko`, `bt_drv_connac1x.ko`, `wmt_drv.ko`, `connfem.ko`, `fmradio_drv_mt6631.ko`, `gps_drv.ko`, `wmt_chrdev_wifi.ko`, `wlan_drv_gen4m.ko`, `fpsgo.ko`, and `met.ko`.
+
+The nine generated compile outputs were:
+`sdhci-pltfm.ko`, `sdhci.ko`, `mt6359_battery.ko`, `8250_of.ko`, `dummy_hcd.ko`, `trace_mmstat.ko`, `tcp_htcp.ko`, `tcp_westwood.ko`, and `mt6359-accdet.ko`.
+
+Their intersection is only `trace_mmstat.ko`. Therefore the nine generated modules are not a replacement stock vendor module bundle. Do not infer that the other eight should be copied into the vendor module directory or loaded. This inventory is based on the supplied stock vendor archive; the present C10 review did not re-extract that archive from the latest #346 artifact.
+
+### AVB / boot-chain acceptance remains a hard release blocker
+
+The recovered 2026-12-05 release-gate report records that the candidate modified boot payload did not match the stock signed AVB boot descriptor. No Samsung signing key or verified custom-key enrollment path was established. It also records Samsung bootloader acceptance as unknown/blocked, and the exact modified-image boot path and recovery route as unvalidated.
+
+These are not resolved by successful kernel compilation, matching Module.symvers, or offline DTB overlay application. An unlocked bootloader alone is not evidence that this exact candidate will be accepted by the firmware boot chain. Do not treat an AVB mismatch as harmless or attempt to bypass verification.
+
+### Preserved source evidence
+
+- Historical release-gate report: `docs/audits/T225_RELEASE_GATES_2026-12-05.md`, from commit `4bba875c5cb4eaab52dc0e4e68b409cceea64325`.
+- Historical generated-vs-stock module inventory: `docs/audits/T225_BUILD310_MODULE_SET_AUDIT_2026-12-05.md`, same commit.
+- Current stock-vendor ABI reconciliation: [Build #335](../build-reports/BUILD335_STOCK_VENDOR_ABI_RECONCILIATION.md).
+
+The old report's Build #310-specific artifact hashes are historical and must not be mistaken for #345/#346 hashes. The module-set and AVB/boot-chain conclusions remain explicit blockers until new, exact-candidate evidence supersedes them.
