@@ -22,6 +22,8 @@ The latest consolidated AVB/recovery evidence assessment is [C72 — AVB, recove
 
 The module relevance follow-up is documented in [C77](docs/audits/C77-BUILD350-MODULE-HARDWARE-RELEVANCE.md), [C78](docs/audits/C78-TARGET-DTB-MODULE-BINDING-EVIDENCE-GAP.md), and [C79](docs/audits/C79-BUILD350-DTB-MODULE-ALIAS-CROSSCHECK.md). C79 identifies the MediaTek MSDC target path and finds no target compatible match for the generated generic SDHCI, 8250 OF, or MT6359 outputs. [C80](docs/audits/C80-BUILD350-DUPLICATE-EXPORT-PROVENANCE.md) records the three duplicate-export warnings and matching CRCs; runtime module-loader behavior remains untested.
 
+The follow-up configuration audits are [C81](docs/audits/C81-BUILD350-CONFIG-EVIDENCE-RECONCILIATION.md), [C82](docs/audits/C82-RELR-CONFIG-NORMALIZATION-RESOLUTION.md), and [C83](docs/audits/C83-BUILD350-STOCK-CONFIG-MODULE-PROVENANCE.md). C82 confirms that the generated build config loses `CONFIG_TOOLS_SUPPORT_RELR=y` from the checked-in stock config because the default GNU nm/objcopy capability probe fails, while the pinned LLVM tools pass. C83 confirms all nine generated module outputs are already selected as modules in the original stock config; this does not prove they are in the vendor load set or bound to target hardware. The six-option KSU parity result applies only to the normalized generated configs, not full parity with the checked-in stock config.
+
 ## Verified firmware evidence
 
 - The original `Download.7z` archive SHA-256 was verified as `e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399`.
