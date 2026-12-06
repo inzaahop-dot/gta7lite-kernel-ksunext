@@ -14,7 +14,7 @@ Read-only review of the recovery capabilities and firmware evidence already reco
 - Firmware identity recorded: `T225XXSBEYE4`, CSC `SKZ`.
 - Bootloader is reported unlocked; device boot state is orange.
 - Download Mode is available.
-- No fastboot userspace and no custom recovery have been demonstrated.
+- User reports that after issuing the bootloader reboot command, the tablet displays “Entering fastboot mode”; Bugjaeger detects the tablet and can control it. The user has **not** tested this from a PC.
 - The stock firmware archive name previously supplied was `AP_T225XXSBEYE4_T225XXSBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT_meta_RKEY_OS14.tar.md5`.
 
 ## Evidence gaps
@@ -26,12 +26,12 @@ Read-only review of the recovery capabilities and firmware evidence already reco
 | Device-specific partition map and matching restore set | Not established here | NOT ESTABLISHED |
 | Proven stock restoration on this exact tablet | No successful restore test recorded | NOT TESTED |
 | Custom recovery path | None demonstrated | UNAVAILABLE / UNKNOWN |
-| Fastboot recovery path | No fastboot userspace demonstrated | UNAVAILABLE |
+| Fastboot interface | User-reported Bugjaeger detection/control; PC not tested | USER-REPORTED / CAPABILITIES NOT CAPTURED |
 | Known-good rollback after custom-kernel boot failure | No demonstrated test | BLOCKED |
 
 ## Interpretation
 
-Download Mode availability is useful evidence, but it is not by itself proof that a complete and correct stock restoration can be performed. A firmware filename alone does not authenticate the archive bytes or establish that every required partition is covered. An unlocked bootloader does not establish a safe rollback path.
+Download Mode and the user-reported fastboot interface are useful recovery capabilities. Their presence alone does not prove that a complete and correct stock restoration can be performed. A firmware filename alone does not authenticate the archive bytes or establish that every required partition is covered. An unlocked bootloader does not establish a safe rollback path.
 
 ## Gate decision
 
