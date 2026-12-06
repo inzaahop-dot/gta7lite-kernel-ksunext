@@ -1,0 +1,79 @@
+name: C28 exact MT6765 PWRAP regmap provider audit
+
+on:
+  push:
+    branches:
+      - audit/c28-pwrap-regmap-provider
+    paths:
+      - .github/workflows/c28-pwrap-regmap-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract-pwrap-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        name: Checkout audit branch
+
+      - name: Install archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip ripgrep
+
+      - name: Download, verify and assemble pinned T225 BEYE4 OSRC source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work source evidence/source
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
+          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
+          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
+          unzip -p work/t220.zip Kernel.tar.gz > work/Kernel.tar.gz
+          unzip -p work/t225-delta.zip T225XXSBEYE4_kernel.tar.gz > work/T225XXSBEYE4_kernel.tar.gz
+          tar -xzf work/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
+          tar -xzf work/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
+          sha256sum work/t220.zip work/t225-delta.zip > evidence/archive-sha256.txt
+
+      - name: Locate PWRAP provider, regmap initialization and MT6357 register headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo '=== PWRAP / PMIC wrapper candidate source paths ==='
+            find source -type f | grep -Ei '(^|/)([^/]*pwrap[^/]*|[^/]*pmic[_-]wrap[^/]*|mt6357/registers\.h|mt6357/[^/]+\.(c|h))$' | sort || true
+            echo
+            echo '=== regmap initialization and provider registration references ==='
+            rg -n -i 'devm?_regmap_init|regmap_init|regmap_add|devm_regmap|regmap_config|regmap_bus|pwrap.*regmap|regmap.*pwrap|dev_get_regmap|mtk-pmic-wrap(_v1)?\\.o|CONFIG_MTK_PMIC_WRAP|MTK_PMIC_WRAP' source/drivers source/arch/arm64/boot/dts/mediatek 2>/dev/null || true
+          } > evidence/pwrap-regmap-search.txt
+          mapfile -t files < <(find source -type f | grep -Ei '(^|/)([^/]*pwrap[^/]*|[^/]*pmic[_-]wrap[^/]*|mt6357/registers\.h|mt6357/[^/]+\.(c|h))$' | sort)
+          for f in "${files[@]}"; do
+            rel="${f#source/}"
+            mkdir -p "evidence/source/$(dirname "$rel")"
+            cp "$f" "evidence/source/$rel"
+          done
+          for f in source/drivers/soc/mediatek/Makefile source/drivers/soc/mediatek/Kconfig; do
+            if [ -f "$f" ]; then
+              rel="${f#source/}"
+              mkdir -p "evidence/source/$(dirname "$rel")"
+              cp "$f" "evidence/source/$rel"
+            fi
+          done
+          find evidence/source -type f -print0 | sort -z | xargs -0 -r sha256sum > evidence/source-file-sha256.txt
+          {
+            echo "Candidate source files copied: $(find evidence/source -type f | wc -l)"
+            echo
+            cat evidence/source-file-sha256.txt
+          } > evidence/source-summary.txt
+
+      - name: Upload PWRAP source and search evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: c28-pwrap-regmap-source
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
