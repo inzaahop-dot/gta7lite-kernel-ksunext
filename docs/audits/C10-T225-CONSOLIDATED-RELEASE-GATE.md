@@ -64,6 +64,7 @@ Detailed evidence is in [C8](C8-T225-STOCK-BOOT-FDT-AND-BUILD-DTBO-INTAKE.md).
 - [C16 — KernelSU Next source and ELF provenance](C16-KERNELSU-NEXT-SOURCE-AND-ELF-PROVENANCE.md): source/UAPI pin and linked-ELF evidence.
 - [C17 — Build #346 / Run #349 vmlinux reproducibility](C17-BUILD346-RUN349-VMLINUX-REPRODUCIBILITY.md): exact `vmlinux` SHA-256 match.
 - [C18 — RELR and PMIC duplicate-export triage](C18-RELR-PMIC-DUPLICATE-EXPORT-TRIAGE.md): unresolved config delta and safe exclusion of non-stock MT6359 modules.
+- [C93 — exact-device recovery-path evidence gate](C93-SM-T225-RECOVERY-PATH-EVIDENCE-GATE.md): stock recovery inventory is not a verified restore route; recovery remains a hard NO-GO gate.
 
 ## Next work — no redundant rebuilds
 
