@@ -81,6 +81,19 @@ test -s "$OUT/arch/arm64/boot/Image"
 test -s "$OUT/vmlinux"
 cp "$OUT/arch/arm64/boot/Image.gz" "$EVIDENCE/Image-stock-baseline.gz"
 "$ROOT/toolchain/bin/aarch64-linux-gnu-readelf" -SW "$OUT/vmlinux" > "$EVIDENCE/vmlinux-stock-baseline-section-headers.txt"
+# Preserve stock section bytes for direct comparison with the KernelSU-enabled vmlinux.
+"$ROOT/toolchain/bin/llvm-objcopy" --dump-section __modver="$EVIDENCE/vmlinux-stock-baseline-modver.bin" "$OUT/vmlinux"
+"$ROOT/toolchain/bin/llvm-objcopy" --dump-section .rodata="$EVIDENCE/vmlinux-stock-baseline-rodata.bin" "$OUT/vmlinux"
+{
+  stat -c '%n %s bytes' \
+    "$EVIDENCE/vmlinux-stock-baseline-modver.bin" \
+    "$EVIDENCE/vmlinux-stock-baseline-rodata.bin"
+  sha256sum \
+    "$EVIDENCE/vmlinux-stock-baseline-modver.bin" \
+    "$EVIDENCE/vmlinux-stock-baseline-rodata.bin"
+} > "$EVIDENCE/vmlinux-stock-baseline-section-content-sha256.txt"
+test -s "$EVIDENCE/vmlinux-stock-baseline-modver.bin"
+test -s "$EVIDENCE/vmlinux-stock-baseline-rodata.bin"
 {
   echo "=== Stock-config control output sizes ==="
   stat -c '%n %s bytes' "$OUT/vmlinux" "$OUT/arch/arm64/boot/Image" "$OUT/arch/arm64/boot/Image.gz"
