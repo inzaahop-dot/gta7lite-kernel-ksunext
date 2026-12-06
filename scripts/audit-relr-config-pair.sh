@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: GPL-2.0
 #
 # Compare RELR Kconfig capability detection with existing and explicit LLVM
-# linker/binutils tool resolution. This script runs olddefconfig only.
+# NM/OBJCOPY tool resolution. This script runs olddefconfig only.
 #
 # Required environment:
 #   SOURCE_DIR STOCK_CONFIG OUT_ROOT CROSS_COMPILE CC HOSTCC HOSTCXX
-#   LLVM_LD LLVM_NM LLVM_OBJCOPY
+#   LLVM_NM LLVM_OBJCOPY
 #
 # Optional:
 #   CLANG_TRIPLE (default: aarch64-linux-gnu-)
@@ -21,7 +21,7 @@ set -euo pipefail
 : "${CC:?CC must be the pinned Clang executable}"
 : "${HOSTCC:?HOSTCC must be the pinned host C compiler}"
 : "${HOSTCXX:?HOSTCXX must be the pinned host C++ compiler}"
-: "${LLVM_LD:?LLVM_LD must point to the pinned ld.lld}"
+
 : "${LLVM_NM:?LLVM_NM must point to the pinned llvm-nm}"
 : "${LLVM_OBJCOPY:?LLVM_OBJCOPY must point to the pinned llvm-objcopy}"
 
@@ -32,7 +32,7 @@ for file in "$SOURCE_DIR/Makefile" "$SOURCE_DIR/init/Kconfig" \
             "$SOURCE_DIR/scripts/tools-support-relr.sh" "$STOCK_CONFIG"; do
     [[ -s "$file" ]] || { echo "Missing required input: $file" >&2; exit 2; }
 done
-for tool in "$CC" "$HOSTCC" "$HOSTCXX" "$LLVM_LD" "$LLVM_NM" "$LLVM_OBJCOPY"; do
+for tool in "$CC" "$HOSTCC" "$HOSTCXX" "$LLVM_NM" "$LLVM_OBJCOPY"; do
     [[ -x "$tool" ]] || { echo "Required executable not found: $tool" >&2; exit 2; }
 done
 command -v make >/dev/null
@@ -56,7 +56,7 @@ OUT_ROOT="$(cd "$OUT_ROOT" && pwd)"
     echo "CC=$CC"
     echo "HOSTCC=$HOSTCC"
     echo "HOSTCXX=$HOSTCXX"
-    echo "LLVM_LD=$LLVM_LD"
+
     echo "LLVM_NM=$LLVM_NM"
     echo "LLVM_OBJCOPY=$LLVM_OBJCOPY"
     echo "CLANG_TRIPLE=$CLANG_TRIPLE"
@@ -64,7 +64,7 @@ OUT_ROOT="$(cd "$OUT_ROOT" && pwd)"
     echo
     sha256sum "$STOCK_CONFIG" "$SOURCE_DIR/Makefile" "$SOURCE_DIR/init/Kconfig" \
         "$SOURCE_DIR/scripts/tools-support-relr.sh"
-    sha256sum "$CC" "$HOSTCC" "$HOSTCXX" "$LLVM_LD" "$LLVM_NM" "$LLVM_OBJCOPY"
+    sha256sum "$CC" "$HOSTCC" "$HOSTCXX" "$LLVM_NM" "$LLVM_OBJCOPY"
 } > "$OUT_ROOT/inputs-and-tool-hashes.txt"
 
 base_args=(
@@ -124,7 +124,9 @@ run_arm() {
 }
 
 run_arm arm-a-existing-tools
-run_arm arm-b-explicit-llvm "LD=$LLVM_LD" "NM=$LLVM_NM" "OBJCOPY=$LLVM_OBJCOPY"
+common_ld="$(sed -n 's/^LD=//p' "$OUT_ROOT/arm-a-existing-tools-resolved-tools.txt" | head -n1)"
+[[ -n "$common_ld" ]] || { echo "Could not resolve Arm A LD" >&2; exit 2; }
+run_arm arm-b-llvm-nm-objcopy "LD=$common_ld" "NM=$LLVM_NM" "OBJCOPY=$LLVM_OBJCOPY"
 
 python3 - "$OUT_ROOT" <<'PY'
 from pathlib import Path
@@ -146,7 +148,7 @@ def parse(path):
     return values
 
 a = parse(root / "arm-a-existing-tools.config")
-b = parse(root / "arm-b-explicit-llvm.config")
+b = parse(root / "arm-b-llvm-nm-objcopy.config")
 diffs = [
     (key, a.get(key, "<missing>"), b.get(key, "<missing>"))
     for key in sorted(set(a) | set(b))
@@ -155,12 +157,12 @@ diffs = [
 expected = [item for item in diffs if item[0] != "CONFIG_TOOLS_SUPPORT_RELR"]
 
 a_relr = (root / "arm-a-relr-config-value.txt").read_text().strip()
-b_relr = (root / "arm-b-relr-config-value.txt").read_text().strip()
+b_relr = (root / "arm-b-llvm-nm-objcopy-relr-config-value.txt").read_text().strip()
 a_probe = int((root / "arm-a-relr-probe.exit").read_text().strip())
-b_probe = int((root / "arm-b-relr-probe.exit").read_text().strip())
+b_probe = int((root / "arm-b-llvm-nm-objcopy-relr-probe.exit").read_text().strip())
 input_hashes = []
 for name in ("arm-a-existing-tools-input-config.sha256",
-             "arm-b-explicit-llvm-input-config.sha256"):
+             "arm-b-llvm-nm-objcopy-input-config.sha256"):
     input_hashes.append((root / name).read_text().split()[0])
 
 same_input = len(set(input_hashes)) == 1
