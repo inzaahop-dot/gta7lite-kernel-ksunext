@@ -1,0 +1,134 @@
+name: T225 RELR real Kbuild config audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - audit/c92-relr-real-kbuild-run
+    paths:
+      - 'scripts/audit-relr-config-pair.sh'
+      - '.github/workflows/t225-relr-real-config-audit.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t225-relr-real-config-audit
+  cancel-in-progress: false
+
+jobs:
+  relr-config-pair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout audit helper and stock config
+        uses: actions/checkout@v4
+
+      - name: Install source configuration dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc binutils-aarch64-linux-gnu bison build-essential flex \
+            libelf-dev libssl-dev python3 unzip zlib1g-dev
+
+      - name: Download and verify pinned Samsung OSRC archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work source evidence toolchain
+          curl --fail --location --retry 3 \
+            'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' \
+            -o work/t220.zip
+          curl --fail --location --retry 3 \
+            'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' \
+            -o work/t225-delta.zip
+          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
+          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
+          mkdir -p work/t220-outer work/delta-outer
+          unzip -q work/t220.zip -d work/t220-outer
+          unzip -q work/t225-delta.zip -d work/delta-outer
+          tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
+          tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
+          test -s source/Makefile
+          test -s source/init/Kconfig
+          test -s source/scripts/tools-support-relr.sh
+          test -s source/arch/arm64/configs/gta7lite_defconfig
+          sha256sum work/t220.zip work/t225-delta.zip > evidence/source-archive-sha256.txt
+          sha256sum source/Makefile source/init/Kconfig source/scripts/tools-support-relr.sh > evidence/relr-source-input-sha256.txt
+
+      - name: Download and verify pinned AOSP Clang r383902
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive='work/clang-r383902.tar.gz'
+          url='https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz'
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url" -o "$archive"
+          echo 'The archive URL is pinned to the immutable AOSP commit in the URL.'
+          sha256sum "$archive" | tee evidence/clang-archive-observed-sha256.txt
+          mkdir -p toolchain
+          tar -xzf "$archive" -C toolchain --no-same-owner --no-same-permissions
+          test -x toolchain/bin/clang
+          test -x toolchain/bin/clang++
+          test -x toolchain/bin/ld.lld
+          test -x toolchain/bin/llvm-nm
+          test -x toolchain/bin/llvm-objcopy
+          toolchain/bin/clang --version | tee evidence/clang-version.txt
+          grep -q '11.0.1' evidence/clang-version.txt
+          toolchain/bin/ld.lld --version | tee evidence/lld-version.txt
+          sha256sum "$archive" toolchain/bin/clang toolchain/bin/clang.real \
+            toolchain/bin/clang++ toolchain/bin/clang++.real \
+            toolchain/bin/ld.lld toolchain/bin/llvm-nm toolchain/bin/llvm-objcopy \
+            > evidence/toolchain-input-sha256.txt
+
+      - name: Run real two-arm olddefconfig comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/toolchain/bin:$PATH"
+          export MAKEFLAGS="LD=$GITHUB_WORKSPACE/toolchain/bin/ld.lld"
+          export SOURCE_DIR="$GITHUB_WORKSPACE/source"
+          export STOCK_CONFIG="$GITHUB_WORKSPACE/T225-stock-config.txt"
+          export OUT_ROOT="$GITHUB_WORKSPACE/evidence/relr-two-arm"
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          export CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          export HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
+          export HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+          export LLVM_NM="$GITHUB_WORKSPACE/toolchain/bin/llvm-nm"
+          export LLVM_OBJCOPY="$GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy"
+          export CLANG_TRIPLE=aarch64-linux-gnu-
+          export LOCALVERSION=-28847731-abT225XXSBEYE4
+          bash -n scripts/audit-relr-config-pair.sh
+          bash scripts/audit-relr-config-pair.sh
+          cat "$OUT_ROOT/comparison-summary.txt"
+          if ! grep -q '^RESULT=PASS$' "$OUT_ROOT/comparison-summary.txt"; then
+            echo "::error::Real RELR two-arm comparison was inconclusive or did not match the expected controlled transition."
+            exit 1
+          fi
+          {
+            echo '## RELR real Kbuild configuration audit'
+            echo
+            echo 'The isolated two-arm olddefconfig comparison completed with RESULT=PASS.'
+            echo
+            echo 'Only NM and OBJCOPY differ between arms; CC and LD are held constant.'
+            echo
+            cat "$OUT_ROOT/comparison-summary.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload RELR comparison evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t225-relr-real-two-arm-config-audit
+          path: |
+            evidence/source-archive-sha256.txt
+            evidence/relr-source-input-sha256.txt
+            evidence/clang-version.txt
+            evidence/lld-version.txt
+            evidence/toolchain-input-sha256.txt
+            evidence/clang-archive-observed-sha256.txt
+            evidence/relr-two-arm/**
+            !evidence/relr-two-arm/**/source/**
+          if-no-files-found: warn
+          retention-days: 30
