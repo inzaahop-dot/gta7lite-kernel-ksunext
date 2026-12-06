@@ -19,6 +19,7 @@ Build #333 completed successfully. Static checks passed: final linked `vmlinux` 
 
 Build #333 detailed audit: [KernelSU ELF, stock ABI, and DTBO audit](docs/build-reports/BUILD333_KERNELSU_ELF_STOCK_ABI_DTBO_AUDIT.md).  
 Repeat-build comparison: [Builds #328, #330, and #333 reproducibility report](docs/build-reports/BUILD328_330_333_REPRODUCIBILITY.md).  
+Auxiliary evidence and MTK hardware review: [Build #333 auxiliary evidence and MTK hardware audit](docs/build-reports/BUILD333_AUXILIARY_EVIDENCE_AND_MTK_HARDWARE_AUDIT.md).  
 Build #330 source-provenance addendum: [OSRC provenance and compile audit](docs/build-reports/BUILD330_OSRC_PROVENANCE_AND_COMPILE_AUDIT.md).
 
 ## Source provenance status
