@@ -17,7 +17,7 @@ The actual device PIT geometry is established for the three AVB metadata partiti
 |---|---|---|
 | PIT source | Exact `GTA7LITE_EUR_OPEN.pit` extracted from the supplied CSC archive; 7,932 bytes, 56 entries; SHA-256 recorded below | AVB signatures or bootloader policy |
 | CSC integrity | TAR.MD5 footer digest matched the 212,060,160-byte TAR payload; outer archive and CSC member hashes recorded below | Authentication by Samsung or authenticity of modified images |
-| `vbmeta` partition | PIT ID 14; start LBA 256000; 128 sectors; capacity 65,536 bytes | Contents, key, signature validity, descriptors, rollback metadata |
+| `vbmeta` partition | PIT ID 14; start LBA 256000; 128 sectors; capacity 65,536 bytes | PIT geometry alone does not prove payload contents or bootloader trust policy |
 | `boot` partition | PIT ID 38; 65,536 sectors; capacity 33,554,432 bytes; matches audited stock BEYE4 boot image length | Whether a modified candidate is accepted |
 | `recovery` partition | PIT ID 39; 75,776 sectors; capacity 38,797,312 bytes; matches audited stock recovery image length | A tested recovery route for a modified candidate |
 | `vbmeta_system` partition / payload | PIT ID 40; 128 sectors; capacity 65,536 bytes. Supplied `cfg.7z` contains a 3,648-byte `vbmeta_system.img` with valid AVB 1.0 header and embedded-key SHA256_RSA4096 signature | Its chain to a Samsung-trusted root and complete descriptor relationships are not established |
@@ -31,13 +31,15 @@ The actual device PIT geometry is established for the three AVB metadata partiti
 
 From the exact PIT / CSC audit:
 
-- Outer `Download.7z` SHA-256: `e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399`
+- Outer `Download.7z` SHA-256: `e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399` (350,847,597 bytes; re-materialized and re-hashed in this audit)
+- `Ap.7z` SHA-256: `54311facc2e30f6dc08414d507e9cb73bc12f011b750f4ac0fcdbc9360d791d8` (50,304,346 bytes; re-materialized and re-hashed)
+- `cfg.7z` SHA-256: `c62e97b586366d3eacf7b54540257fbec7c7def8f704e987f6f602bd8a2563e6` (34,375,703 bytes; re-materialized and re-hashed)
 - CSC member SHA-256: `e3e34a64f0865c4b6227bdb216b64a09a49b4f652591f04a00b5b8f23e40fb93`
 - CSC TAR.MD5 footer / computed payload MD5: `293c4d9fb6e2c0bd7679bef4e92038a8`
 - PIT SHA-256: `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`
 - PIT sector unit used in the scoped geometry cross-check: 512 bytes.
 
-The contiguous PIT layout places BOOT immediately before RECOVERY, then VBMETA_SYSTEM, then VBMETA_VENDOR. The geometry report explicitly cautions that the earlier 7,424-byte `vbmeta.img` payload is not the 64 KiB physical partition capacity.
+The contiguous PIT layout places BOOT immediately before RECOVERY, then VBMETA_SYSTEM, then VBMETA_VENDOR. The geometry report explicitly cautions that the earlier 7,424-byte `vbmeta.img` payload is not the 64 KiB physical partition capacity. The re-materialized archive hashes match the previously recorded `Ap.7z` and `Download.7z` hashes; the `cfg.7z` hash is newly recorded here.
 
 ## Missing evidence (not inferred)
 
@@ -56,7 +58,7 @@ A 64 KiB PIT capacity, a successful compile, a kernel hash, or an unlocked bootl
 
 - Preserve Build #346 as compile-only baseline; do not trigger an unchanged rebuild.
 - Keep the historical stock-descriptor mismatch as a blocking finding until exact, reproducible metadata supersedes it.
-- Continue only with read-only inspection of existing, exact-firmware inputs and archived reports. If the exact AVB metadata payloads are not present in accessible project inputs, mark them unavailable rather than infer their contents.
+- The three previously uploaded archives are present in the Library and their current bytes were re-hashed; no re-upload is needed for those files. Continue only with read-only inspection of those exact inputs and archived reports. The missing `vbmeta_vendor.img` and logical super-partition images are not in the audited archive inventories.
 - Do not create a flashable package or attempt to disable/bypass AVB.
 
 **Final status: PIT GEOMETRY CONFIRMED; AVB DESCRIPTOR CHAIN INCOMPLETE; BOOTLOADER ACCEPTANCE UNKNOWN; RECOVERY/RUNTIME UNTESTED; HOLD.**
