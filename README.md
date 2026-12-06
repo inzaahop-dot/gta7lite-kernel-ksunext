@@ -15,7 +15,8 @@ The latest confirmed compile-only result is GitHub Actions [Build #336](https://
 
 Build #336 completed successfully (73/73 steps). Its purpose was to re-run the compile-only workflow after the README update; it did not change the kernel source. Static checks passed: final linked `vmlinux` contains the expected KernelSU symbols; the separate stock-config control has `CONFIG_KSU=n`; the current KSU and stock-control `Module.symvers` files are byte-identical by SHA-256 across 12,601 exports; nine ARM64 module ELF/vermagic checks passed; and DTBO fragment/fixup structure is internally consistent. The stock vendor import audit supports 909/909 exact kernel-export CRC matches by transitive static evidence. None of this establishes device boot or runtime behavior.
 
-Base DTB / board overlay architecture: [C9 reconciliation](docs/audits/C9-T225-BASE-DTB-OVERLAY-ARCHITECTURE.md). The MT6765 base plus MT8768T board overlay is the expected upstream layering; exact stock-symbol resolution and overlay application remain unverified.  \nBuild #335 ABI reconciliation: [Stock vendor ABI and PMIC reconciliation](docs/build-reports/BUILD335_STOCK_VENDOR_ABI_RECONCILIATION.md).  
+Base DTB / board overlay architecture: [C9 reconciliation](docs/audits/C9-T225-BASE-DTB-OVERLAY-ARCHITECTURE.md). The recovered stock FDT resolved all 45 external overlay fixups (0 missing), and offline `fdtoverlay` application completed successfully. This is structural offline evidence only, not boot validation.  \nBuild #335 ABI reconciliation: [Stock vendor ABI and PMIC reconciliation](docs/build-reports/BUILD335_STOCK_VENDOR_ABI_RECONCILIATION.md).  
+C8 stock FDT / DTBO / SIM EINT audit: [C8 intake and follow-up source audit](docs/audits/C8-T225-STOCK-BOOT-FDT-AND-BUILD-DTBO-INTAKE.md). The SIM1/SIM2 GPIO map is known (PIO 47/46), but the public OSRC scan found no direct C/H consumer of the modem EINT properties; their interrupt-parent interpretation remains unresolved.  
 Build #333 detailed audit: [KernelSU ELF, stock ABI, and DTBO audit](docs/build-reports/BUILD333_KERNELSU_ELF_STOCK_ABI_DTBO_AUDIT.md).  
 Repeat-build comparison: [Builds #328, #330, and #333 reproducibility report](docs/build-reports/BUILD328_330_333_REPRODUCIBILITY.md).  
 Auxiliary evidence and MTK hardware review: [Build #333 auxiliary evidence and MTK hardware audit](docs/build-reports/BUILD333_AUXILIARY_EVIDENCE_AND_MTK_HARDWARE_AUDIT.md).  
@@ -32,6 +33,9 @@ This closes the missing metadata-collection step, **not** official-source authen
 | Gate | Status |
 |---|---|
 | Compile and static audit | PASS — Build #336 (repeat of #335 outputs) |
+| Offline stock-FDT + DTBO fixup resolution and overlay application | PASS — 45/45 fixups; libfdt apply PASS (not boot validation) |
+| SIM hot-plug GPIO mapping | PASS — SIM1 PIO 47; SIM2 PIO 46 |
+| SIM modem EINT consumer / interrupt-parent interpretation | Not established — no direct public OSRC C/H consumer found |
 | Pinned source archive SHA-256 and expected target-file checks | PASS — Build #330 |
 | Archive.org OSRC metadata record collected | PASS — Build #330 |
 | Authenticated chain to Samsung's official OSRC portal | Not established |
