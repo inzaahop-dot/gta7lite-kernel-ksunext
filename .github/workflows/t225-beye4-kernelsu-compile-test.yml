@@ -1804,15 +1804,15 @@ jobs:
           if data["overlay_external_fixup_count"] == 0:
               raise SystemExit("FAIL: overlay has no external fixups to validate")
           Path("evidence/dtbo-base-overlay-application-audit.txt").write_text(
-              "PASS: source-built MT6765 base DTB exists.\\n"
-              "PASS: source-built LTE board overlay exists.\\n"
-              "PASS: every overlay external fixup label is present in the base __symbols__ table.\\n"
-              "PASS: fdtoverlay applied the LTE overlay to the source-built MT6765 base DTB.\\n"
-              f"Base symbols: {data['base_symbol_count']}\\n"
-              f"External fixups: {data['overlay_external_fixup_count']}\\n"
-              f"Resolved external fixups: {len(data['resolved_fixups'])}\\n"
-              f"Root fragments: {data['fragment_count']}\\n"
-              "Scope: source-tree structural application only; not an exact-stock-FDT or runtime test.\\n"
+              "PASS: source-built MT6765 base DTB exists.\n"
+              "PASS: source-built LTE board overlay exists.\n"
+              "PASS: every overlay external fixup label is present in the base __symbols__ table.\n"
+              "PASS: fdtoverlay applied the LTE overlay to the source-built MT6765 base DTB.\n"
+              f"Base symbols: {data['base_symbol_count']}\n"
+              f"External fixups: {data['overlay_external_fixup_count']}\n"
+              f"Resolved external fixups: {len(data['resolved_fixups'])}\n"
+              f"Root fragments: {data['fragment_count']}\n"
+              "Scope: source-tree structural application only; not an exact-stock-FDT or runtime test.\n"
           )
           print(Path("evidence/dtbo-base-overlay-application-audit.txt").read_text())
           PY
