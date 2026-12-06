@@ -110,3 +110,12 @@ No conclusion is drawn here about the exact number of unresolved symbols, whethe
 ### Current assessment
 
 The MT6765-versus-MT8768T identity discrepancy remains open. The new evidence confirms that a symbol-based comparison is possible, but the excerpts alone are incomplete. Keep the release gate at **HOLD**; do not treat successful compilation, partial symbol overlap, or standalone DTS decompilation as device compatibility evidence.
+
+
+## Automated comparison tooling added
+
+To avoid relying on manually copied/truncated terminal excerpts, the repository now includes a read-only parser at `tools/dtbo-symbol-audit.py` and regression tests at `tests/test_dtbo_symbol_audit.py`. The existing read-only audit workflow was extended to run these tests when the parser, tests, or workflow change.
+
+The tool accepts two complete decompiled DTS files and compares the overlay external-fixup label set with the stock base `__symbols__` label set. It reports resolved and missing labels, fragment target labels, fragment count, and `target-path` presence checks. It does not modify either file, apply the overlay, or prove hardware compatibility. Its `target-path` node inventory is a textual check and must be treated as preliminary.
+
+This tooling change does not supply the missing full stock DTS content and does not change the current compatibility verdict. No kernel source, device-tree source, build artifact, or device partition was modified. Release status remains **HOLD**.
