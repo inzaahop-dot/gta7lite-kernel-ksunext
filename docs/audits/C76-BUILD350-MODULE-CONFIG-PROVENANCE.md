@@ -52,7 +52,7 @@ The archived Build #350 config contains `CONFIG_SERIAL_OF_PLATFORM=m` (line 2641
 - Config presence does not establish that a driver matches the target's active hardware description.
 - C71 shows why the two MT6359-named outputs can be produced by downstream `default m` settings even though the target's audited PMIC path is MT6357.
 - C75 shows that eight of the nine generated outputs are outside the audited stock vendor module set. The one overlap, `trace_mmstat.ko`, is not automatically approved for replacement or loading; ABI, dependency, and runtime evidence remain separate gates.
-- The unresolved `8250_of.ko` config mapping must remain unresolved until the exact Build #350 downstream source Kconfig and Makefile lines are available.
+- The `8250_of.ko` mapping is now resolved at the pinned source commit; the remaining boundary is hardware relevance and runtime behavior, neither of which follows from config selection alone.
 
 ## Safe next evidence
 
