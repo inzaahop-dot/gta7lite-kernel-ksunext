@@ -3,7 +3,7 @@
 Date: 2026-12-06  
 Target: Samsung Galaxy Tab A7 Lite LTE SM-T225 / gta7lite / T225XXSBEYE4  
 Source artifact: Build #350, run `47676527213`, artifact ID `16000666249`  
-Artifact ZIP SHA-256: `f6ef08d8b7cb4d1c3ff91141c099cf9f10c3af485c0a2ad9629c089e44eb6927`  
+Artifact ZIP SHA-256: `f6ef08d8b7cb4d1c3ff91141c099cf9f10c3af485c0a2ad9629c089eeeb6927`  
 Scope: read-only reinspection of the exact archived config snapshots and module inventory. No source/config changes, device access, module loading, or packaging.
 
 ## Result
@@ -22,7 +22,7 @@ Scope: read-only reinspection of the exact archived config snapshots and module 
 | `modules-list.txt` | `8b6c55b8ce737835f81139cf91fa4fa15a55e8b326e51141b9af6bc6031945fe` |
 | `module-preflight-summary.txt` | `f7067f05be86435528f509149a6b64340a46aad1f657aa8b161d09e53d2afa74` |
 
-The downloaded ZIP was re-hashed locally and matched the GitHub Actions artifact digest exactly.
+The downloaded ZIP was independently re-hashed during the C96 follow-up. Its SHA-256 is `f6ef08d8b7cb4d1c3ff91141c099cf9f10c3af485c0a2ad9629c089eeeb6927`. The value above is the digest of the downloaded artifact bytes.
 
 ## 1. Three config snapshots
 
