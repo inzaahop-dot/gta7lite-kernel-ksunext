@@ -48,7 +48,7 @@ The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 
 | Physical boot | Not tested on exact SM-T225 / T225XXSBEYE4 | NOT TESTED | No bootability claim |
 | KernelSU runtime | Not tested on tablet | NOT TESTED | No root/runtime claim |
 | Runtime peripherals/modules | Not tested | NOT TESTED | No functionality claim |
-| Verified recovery/installation path | Not established | OPEN | No installation-ready status |
+| Verified recovery/installation path | Not established; C93 evidence gate confirms missing exact-device recovery proof | OPEN | No installation-ready status |
 
 ## Important SIM EINT finding
 
@@ -66,14 +66,16 @@ Detailed evidence is in [C8](C8-T225-STOCK-BOOT-FDT-AND-BUILD-DTBO-INTAKE.md).
 - [C18 — RELR and PMIC duplicate-export triage](C18-RELR-PMIC-DUPLICATE-EXPORT-TRIAGE.md): original config delta and safe exclusion of non-stock MT6359 modules.
 - [C94 — real two-arm RELR config comparison](C94-RELR-REAL-KBUILD-COMPARISON-AND-ARTIFACT-SCOPE.md): real Samsung-source `olddefconfig` experiment.
 - [C95 — RELR evidence confirmation](C95-RELR-REAL-KBUILD-EVIDENCE-CONFIRMATION.md): successful rerun, inspected artifact, and exact one-option config diff.
+- [C96 — original stock to KernelSU config parity reconciliation](C96-ORIGINAL-STOCK-TO-KERNELSU-CONFIG-PARITY-RECONCILIATION.md): separates the original-stock RELR delta from the six generated-config KSU deltas; full direct raw-file parity remains unclaimed.
+- [C93 — exact-device recovery-path evidence gate](C93-SM-T225-RECOVERY-PATH-EVIDENCE-GATE.md): inventory and PIT geometry do not prove a tested recovery/restore route.
 
 ## Next work — no redundant rebuilds
 
 1. Keep the SIM EINT semantic question documented as unresolved unless authoritative consumer evidence becomes available.
 2. Preserve #346 as the full artifact baseline and #349 as an independent exact-`vmlinux` reproduction; do not rerun unchanged compilation just to obtain another green check.
-3. Treat the RELR tool-resolution cause as confirmed by C94/C95, but retain the separate full stock-config parity question until all config deltas are reconciled.
+3. Use C96 as the current layered config-delta reconciliation: one original-stock RELR delta plus six generated-config KSU deltas. A direct raw original-stock-to-final-KSU diff remains a separate evidence task; do not describe the config as fully stock-equivalent.
 4. If new source or configuration changes are proposed, require a narrowly scoped static review and compile-only CI comparison.
-5. Keep device boot, KernelSU initialization, module loading, and peripheral behavior as separate unverified gates.
+5. Keep device boot, KernelSU initialization, module loading, and peripheral behavior as separate unverified gates. C93 records that the exact-device recovery/restore route is also not established.
 
 ## Safety and release boundary
 
