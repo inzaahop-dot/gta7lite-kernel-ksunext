@@ -67,6 +67,8 @@ A 64 KiB PIT capacity, a successful compile, a kernel hash, or an unlocked bootl
 
 **Final status: PIT GEOMETRY CONFIRMED; AVB DESCRIPTOR CHAIN INCOMPLETE; BOOTLOADER ACCEPTANCE UNKNOWN; RECOVERY/RUNTIME UNTESTED; HOLD.**
 
+The separate exact-device recovery-path evidence gate is documented in [C93](C93-SM-T225-RECOVERY-PATH-EVIDENCE-GATE.md). It confirms that stock recovery inventory and matching PIT geometry do not amount to a tested recovery/restore route.
+
 ## Source reports
 
 - [Actual PIT geometry and CSC integrity audit](T225_REAL_PIT_GEOMETRY_2026-12-03.md) — historical commit `4bba875c5cb4eaab52dc0e4e68b409cceea64325`.
