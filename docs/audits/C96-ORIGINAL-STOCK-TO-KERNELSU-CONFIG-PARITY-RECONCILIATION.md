@@ -23,7 +23,7 @@ Therefore, the evidence describes **one non-KSU RELR delta plus six KSU-related 
 | Evidence | Exact identifier | Finding |
 |---|---|---|
 | Original checked-in stock config | Git blob `b1c9ccf88b12c75d20f5d65807d111806ec07c1d` | Contains `CONFIG_TOOLS_SUPPORT_RELR=y` |
-| Build #350 config archive | Run `47676527213`, artifact `16000666249` | `kernel-config` and `kernel-config-ksu` are byte-identical; SHA-256 `25855213887385fc3de9d16776dce2f23db48bea82d28bea772b597a4b954750` |
+| Build #350 config archive | Run `47676527213`, artifact `16000666249`; downloaded ZIP SHA-256 `f6ef08d8b7cb4d1c3ff91141c099cf9f10c3af485c0a2ad9629c089eeeb6927` | `kernel-config` and `kernel-config-ksu` are byte-identical; SHA-256 `25855213887385fc3de9d16776dce2f23db48bea82d28bea772b597a4b954750` |
 | Build #350 stock baseline config | SHA-256 `5aa92a479cea291076e5cb550b055e0b41f00bb14b9cadd3e379550c9cc9e1e3` | Generated baseline used for the six-option comparison |
 | C81 config reconciliation | [C81](C81-BUILD350-CONFIG-EVIDENCE-RECONCILIATION.md) | Six KSU-related differences between generated stock baseline and generated KSU config |
 | C82 normalization explanation | [C82](C82-RELR-CONFIG-NORMALIZATION-RESOLUTION.md) | Original stock RELR=y is lost during generated stock-control `olddefconfig` |
