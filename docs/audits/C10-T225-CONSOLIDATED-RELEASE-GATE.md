@@ -43,7 +43,7 @@ The inspected #345/#346 ZIP comparison found 215 entries in each artifact, with 
 | SIM modem EINT semantics | Two-cell SIM interrupt tuples inherit a three-cell root sysirq parent; no direct C/H consumer found in 66,152 public OSRC text files | OPEN | Proprietary modem firmware/indirect consumers unavailable; do not guess an interrupt-parent fix |
 | OSRC provenance | Pinned archive hashes and expected target-file checks recorded; Archive.org metadata collected | PARTIAL | No authenticated chain to Samsung official OSRC portal |
 | Pristine binary baseline | Not established | OPEN | No independent pristine Samsung rebuild comparison |
-| RELR config/tool capability | Stock `CONFIG_TOOLS_SUPPORT_RELR=y`; build config option absent; pinned LLVM probe passes while default tools fail | OPEN | Semantic/configuration delta not dispositioned; see C18 |
+| RELR config/tool capability | Real two-arm Samsung-source `olddefconfig` experiment: default GNU NM/OBJCOPY disables RELR; LLVM NM/OBJCOPY enables it; only `CONFIG_TOOLS_SUPPORT_RELR` differs | PASS (scoped experiment) | Does not establish full stock/build config parity or boot behavior; see C94/C95 |
 | MT6359 duplicate-export modules | Three duplicate export warnings; both MT6359 modules absent from inspected stock vendor module directory and `modules.load` | EXCLUDE FROM DEPLOYMENT | Samsung loader rejects duplicate export names if requested; see C7/C18 |
 | Physical boot | Not tested on exact SM-T225 / T225XXSBEYE4 | NOT TESTED | No bootability claim |
 | KernelSU runtime | Not tested on tablet | NOT TESTED | No root/runtime claim |
@@ -63,14 +63,17 @@ Detailed evidence is in [C8](C8-T225-STOCK-BOOT-FDT-AND-BUILD-DTBO-INTAKE.md).
 - [C15 — exact Build #346 module inventory](C15-BUILD346-EXACT-MODULE-INVENTORY.md): exact nine generated modules and stock-vendor overlap.
 - [C16 — KernelSU Next source and ELF provenance](C16-KERNELSU-NEXT-SOURCE-AND-ELF-PROVENANCE.md): source/UAPI pin and linked-ELF evidence.
 - [C17 — Build #346 / Run #349 vmlinux reproducibility](C17-BUILD346-RUN349-VMLINUX-REPRODUCIBILITY.md): exact `vmlinux` SHA-256 match.
-- [C18 — RELR and PMIC duplicate-export triage](C18-RELR-PMIC-DUPLICATE-EXPORT-TRIAGE.md): unresolved config delta and safe exclusion of non-stock MT6359 modules.
+- [C18 — RELR and PMIC duplicate-export triage](C18-RELR-PMIC-DUPLICATE-EXPORT-TRIAGE.md): original config delta and safe exclusion of non-stock MT6359 modules.
+- [C94 — real two-arm RELR config comparison](C94-RELR-REAL-KBUILD-COMPARISON-AND-ARTIFACT-SCOPE.md): real Samsung-source `olddefconfig` experiment.
+- [C95 — RELR evidence confirmation](C95-RELR-REAL-KBUILD-EVIDENCE-CONFIRMATION.md): successful rerun, inspected artifact, and exact one-option config diff.
 
 ## Next work — no redundant rebuilds
 
 1. Keep the SIM EINT semantic question documented as unresolved unless authoritative consumer evidence becomes available.
 2. Preserve #346 as the full artifact baseline and #349 as an independent exact-`vmlinux` reproduction; do not rerun unchanged compilation just to obtain another green check.
-3. If new source or configuration changes are proposed, require a narrowly scoped static review and compile-only CI comparison.
-4. Keep device boot, KernelSU initialization, module loading, and peripheral behavior as separate unverified gates.
+3. Treat the RELR tool-resolution cause as confirmed by C94/C95, but retain the separate full stock-config parity question until all config deltas are reconciled.
+4. If new source or configuration changes are proposed, require a narrowly scoped static review and compile-only CI comparison.
+5. Keep device boot, KernelSU initialization, module loading, and peripheral behavior as separate unverified gates.
 
 ## Safety and release boundary
 

@@ -22,10 +22,10 @@ Repeat-build comparison: [Builds #328, #330, and #333 reproducibility report](do
 Auxiliary evidence and MTK hardware review: [Build #333 auxiliary evidence and MTK hardware audit](docs/build-reports/BUILD333_AUXILIARY_EVIDENCE_AND_MTK_HARDWARE_AUDIT.md).  
 Build #330 source-provenance addendum: [OSRC provenance and compile audit](docs/build-reports/BUILD330_OSRC_PROVENANCE_AND_COMPILE_AUDIT.md).
 
-Consolidated release-gate matrix: [C10 — compile, ABI, DTB/DTBO, source provenance, and device-validation status](docs/audits/C10-T225-CONSOLIDATED-RELEASE-GATE.md).  
+RELR controlled Kbuild comparison: [C94 — real two-arm config comparison and artifact scope](docs/audits/C94-RELR-REAL-KBUILD-COMPARISON-AND-ARTIFACT-SCOPE.md), with successful rerun and artifact inspection documented in [C95](docs/audits/C95-RELR-REAL-KBUILD-EVIDENCE-CONFIRMATION.md). The controlled experiment passes; this does not establish full stock-config parity or bootability.  \nConsolidated release-gate matrix: [C10 — compile, ABI, DTB/DTBO, source provenance, and device-validation status](docs/audits/C10-T225-CONSOLIDATED-RELEASE-GATE.md).  
 AVB / boot-chain evidence matrix: [C11 — PIT geometry, known metadata, and missing descriptor-chain evidence](docs/audits/C11-T225-AVB-BOOTCHAIN-EVIDENCE-MATRIX.md). The carried-forward firmware blockers remain: the nine generated `.ko` files overlap the audited ten-module stock vendor set only at `trace_mmstat.ko`, and the earlier candidate modified boot payload did not match the stock signed AVB boot descriptor. No verified signing/enrollment path, bootloader acceptance, or recovery route is established. Compile success does not resolve these issues.
 
-KernelSU source and ELF provenance: [C16](docs/audits/C16-KERNELSU-NEXT-SOURCE-AND-ELF-PROVENANCE.md). Reproducibility comparison: [C17](docs/audits/C17-BUILD346-RUN349-VMLINUX-REPRODUCIBILITY.md). Remaining RELR and PMIC duplicate-export triage: [C18](docs/audits/C18-RELR-PMIC-DUPLICATE-EXPORT-TRIAGE.md). C17 confirms the exact linked `vmlinux` hash matches across Build #346 and Run #349. C18 records the stock RELR config delta and excludes the unlisted MT6359 modules from any deployment bundle.
+KernelSU source and ELF provenance: [C16](docs/audits/C16-KERNELSU-NEXT-SOURCE-AND-ELF-PROVENANCE.md). Reproducibility comparison: [C17](docs/audits/C17-BUILD346-RUN349-VMLINUX-REPRODUCIBILITY.md). Remaining RELR and PMIC duplicate-export triage: [C18](docs/audits/C18-RELR-PMIC-DUPLICATE-EXPORT-TRIAGE.md). C17 confirms the exact linked `vmlinux` hash matches across Build #346 and Run #349. C18 records the stock RELR config delta and excludes the unlisted MT6359 modules from any deployment bundle. C94 documents a real two-arm Samsung-source `olddefconfig` comparison: RELR is disabled with the existing NM/OBJCOPY resolution and enabled with LLVM NM/OBJCOPY, with only that config option differing. This is a configuration audit, not boot evidence.
 
 ## Source provenance status
 
@@ -49,7 +49,7 @@ This closes the missing metadata-collection step, **not** official-source authen
 | Physical boot on exact SM-T225 firmware | Not tested |
 | KernelSU runtime initialization | Not tested |
 | Runtime module loading and peripheral validation | Not tested |
-| RELR stock/build config parity | OPEN — stock `CONFIG_TOOLS_SUPPORT_RELR=y`, build absent |
+| RELR tool-resolution experiment | PASS — C94/C95; exact one-option difference; not full config parity or bootability |
 | MT6359 duplicate-export modules in stock vendor load list | NO — absent from inspected vendor module directory and `modules.load`; do not package/load |
 | KernelSU linked `vmlinux` identity across #346/#349 | PASS — identical SHA-256; static only |
 | Verified device-specific recovery/installation path | Not established |
