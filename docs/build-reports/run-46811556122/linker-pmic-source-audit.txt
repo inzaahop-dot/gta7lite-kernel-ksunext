@@ -1,0 +1,220 @@
+--- Selected PMIC configuration
+CONFIG_BATTERY_MT6357=y
+CONFIG_BATTERY_MT6359=m
+CONFIG_MTK_SND_SOC_CODEC="mt6357"
+CONFIG_SND_SOC_MT6357_ACCDET=y
+CONFIG_SND_SOC_MT6359_ACCDET=m
+--- Matching DTS references
+source/arch/arm64/boot/dts/mediatek/o8.dts:96:/* accdet start */
+source/arch/arm64/boot/dts/mediatek/o8.dts:97:&accdet {
+source/arch/arm64/boot/dts/mediatek/o8.dts:98:	/* accdet micbias voltage: 0x07,2.7v;0x05,2.5v;0x02,1.9v */
+source/arch/arm64/boot/dts/mediatek/o8.dts:99:	accdet-mic-vol = <6>;
+source/arch/arm64/boot/dts/mediatek/o8.dts:101:	accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/o8.dts:103:	accdet-mic-mode = <1>;
+source/arch/arm64/boot/dts/mediatek/o8.dts:113:/* accdet end */
+source/arch/arm64/boot/dts/mediatek/hs04.dts:197:/* accdet start */
+source/arch/arm64/boot/dts/mediatek/hs04.dts:198:&accdet {
+source/arch/arm64/boot/dts/mediatek/hs04.dts:199:	accdet-mic-vol = <6>;
+source/arch/arm64/boot/dts/mediatek/hs04.dts:201:	accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/hs04.dts:202:	accdet-mic-mode = <1>;
+source/arch/arm64/boot/dts/mediatek/hs04.dts:208:	pinctrl-0 = <&accdet_pins_default>;
+source/arch/arm64/boot/dts/mediatek/hs04.dts:209:	pinctrl-1 = <&accdet_pins_eint_as_int>;
+source/arch/arm64/boot/dts/mediatek/hs04.dts:213:	accdet_pins_default: accdetdefault {
+source/arch/arm64/boot/dts/mediatek/hs04.dts:215:	accdet_pins_eint_as_int: accdeteint@0 {
+source/arch/arm64/boot/dts/mediatek/hs04.dts:223:/* accdet end */
+source/arch/arm64/boot/dts/mediatek/mt6358.dtsi:171:			"accdet",
+source/arch/arm64/boot/dts/mediatek/mt6358.dtsi:172:			"accdet_eint0",
+source/arch/arm64/boot/dts/mediatek/mt6358.dtsi:173:			"accdet_eint1",
+source/arch/arm64/boot/dts/mediatek/mt6358.dtsi:224:		accdet {
+source/arch/arm64/boot/dts/mediatek/ot8/cust_fem.dtsi:452:&accdet {
+source/arch/arm64/boot/dts/mediatek/ot8/cust.dtsi:450:&accdet {
+source/arch/arm64/boot/dts/mediatek/k69v1_64_titan_white_tiger.dts:96:/* accdet start */
+source/arch/arm64/boot/dts/mediatek/k69v1_64_titan_white_tiger.dts:97:&accdet {
+source/arch/arm64/boot/dts/mediatek/k69v1_64_titan_white_tiger.dts:98:	/* accdet micbias voltage: 0x07,2.7v;0x05,2.5v;0x02,1.9v */
+source/arch/arm64/boot/dts/mediatek/k69v1_64_titan_white_tiger.dts:99:	accdet-mic-vol = <6>;
+source/arch/arm64/boot/dts/mediatek/k69v1_64_titan_white_tiger.dts:101:	accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/k69v1_64_titan_white_tiger.dts:103:	accdet-mic-mode = <1>;
+source/arch/arm64/boot/dts/mediatek/k69v1_64_titan_white_tiger.dts:113:/* accdet end */
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:7:	compatible = "mediatek,mt6359-pmic";
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:161:			"accdet",
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:162:			"accdet_eint0",
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:163:			"accdet_eint1",
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:187:		compatible = "mediatek,mt6359-efuse";
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:193:		compatible = "mediatek,mt6359-auxadc";
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:217:		accdet {
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:256:	mt6359regulator: mt6359regulator {
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:257:		compatible = "mediatek,mt6359p-regulator";
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:572:	};	/* End of mt6359regulator */
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:573:	mt6359_rtc: mt6359_rtc {
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:574:		compatible = "mediatek,mt6359-rtc";
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:580:	mt6359_misc: mt6359_misc {
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:581:		compatible = "mediatek,mt6359p-misc";
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:584:	/*mt6359_snd: mt6359_snd {
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:585:		compatible = "mediatek,mt6359-sound";
+source/arch/arm64/boot/dts/mediatek/mt6359p.dtsi:594:			"pmic_accdet";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:8:	compatible = "mediatek,mt6359-pmic";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:162:			"accdet",
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:163:			"accdet_eint0",
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:164:			"accdet_eint1",
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:193:	/*accdet: accdet {
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:194:	 *		compatible = "mediatek,mt6359-accdet";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:195:	 *		accdet-name = "mt63xx-accdet";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:196:	 *		accdet-mic-vol = <8>;
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:197:	 *		accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:198:	 *		accdet-mic-mode = <2>;
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:212:	 *		io-channel-names = "pmic_accdet";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:214:	 *		nvmem-names = "mt63xx-accdet-efuse";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:219:		mt6359keys: mt6359keys {
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:220:			compatible = "mediatek,mt6359-keys";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:236:				     "mediatek,mt6359-auxadc";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:260:			accdet {
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:294:			compatible = "mediatek,mt6359-gauge";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:329:			compatible = "mediatek,mt6359-efuse";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:336:				"mediatek,mt6359-dynamic_loading_throttling";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:350:			compatible = "mediatek,mt6359-lbat_service";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:353:		mt6359_debug{
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:361:		mt6359regulator: mt6359regulator {
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:362:			compatible = "mediatek,mt6359-regulator";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:639:			compatible = "mediatek,mt6359-rtc";
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:696:	mt6359_misc: mt6359_misc {
+source/arch/arm64/boot/dts/mediatek/v1/mt6359.dtsi:697:		compatible = "mediatek,mt6359-misc";
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:7:	compatible = "mediatek,mt6357-pmic";
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:131:			"accdet",
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:132:			"accdet_eint0",
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:133:			"accdet_eint1",
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:157:		compatible = "mediatek,mt6357-auxadc";
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:186:		accdet {
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:245:		compatible = "mediatek,mt6357-clkbuf";
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:252:		compatible = "mediatek,mt6357-dcxo";
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:422:	mt6357_misc: mt6357_misc {
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:423:		compatible = "mediatek,mt6357-misc";
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:428:	mt6357_rtc: mt6357_rtc {
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:429:		compatible = "mediatek,mt6357-rtc";
+source/arch/arm64/boot/dts/mediatek/v1/mt6357.dtsi:436:                compatible = "mediatek,mt6357-efuse";
+source/arch/arm64/boot/dts/mediatek/ot8.dts:282:/* accdet start */
+source/arch/arm64/boot/dts/mediatek/ot8.dts:283:&accdet {
+source/arch/arm64/boot/dts/mediatek/ot8.dts:284:	accdet-mic-vol = <6>;
+source/arch/arm64/boot/dts/mediatek/ot8.dts:286:	accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/ot8.dts:287:	accdet-mic-mode = <1>;
+source/arch/arm64/boot/dts/mediatek/ot8.dts:293:	pinctrl-0 = <&accdet_pins_default>;
+source/arch/arm64/boot/dts/mediatek/ot8.dts:294:	pinctrl-1 = <&accdet_pins_eint_as_int>;
+source/arch/arm64/boot/dts/mediatek/ot8.dts:298:	accdet_pins_default: accdetdefault {
+source/arch/arm64/boot/dts/mediatek/ot8.dts:300:	accdet_pins_eint_as_int: accdeteint@0 {
+source/arch/arm64/boot/dts/mediatek/ot8.dts:308:/* accdet end */
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:197:/* accdet start */
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:198:&accdet {
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:199:	accdet-mic-vol = <6>;
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:201:	accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:202:	accdet-mic-mode = <1>;
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:208:	pinctrl-0 = <&accdet_pins_default>;
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:209:	pinctrl-1 = <&accdet_pins_eint_as_int>;
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:213:	accdet_pins_default: accdetdefault {
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:215:	accdet_pins_eint_as_int: accdeteint@0 {
+source/arch/arm64/boot/dts/mediatek/hs03s.dts:223:/* accdet end */
+source/arch/arm64/boot/dts/mediatek/mt6366.dtsi:167:			"accdet",
+source/arch/arm64/boot/dts/mediatek/mt6366.dtsi:168:			"accdet_eint0",
+source/arch/arm64/boot/dts/mediatek/mt6366.dtsi:169:			"accdet_eint1",
+source/arch/arm64/boot/dts/mediatek/mt6366.dtsi:224:		accdet {
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:277:/* accdet start */
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:278:&accdet {
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:279:	accdet-mic-vol = <6>;
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:281:	accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:282:	accdet-mic-mode = <1>;
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:288:	pinctrl-0 = <&accdet_pins_default>;
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:289:	pinctrl-1 = <&accdet_pins_eint_as_int>;
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:293:	accdet_pins_default: accdetdefault {
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:295:	accdet_pins_eint_as_int: accdeteint@0 {
+source/arch/arm64/boot/dts/mediatek/tb8768p1_64_bsp_ssdev.dts:303:/* accdet end */
+source/arch/arm64/boot/dts/mediatek/o22.dts:98:/* accdet start */
+source/arch/arm64/boot/dts/mediatek/o22.dts:99:&accdet {
+source/arch/arm64/boot/dts/mediatek/o22.dts:100:	/* accdet micbias voltage: 0x07,2.7v;0x05,2.5v;0x02,1.9v */
+source/arch/arm64/boot/dts/mediatek/o22.dts:102:	accdet-mic-vol = <7>;
+source/arch/arm64/boot/dts/mediatek/o22.dts:105:	accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/o22.dts:107:	accdet-mic-mode = <1>;
+source/arch/arm64/boot/dts/mediatek/o22.dts:117:/* accdet end */
+source/arch/arm64/boot/dts/mediatek/hs03s/cust.dtsi:450:&accdet {
+source/arch/arm64/boot/dts/mediatek/hs04/cust.dtsi:450:&accdet {
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:288:/* accdet start */
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:289:&accdet {
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:290:	accdet-mic-vol = <6>;
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:292:	accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:293:	accdet-mic-mode = <1>;
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:299:	pinctrl-0 = <&accdet_pins_default>;
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:300:	pinctrl-1 = <&accdet_pins_eint_as_int>;
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:304:	accdet_pins_default: accdetdefault {
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:306:	accdet_pins_eint_as_int: accdeteint@0 {
+source/arch/arm64/boot/dts/mediatek/ot8_fem.dts:314:/* accdet end */
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:8:		accdet: accdet {
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:9:			compatible = "mediatek,mt6359-accdet";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:10:			accdet-name = "mt63xx-accdet";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:11:			accdet-mic-vol = <8>;
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:12:			accdet-plugout-debounce = <1>;
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:13:			accdet-mic-mode = <2>;
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:27:			io-channel-names = "pmic_accdet";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:29:			nvmem-names = "mt63xx-accdet-efuse";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:33:		mt6359keys: mt6359keys {
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:34:			compatible = "mediatek,mt6359-keys";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:50:				     "mediatek,mt6359-auxadc";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:74:			accdet {
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:108:			compatible = "mediatek,mt6359-gauge";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:143:			compatible = "mediatek,mt6359-efuse";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:150:				"mediatek,mt6359-dynamic_loading_throttling";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:164:			compatible = "mediatek,mt6359-lbat_service";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:167:		mt6359_debug{
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:175:		mt6359regulator: mt6359regulator {
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:176:			compatible = "mediatek,mt6359-regulator";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:453:			compatible = "mediatek,mt6359-rtc";
+source/arch/arm64/boot/dts/mediatek/mt6359.dtsi:510:		mt6359_snd: mt6359_snd {
+--- Duplicate symbol definitions and exports
+source/drivers/power/supply/mtk_battery.c:200:int tpd_get_boot_mode(void)
+source/drivers/power/supply/mtk_battery.c:212:EXPORT_SYMBOL(tpd_get_boot_mode);
+source/drivers/misc/mediatek/accdet/mt6357/accdet.h:164:int accdet_read_audio_res(unsigned int res_value);
+source/drivers/misc/mediatek/accdet/mt6357/accdet.h:166:void accdet_late_init(unsigned long data);
+source/drivers/misc/mediatek/accdet/mt6357/accdet.c:67:/* for accdet_read_audio_res, less than 5k ohm, return -1 , otherwise ret 0 */
+source/drivers/misc/mediatek/accdet/mt6357/accdet.c:667:int accdet_read_audio_res(unsigned int res_value)
+source/drivers/misc/mediatek/accdet/mt6357/accdet.c:686:EXPORT_SYMBOL(accdet_read_audio_res);
+source/drivers/misc/mediatek/accdet/mt6357/accdet.c:2192:void accdet_late_init(unsigned long data)
+source/drivers/misc/mediatek/accdet/mt6357/accdet.c:2210:EXPORT_SYMBOL(accdet_late_init);
+source/drivers/misc/mediatek/accdet/mt6358/accdet.h:175:int accdet_read_audio_res(unsigned int res_value);
+source/drivers/misc/mediatek/accdet/mt6358/accdet.h:177:void accdet_late_init(unsigned long data);
+source/drivers/misc/mediatek/accdet/mt6358/accdet.c:109:/* for accdet_read_audio_res, less than 5k ohm, return -1 , otherwise ret 0 */
+source/drivers/misc/mediatek/accdet/mt6358/accdet.c:748:int accdet_read_audio_res(unsigned int res_value)
+source/drivers/misc/mediatek/accdet/mt6358/accdet.c:767:EXPORT_SYMBOL(accdet_read_audio_res);
+source/drivers/misc/mediatek/accdet/mt6358/accdet.c:2819:void accdet_late_init(unsigned long data)
+source/drivers/misc/mediatek/accdet/mt6358/accdet.c:2837:EXPORT_SYMBOL(accdet_late_init);
+source/drivers/misc/mediatek/accdet/mt6359/accdet.h:204:extern int accdet_read_audio_res(unsigned int res_value);
+source/drivers/misc/mediatek/accdet/mt6359/accdet.h:206:extern void accdet_late_init(unsigned long data);
+source/drivers/misc/mediatek/accdet/mt6359/accdet.c:86:/* for accdet_read_audio_res, less than 5k ohm, return -1 , otherwise ret 0 */
+source/drivers/misc/mediatek/accdet/mt6359/accdet.c:856:int accdet_read_audio_res(unsigned int res_value)
+source/drivers/misc/mediatek/accdet/mt6359/accdet.c:875:EXPORT_SYMBOL(accdet_read_audio_res);
+source/drivers/misc/mediatek/accdet/mt6359/accdet.c:3320:void accdet_late_init(unsigned long data)
+source/drivers/misc/mediatek/accdet/mt6359/accdet.c:3400:EXPORT_SYMBOL(accdet_late_init);
+source/drivers/input/touchscreen/mediatek/novatek_touch/nt36xxx_fw_update.c:28:int tpd_get_boot_mode(void);
+source/drivers/input/touchscreen/mediatek/novatek_touch/nt36xxx_fw_update.c:1100:	if ((tpd_get_boot_mode() == META_BOOT)
+source/drivers/input/touchscreen/mediatek/novatek_touch/nt36xxx_fw_update.c:1101:		|| (tpd_get_boot_mode() == ADVMETA_BOOT)) {
+source/sound/soc/codecs/mt6358.c:6408:	accdet_late_init(0);
+source/sound/soc/codecs/mt6359-accdet.c:668:int accdet_read_audio_res(unsigned int res_value)
+source/sound/soc/codecs/mt6359-accdet.c:687:EXPORT_SYMBOL(accdet_read_audio_res);
+source/sound/soc/codecs/mt6359-accdet.c:2889:void accdet_late_init(unsigned long data)
+source/sound/soc/codecs/mt6359-accdet.c:2900:EXPORT_SYMBOL(accdet_late_init);
+source/sound/soc/codecs/mt6357-accdet.h:131:extern int accdet_read_audio_res(unsigned int res_value);
+source/sound/soc/codecs/mt6357-accdet.h:133:extern void accdet_late_init(unsigned long data);
+source/sound/soc/codecs/mt6358-accdet.h:131:extern int accdet_read_audio_res(unsigned int res_value);
+source/sound/soc/codecs/mt6358-accdet.h:133:extern void accdet_late_init(unsigned long data);
+source/sound/soc/codecs/mt6359-accdet.h:132:extern void accdet_late_init(unsigned long data);
+source/sound/soc/codecs/mt6359.c:5510:	accdet_late_init(0);
+source/sound/soc/codecs/mt6358-accdet.c:547:int accdet_read_audio_res(unsigned int res_value)
+source/sound/soc/codecs/mt6358-accdet.c:566:EXPORT_SYMBOL(accdet_read_audio_res);
+source/sound/soc/codecs/mt6358-accdet.c:1998:void accdet_late_init(unsigned long data)
+source/sound/soc/codecs/mt6358-accdet.c:2009:EXPORT_SYMBOL(accdet_late_init);
+source/sound/soc/codecs/mt6357-accdet.c:577:int accdet_read_audio_res(unsigned int res_value)
+source/sound/soc/codecs/mt6357-accdet.c:596:EXPORT_SYMBOL(accdet_read_audio_res);
+source/sound/soc/codecs/mt6357-accdet.c:2115:void accdet_late_init(unsigned long data)
+source/sound/soc/codecs/mt6357-accdet.c:2126:EXPORT_SYMBOL(accdet_late_init);
+source/sound/soc/mediatek/codec/mt6357/mtk-soc-codec-6357.c:6242:	accdet_late_init(0);
+source/sound/soc/mediatek/codec/mt6357/mtk-soc-codec-63xx.h:52:extern void accdet_late_init(unsigned long a);
+source/sound/soc/mediatek/codec/mt6358/mtk-soc-codec-6358.c:7720:	accdet_late_init(AUDIO_MIC_MODE_ACC);
+source/sound/soc/mediatek/codec/mt6358/mtk-soc-codec-63xx.h:51:extern void accdet_late_init(unsigned long a);
+--- ARM64 linker script PHDRS
+--- Linker flags
+source/arch/arm64/Makefile:13:LDFLAGS_vmlinux	:=--no-undefined -X -z norelro

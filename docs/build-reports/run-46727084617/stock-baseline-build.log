@@ -1,0 +1,22 @@
+make: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'
+make[1]: Entering directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-stock'
+  GEN     ./Makefile
+  Using .. as source for kernel
+  CALL    ../scripts/checksyscalls.sh
+  CHK     include/generated/compile.h
+  CHK     kernel/kheaders_data.tar.xz
+  CC      fs/read_write.o
+../security/samsung/defex_lsm/Makefile:29: [DEFEX] INTEGRITY_ENABLE
+../security/samsung/defex_lsm/Makefile:155: [DEFEX] DEBUG_ENABLE
+../fs/read_write.c:603:2: error: implicit declaration of function 'ksu_handle_sys_read' [-Werror,-Wimplicit-function-declaration]
+        ksu_handle_sys_read(fd);
+        ^
+  CC      fs/file_table.o
+1 error generated.
+make[2]: *** [../scripts/Makefile.build:333: fs/read_write.o] Error 1
+make[2]: *** Waiting for unfinished jobs....
+make[1]: *** [/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/Makefile:1193: fs] Error 2
+make[1]: *** Waiting for unfinished jobs....
+make[1]: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-stock'
+make: *** [Makefile:146: sub-make] Error 2
+make: Leaving directory '/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source'

@@ -1,0 +1,4 @@
+PASS: removed duplicate unguarded MediaTek Kconfig include before INPUT_TOUCHSCREEN.
+PASS: retained the single include inside if INPUT_TOUCHSCREEN.
+This prevents duplicate choice parsing for OT8 Himax and O22 OmniVision.
+Removed line: source "drivers/input/touchscreen/mediatek/Kconfig"

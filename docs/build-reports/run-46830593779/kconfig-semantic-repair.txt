@@ -1,0 +1,8 @@
+MTK_QOS_FRAMEWORK: preserved first-declaration type tristate; declarations=2; rewritten=1 files
+MTK_CMDQ: preserved first-declaration type bool; declarations=2; rewritten=1 files
+PASS: one shared Mediatek Himax ONCELL/INCELL choice remains in hxchipset_ot8/Kconfig.
+PASS: generic and O22 duplicate choice blocks removed; other variants use shared symbols.
+PASS: HX83102J ONCELL symbol namespaced; local references updated (4).
+PASS: OmniVision O22 bus symbols namespaced; references updated ({'TOUCHSCREEN_OMNIVISION_TCM_SPI': 3, 'TOUCHSCREEN_OMNIVISION_TCM_I2C': 2}).
+PASS: M04 Chipone selector has one bool definition; ignored child tristate removed.
+PASS: duplicate MTK_QOS_FRAMEWORK and MTK_CMDQ declarations retain first-declaration effective types.

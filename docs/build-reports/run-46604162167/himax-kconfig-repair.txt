@@ -1,0 +1,4 @@
+Himax Kconfig validation:
+source/drivers/input/touchscreen/mediatek/hxchipset/Kconfig: repaired 21 malformed statement prefixes
+source/drivers/input/touchscreen/mediatek/hxchipset_ot8/Kconfig: repaired 20 malformed statement prefixes
+No arbitrary minimum repair count is enforced; source is accepted when the Kconfig statements are clean.

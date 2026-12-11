@@ -1,0 +1,46 @@
+There are 37 section headers, starting at offset 0x146d1478:
+
+Section Headers:
+  [Nr] Name              Type            Address          Off    Size   ES Flg Lk Inf Al
+  [ 0]                   NULL            0000000000000000 000000 000000 00      0   0  0
+  [ 1] .head.text        PROGBITS        ffffff8008080000 010000 000040 00  AX  0   0  4
+  [ 2] .text             PROGBITS        ffffff8008080800 010800 1137da0 08  AX  0   0 2048
+  [ 3] .rodata           PROGBITS        ffffff80091c0000 1150000 929f5c 00  WA  0   0 4096
+  [ 4] __ksymtab         PROGBITS        ffffff8009ae9f60 1a79f60 00ddf0 00   A  0   0  8
+  [ 5] __ksymtab_gpl     PROGBITS        ffffff8009af7d50 1a87d50 00aa88 00   A  0   0  8
+  [ 6] __kcrctab         PROGBITS        ffffff8009b027d8 1a927d8 006ef8 00   A  0   0  1
+  [ 7] __kcrctab_gpl     PROGBITS        ffffff8009b096d0 1a996d0 005544 00   A  0   0  1
+  [ 8] __ksymtab_strings PROGBITS        ffffff8009b0ec14 1a9ec14 03f6fb 00   A  0   0  1
+  [ 9] __param           PROGBITS        ffffff8009b4e310 1ade310 005348 00   A  0   0  8
+  [10] __modver          PROGBITS        ffffff8009b53658 1ae3658 0009a8 00   A  0   0  8
+  [11] __ex_table        PROGBITS        ffffff8009b54000 1ae4000 005678 00   A  0   0  8
+  [12] .notes            NOTE            ffffff8009b59678 1ae9678 00003c 00   A  0   0  4
+  [13] .init.text        PROGBITS        ffffff8009b60000 1af0000 08249c 00  AX  0   0  4
+  [14] .exit.text        PROGBITS        ffffff8009be249c 1b7249c 0093f0 00  AX  0   0  4
+  [15] .altinstructions  PROGBITS        ffffff8009beb88c 1b7b88c 05f268 00   A  0   0  1
+  [16] .altinstr_replacement PROGBITS        ffffff8009c4aaf4 1bdaaf4 02696c 00  AX  0   0  4
+  [17] .init.data        PROGBITS        ffffff8009c72000 1c02000 095c20 00  WA  0   0 256
+  [18] .data..percpu     PROGBITS        ffffff8009d08000 1c98000 011898 00  WA  0   0 64
+  [19] .data             PROGBITS        ffffff8009d20000 1cb0000 254e28 00  WA  0   0 4096
+  [20] .got.plt          PROGBITS        ffffff8009f74e28 1f04e28 000018 08  WA  0   0  8
+  [21] ".mmuoff.data.read" PROGBITS        ffffff8009f74e40 1f04e40 000008 00  WA  0   0  8
+  [22] __bug_table       PROGBITS        ffffff8009f74e48 1f04e48 01df04 00  WA  0   0  4
+  [23] .mmuoff.data.write PROGBITS        ffffff8009f93000 1f23000 000010 00  WA  0   0 2048
+  [24] .bss              NOBITS          ffffff8009f94000 1f23010 720d00 00  WA  0   0 4096
+  [25] .comment          PROGBITS        0000000000000000 1f23010 00009b 01  MS  0   0  1
+  [26] .debug_line       PROGBITS        0000000000000000 1f230ab 1207216 00      0   0  1
+  [27] .debug_info       PROGBITS        0000000000000000 312a2c1 beaefff 00      0   0  1
+  [28] .debug_abbrev     PROGBITS        0000000000000000 efd92c0 3c05d0 00      0   0  1
+  [29] .debug_aranges    PROGBITS        0000000000000000 f399890 000760 00      0   0 16
+  [30] .debug_str        PROGBITS        0000000000000000 f399ff0 49b976 01  MS  0   0  1
+  [31] .debug_ranges     PROGBITS        0000000000000000 f835970 7e29c0 00      0   0 16
+  [32] .debug_loc        PROGBITS        0000000000000000 10018330 3ca5462 00      0   0  1
+  [33] .debug_frame      PROGBITS        0000000000000000 13cbd798 2ac558 00      0   0  8
+  [34] .symtab           SYMTAB          0000000000000000 13f69cf0 43db68 18     35 137172  8
+  [35] .strtab           STRTAB          0000000000000000 143a7858 329a85 00      0   0  1
+  [36] .shstrtab         STRTAB          0000000000000000 146d12dd 000199 00      0   0  1
+Key to Flags:
+  W (write), A (alloc), X (execute), M (merge), S (strings), I (info),
+  L (link order), O (extra OS processing required), G (group), T (TLS),
+  C (compressed), x (unknown), o (OS specific), E (exclude),
+  D (mbind), p (processor specific)
