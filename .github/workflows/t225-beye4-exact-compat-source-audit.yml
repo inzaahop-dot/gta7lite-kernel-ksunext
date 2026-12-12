@@ -101,7 +101,7 @@ jobs:
           ]
 
           markers = {
-              "newfstatat": "newfstatat_pattern",
+              "newfstatat": "newfstatat",
               "newfstat/fstat return": "ksu_handle_newfstat_ret",
               "fstat64 return": "fstat64_pattern",
               "stat64 path rewrite": "stat64_pattern",
