@@ -1,0 +1,87 @@
+name: C101 exact T225 stat hook design evidence
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-hook-design:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout audit branch
+        uses: actions/checkout@v5
+      - name: Download and verify exact Samsung OSRC
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/base work/delta source evidence
+          curl -fL --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
+          curl -fL --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225.zip
+          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum -c -
+          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225.zip' | sha256sum -c -
+          unzip -q work/t220.zip -d work/base
+          unzip -q work/t225.zip -d work/delta
+          tar -xzf work/base/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
+          tar -xzf work/delta/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
+      - name: Checkout pinned KernelSU Next source
+        run: |
+          git clone --filter=blob:none https://github.com/KernelSU-Next/KernelSU-Next.git ksu
+          git -C ksu checkout --detach e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
+      - name: Extract exact syscall bodies and pinned handler semantics
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, hashlib
+          src = Path("source/fs/stat.c").read_text(errors="replace")
+          out = ["# C101 — Exact T225 syscall bodies and pinned KernelSU handler semantics", ""]
+          out += ["This is read-only evidence. It does not patch, compile, package, sign, or flash.", ""]
+          def extract_functions(text, patterns, label):
+              out.append("## " + label)
+              found = 0
+              for pat in patterns:
+                  for m in re.finditer(pat, text, re.M | re.S):
+                      brace = text.find("{", m.start())
+                      if brace < 0: continue
+                      depth = 0; end = None
+                      for i in range(brace, len(text)):
+                          if text[i] == "{": depth += 1
+                          elif text[i] == "}":
+                              depth -= 1
+                              if depth == 0:
+                                  end = i + 1; break
+                      if end is None: continue
+                      block = text[m.start():end]
+                      out.append("```c\n" + block + "\n```")
+                      found += 1
+              out.append("Definitions extracted: " + str(found))
+              out.append("")
+          extract_functions(src, [
+              r"^SYSCALL_DEFINE4\s*\(\s*newfstatat\b[^)]*\)",
+              r"^SYSCALL_DEFINE2\s*\(\s*(?:newfstat|fstat)\b[^)]*\)",
+              r"^SYSCALL_DEFINE2\s*\(\s*fstat64\b[^)]*\)",
+              r"^SYSCALL_DEFINE4\s*\(\s*stat64\b[^)]*\)",
+              r"^SYSCALL_DEFINE4\s*\(\s*lstat64\b[^)]*\)",
+              r"^SYSCALL_DEFINE4\s*\(\s*fstatat64\b[^)]*\)",
+          ], "Exact T225 fs/stat.c syscall wrappers")
+          ksu = Path("ksu/kernel/runtime/ksud_integration.c").read_text(errors="replace")
+          extract_functions(ksu, [
+              r"^void\s+ksu_handle_stat\s*\(",
+              r"^void\s+ksu_handle_fstat64_ret\s*\(",
+              r"^void\s+ksu_handle_newfstat_ret\s*\(",
+          ], "Pinned KernelSU Next handler definitions")
+          for p in [Path("source/fs/stat.c"), Path("source/arch/arm64/include/asm/unistd32.h"),
+                    Path("ksu/kernel/runtime/ksud_integration.c")]:
+              out.append(f"- SHA256 {p}: " + hashlib.sha256(p.read_bytes()).hexdigest())
+          Path("evidence/C101-EXACT-T225-STAT-HOOK-DESIGN.md").write_text("\n".join(out) + "\n")
+          PY
+      - name: Upload C101 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: c101-exact-t225-stat-hook-design
+          path: evidence/C101-EXACT-T225-STAT-HOOK-DESIGN.md
+          if-no-files-found: error
