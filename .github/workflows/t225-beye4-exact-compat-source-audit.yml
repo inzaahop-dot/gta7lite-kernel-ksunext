@@ -1,0 +1,146 @@
+name: T225 BEYE4 exact compat source audit
+
+on:
+  push:
+    branches:
+      - audit/c100-exact-t225-compat-source
+    paths:
+      - '.github/workflows/t225-beye4-exact-compat-source-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  exact-source-compat-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout audit definition
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3 unzip
+
+      - name: Download, verify, and assemble exact pinned T225 source inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/t220-outer work/delta-outer source evidence
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
+          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
+          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
+          sha256sum work/t220.zip work/t225-delta.zip > evidence/source-archive-sha256.txt
+          unzip -q work/t220.zip -d work/t220-outer
+          unzip -q work/t225-delta.zip -d work/delta-outer
+          test -s work/t220-outer/Kernel.tar.gz
+          test -s work/delta-outer/T225XXSBEYE4_kernel.tar.gz
+          tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
+          tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
+          test -f source/fs/stat.c
+          test -f source/arch/arm64/include/asm/unistd32.h
+          sha256sum source/fs/stat.c source/arch/arm64/include/asm/unistd32.h source/arch/arm64/configs/gta7lite_defconfig > evidence/exact-target-file-sha256.txt
+
+      - name: Audit exact T225 compat stat entry points and current hook integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("source")
+          stat = (root / "fs/stat.c").read_text(errors="replace")
+          compat = (root / "arch/arm64/include/asm/unistd32.h").read_text(errors="replace")
+          workflow = Path(".github/workflows/t225-beye4-kernelsu-compile-test.yml").read_text(errors="replace")
+
+          names = ("newfstatat", "newfstat", "fstat", "fstat64", "stat64", "lstat64", "fstatat64")
+          lines = compat.splitlines()
+          report = [
+              "# C100 — Exact T225 BEYE4 compat-stat source audit",
+              "",
+              "This report is generated from the exact pinned Samsung OSRC release 13155 T220 base plus T225XXSBEYE4 delta, after SHA-256 verification.",
+              "It is a source-structure audit only: no kernel build, source patch, package, signing, or device operation is performed.",
+              "",
+              "## Source identity",
+              "",
+              "- Base archive SHA-256: `5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806`",
+              "- T225 delta SHA-256: `a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634`",
+              "- Exact fs/stat.c, unistd32.h, and target defconfig hashes are in exact-target-file-sha256.txt.",
+              "",
+              "## Exact T225 syscall definitions",
+              "",
+              "| syscall wrapper | definition found in exact fs/stat.c | AArch32 table evidence |",
+              "|---|---:|---|",
+          ]
+
+          for name in names:
+              pattern = re.compile(r"(?m)^\\s*SYSCALL_DEFINE[0-9]+\\s*\\(\\s*" + re.escape(name) + r"\\b")
+              found = bool(pattern.search(stat))
+              hits = []
+              for i, line in enumerate(lines):
+                  if "__NR_" + name in line or "sys_" + name in line:
+                      lo, hi = max(0, i-1), min(len(lines), i+2)
+                      excerpt = " ".join(x.strip() for x in lines[lo:hi])
+                      if excerpt not in hits:
+                          hits.append(excerpt)
+              report.append(f"| `{name}` | {'YES' if found else 'NO'} | " + ("<br>".join(f"`{x}`" for x in hits) if hits else "no matching table lines found") + " |")
+
+          report += [
+              "",
+              "## Current KernelSU workflow insertion coverage",
+              "",
+              "The following checks inspect the committed compile workflow's actual integration script. They do not infer coverage from the public T220 reference mirror.",
+              "",
+              "| wrapper family | workflow integration marker |",
+              "|---|---|",
+          ]
+
+          markers = {
+              "newfstatat": "newfstatat_pattern",
+              "newfstat/fstat return": "ksu_handle_newfstat_ret",
+              "fstat64 return": "fstat64_pattern",
+              "stat64 path rewrite": "stat64_pattern",
+              "lstat64 path rewrite": "lstat64_pattern",
+              "fstatat64 path rewrite": "fstatat64_pattern",
+          }
+          for label, marker in markers.items():
+              report.append(f"| {label} | {'PRESENT' if marker in workflow else 'ABSENT'} (`{marker}`) |")
+
+          path_names = ("stat64", "lstat64", "fstatat64")
+          exact_defs = {
+              name: bool(re.search(r"(?m)^\\s*SYSCALL_DEFINE[0-9]+\\s*\\(\\s*" + name + r"\\b", stat))
+              for name in path_names
+          }
+          missing_hooks = [name for name in path_names if exact_defs[name] and (name + "_pattern") not in workflow]
+          report += ["", "## Determination", ""]
+          if missing_hooks:
+              report.append("**CONFIRMED SOURCE-INTEGRATION GAP:** exact T225 source defines " + ", ".join(f"`{n}`" for n in missing_hooks) + ", while the current compile workflow contains no corresponding path-hook insertion marker for them.")
+              report.append("This establishes missing integration in the current workflow, not a proven runtime exploit, boot failure, or proof that Android userspace invokes every entry point.")
+          else:
+              report.append("No missing path-stat insertion was confirmed by this automated source/marker comparison. Review the table and exact hashes before changing the disposition.")
+          report += [
+              "",
+              "## Scope limits",
+              "",
+              "- The audit verifies the pinned archive bytes and exact assembled target files.",
+              "- It does not compile the kernel or replay KernelSU's full source-injection script.",
+              "- It does not prove which AArch32 syscalls Android userspace invokes at runtime.",
+              "- It does not authorize installation or flashing.",
+              "",
+          ]
+          Path("evidence/C100-EXACT-T225-COMPAT-SOURCE-AUDIT.md").write_text("\\n".join(report))
+          print("\\n".join(report))
+          PY
+
+      - name: Preserve exact-source evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: c100-exact-t225-compat-source-audit
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
