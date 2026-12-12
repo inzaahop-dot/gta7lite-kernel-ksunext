@@ -2,6 +2,9 @@ name: C101 exact T225 stat hook design evidence
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - audit/c100-exact-t225-compat-source-v2
 
 permissions:
   contents: read
