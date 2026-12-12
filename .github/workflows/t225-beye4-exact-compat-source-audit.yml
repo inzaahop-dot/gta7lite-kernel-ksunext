@@ -79,7 +79,7 @@ jobs:
           ]
 
           for name in names:
-              pattern = re.compile(r"(?m)^\\s*SYSCALL_DEFINE[0-9]+\\s*\\(\\s*" + re.escape(name) + r"\\b")
+              pattern = re.compile(r"(?m)^\s*SYSCALL_DEFINE[0-9]+\s*\(\s*" + re.escape(name) + r"\b")
               found = bool(pattern.search(stat))
               hits = []
               for i, line in enumerate(lines):
@@ -113,7 +113,7 @@ jobs:
 
           path_names = ("stat64", "lstat64", "fstatat64")
           exact_defs = {
-              name: bool(re.search(r"(?m)^\\s*SYSCALL_DEFINE[0-9]+\\s*\\(\\s*" + name + r"\\b", stat))
+              name: bool(re.search(r"(?m)^\s*SYSCALL_DEFINE[0-9]+\s*\(\s*" + name + r"\b", stat))
               for name in path_names
           }
           missing_hooks = [name for name in path_names if exact_defs[name] and (name + "_pattern") not in workflow]
@@ -133,8 +133,8 @@ jobs:
               "- It does not authorize installation or flashing.",
               "",
           ]
-          Path("evidence/C100-EXACT-T225-COMPAT-SOURCE-AUDIT.md").write_text("\\n".join(report))
-          print("\\n".join(report))
+          Path("evidence/C100-EXACT-T225-COMPAT-SOURCE-AUDIT.md").write_text("\n".join(report))
+          print("\n".join(report))
           PY
 
       - name: Preserve exact-source evidence
