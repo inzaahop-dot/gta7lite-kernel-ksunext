@@ -162,7 +162,7 @@ jobs:
           #endif
 
           """
-          text = one(text, "\nSYSCALL_DEFINE4(reboot", reboot_decl + "SYSCALL_DEFINE4(reboot", "reboot declaration")
+          text = one(text, "\nSYSCALL_DEFINE4(reboot", "\n" + reboot_decl + "SYSCALL_DEFINE4(reboot", "reboot declaration")
           write(rel, text)
           patch_function(rel, "\nSYSCALL_DEFINE4(reboot",
               "\tint ret = 0;",
@@ -286,6 +286,7 @@ jobs:
           check("faccessat hook", "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);" in body("fs/open.c", "SYSCALL_DEFINE3(faccessat,"))
           check("read hook", "ksu_handle_sys_read(fd);" in body("fs/read_write.c", "SYSCALL_DEFINE3(read,"))
           check("reboot hook after local declarations", "int ret = 0;\n#ifdef CONFIG_KSU\n\tksu_handle_sys_reboot" in body("kernel/reboot.c", "SYSCALL_DEFINE4(reboot"))
+          check("reboot prototype begins on its own preprocessor line", "*/\n#ifdef CONFIG_KSU\nextern int ksu_handle_sys_reboot" in (root / "kernel/reboot.c").read_text())
           check("input hook", "ksu_handle_input_handle_event(&type, &code, &value);" in body("drivers/input/input.c", "void input_event(struct input_dev *dev,"))
           check("KSU Kconfig wired", 'source "drivers/kernelsu/Kconfig"' in (root / "drivers/Kconfig").read_text())
           check("KSU Makefile wired", "obj-$(CONFIG_KSU) += kernelsu/" in (root / "drivers/Makefile").read_text())
