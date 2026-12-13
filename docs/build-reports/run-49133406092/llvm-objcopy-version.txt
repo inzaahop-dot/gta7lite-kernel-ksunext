@@ -1,0 +1,6 @@
+llvm-objcopy, compatible with GNU objcopy
+LLVM (http://llvm.org/):
+  LLVM version 11.0.1git
+  Optimized build.
+  Default target: x86_64-unknown-linux-gnu
+  Host CPU: icelake-client

@@ -1,0 +1,6 @@
+Kernel linker: /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/ld.lld
+LLD 11.0.1 (/buildbot/tmp/tmp6_m7QH b397f81060ce6d701042b782172ed13bee898b79) (compatible with GNU linkers)
+Symbol tool: /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/llvm-nm
+LLVM (http://llvm.org/):
+Object copier: /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/llvm-objcopy
+llvm-objcopy, compatible with GNU objcopy
