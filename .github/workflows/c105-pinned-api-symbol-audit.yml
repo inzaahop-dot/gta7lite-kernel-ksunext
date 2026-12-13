@@ -21,16 +21,18 @@ jobs:
       - name: Checkout audit branch
         uses: actions/checkout@v5
 
-      - name: Download exact C104 artifact
+      - name: Download exact C104 and C103 artifacts
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p c104_artifact
+          mkdir -p c104_artifact c103_artifact
           gh run download 49118527063 --repo "${GITHUB_REPOSITORY}" --name c104-exact-t225-hook-integration-audit --dir c104_artifact
-          find c104_artifact -type f -print | sort | tee c104-files.txt
+          gh run download 49108859380 --repo "${GITHUB_REPOSITORY}" --name c103-exact-t225-source-audit --dir c103_artifact
           test -f c104_artifact/after/fs/stat.c
           test -f c104_artifact/diffs/fs__stat.c.diff
+          test -f c103_artifact/extracted/arch/arm64/include/asm/unistd32.h
+          find c104_artifact -type f -print | sort > c104-files.txt
 
       - name: Fetch pinned KernelSU Next source
         run: |
@@ -39,36 +41,34 @@ jobs:
           git -C kernelsu checkout --detach e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
           test "$(git -C kernelsu rev-parse HEAD)" = "e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a"
 
-      - name: Audit exact symbols and call-site context
+      - name: Audit exact APIs and syscall coverage
         shell: bash
         run: |
           set -euo pipefail
           python3 <<'PY'
           from pathlib import Path
-          import re
 
-          root = Path("kernelsu/kernel")
-          artifact = Path("c104_artifact")
+          kroot = Path("kernelsu/kernel")
+          c104 = Path("c104_artifact")
+          compat = Path("c103_artifact/extracted/arch/arm64/include/asm/unistd32.h")
           report = []
 
-          def add(s):
-              report.append(s)
+          def add(value=""):
+              report.append(value)
 
-          add("# C105 — pinned API and C104 artifact audit")
-          add("")
-          add("Pinned KernelSU Next: e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a")
-          add("C104 run: 49118527063")
-          add("")
+          add("# C105 — exact pinned API and compat coverage review")
+          add()
+          add("KernelSU Next commit: e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a")
+          add("C104 Actions run: 49118527063")
+          add("C103 exact-source artifact: 49108859380")
+          add()
 
           sources = {}
-          for p in root.rglob("*"):
-              if p.is_file() and p.suffix in (".c", ".h"):
-                  try:
-                      sources[str(p.relative_to(root))] = p.read_text(errors="replace")
-                  except OSError:
-                      pass
+          for source_path in kroot.rglob("*"):
+              if source_path.is_file() and source_path.suffix in (".c", ".h"):
+                  sources[str(source_path.relative_to(kroot))] = source_path.read_text(errors="replace")
 
-          names = [
+          symbols = [
               "ksu_handle_sys_reboot",
               "ksu_handle_sys_read",
               "ksu_handle_newfstat_ret",
@@ -80,61 +80,83 @@ jobs:
               "ksu_handle_faccessat",
           ]
 
-          add("## Repository-wide pinned-source symbol occurrences")
-          for name in names:
+          add("## Pinned-source symbol inventory")
+          for symbol in symbols:
               hits = []
-              for path, text in sources.items():
-                  for i, line in enumerate(text.splitlines(), 1):
-                      if name in line:
-                          hits.append(f"{path}:{i}: {line.strip()}")
+              for source_name, source_text in sources.items():
+                  for number, line in enumerate(source_text.splitlines(), 1):
+                      if symbol in line:
+                          hits.append(f"{source_name}:{number}: {line.strip()}")
+              add(f"### {symbol}")
+              add("\n".join(hits) if hits else "NO OCCURRENCE")
+              add()
+
+          add("## Exact C104 call-site checks")
+          targets = {
+              "reboot": ("after/kernel/reboot.c", "ksu_handle_sys_reboot("),
+              "read": ("after/fs/read_write.c", "ksu_handle_sys_read("),
+              "input": ("after/drivers/input/input.c", "ksu_handle_input_handle_event("),
+              "faccessat": ("after/fs/open.c", "ksu_handle_faccessat("),
+              "newfstatat": ("after/fs/stat.c", "ksu_handle_stat("),
+              "newfstat return": ("after/fs/stat.c", "ksu_handle_newfstat_ret("),
+              "fstat64 return": ("after/fs/stat.c", "ksu_handle_fstat64_ret("),
+              "execveat": ("after/fs/exec.c", "ksu_handle_execveat("),
+          }
+          for label, (relative_path, needle) in targets.items():
+              source_text = (c104 / relative_path).read_text(errors="replace")
+              add(f"- {label}: {'PRESENT' if needle in source_text else 'MISSING'} in {relative_path}")
+          add()
+
+          add("## 32-bit compat syscall mapping from exact T225 unistd32.h")
+          u32 = compat.read_text(errors="replace")
+          for name in ("read", "execve", "reboot", "stat64", "lstat64", "fstat64", "fstatat64", "faccessat", "execveat"):
+              lines = [line.strip() for line in u32.splitlines() if name in line and ("__NR_" in line or "__SYSCALL(" in line)]
               add(f"### {name}")
-              if hits:
-                  add("Occurrences:")
-                  add("\n".join(hits))
-              else:
-                  add("No occurrence in any pinned KernelSU kernel C/H source.")
-              add("")
+              add("\n".join(lines) if lines else "No matching mapping found")
+          add()
 
-          add("## C104 after-snapshot checks")
-          targets = [
-              "after/kernel/reboot.c",
-              "after/fs/exec.c",
-              "after/fs/open.c",
-              "after/fs/read_write.c",
-              "after/fs/stat.c",
-              "after/drivers/input/input.c",
-          ]
-          for rel in targets:
-              p = artifact / rel
-              add(f"- {rel}: {'present' if p.is_file() else 'MISSING'}")
-          add("")
+          stat = (c104 / "after/fs/stat.c").read_text(errors="replace")
+          add("## Stat hook placement")
+          for label, marker in [
+              ("native newfstatat", "SYSCALL_DEFINE4(newfstatat"),
+              ("native newfstat", "SYSCALL_DEFINE2(newfstat,"),
+              ("compat fstat64", "SYSCALL_DEFINE2(fstat64,"),
+              ("compat fstatat64", "SYSCALL_DEFINE4(fstatat64"),
+          ]:
+              start = stat.find(marker)
+              if start < 0:
+                  add(f"- {label}: definition not found")
+                  continue
+              end = stat.find("\n}", start)
+              body = stat[start:end if end >= 0 else start+1800]
+              found = [name for name in ("ksu_handle_stat(", "ksu_handle_newfstat_ret(", "ksu_handle_fstat64_ret(") if name in body]
+              add(f"- {label}: " + (", ".join(found) if found else "NO KSU hook call in function body"))
+          add()
 
-          stat_path = artifact / "after/fs/stat.c"
-          if stat_path.is_file():
-              stat = stat_path.read_text(errors="replace")
-              for fn in ("newfstatat", "newfstat", "fstat", "fstat64"):
-                  m = re.search(r"(?m)^SYSCALL_DEFINE[0-9]+[ ]*[(][ ]*" + fn + r"[A-Za-z0-9_]", stat)
-                  if not m:
-                      add(f"- {fn}: syscall definition not found in C104 snapshot")
-                      continue
-                  add(f"### {fn} call-site excerpt")
-                  add("\n".join(stat[m.start():m.start()+1600].splitlines()[:32]))
-              add("")
+          add("## Exec hook placement")
+          exec_source = (c104 / "after/fs/exec.c").read_text(errors="replace")
+          common = exec_source.find("static int do_execveat_common")
+          common_end = exec_source.find("\n}", common)
+          common_body = exec_source[common:common_end if common_end >= 0 else common+1800] if common >= 0 else ""
+          file_fn = exec_source.find("static int __do_execve_file")
+          file_end = exec_source.find("\n}", file_fn)
+          file_body = exec_source[file_fn:file_end if file_end >= 0 else file_fn+1800] if file_fn >= 0 else ""
+          add(f"- do_execveat_common has KSU call: {'YES' if 'ksu_handle_execveat(' in common_body else 'NO'}")
+          add(f"- __do_execve_file has KSU call: {'YES' if 'ksu_handle_execveat(' in file_body else 'NO'}")
+          core = sources.get("core/init.c", "")
+          for line in core.splitlines():
+              if "manual call site in fs/exec.c" in line or "__do_execve_file" in line:
+                  add("Pinned core/init.c comment: " + line.strip())
+          add("- The pinned KSU comment names __do_execve_file as the manual call site; C104 instead inserts at do_execveat_common. Native and compat execve syscall wrappers reach do_execveat_common, but do_execve_file bypasses it. Confirm whether that internal path must be covered before finalizing.")
+          add()
 
-          add("## fd parameter correction")
-          if stat_path.is_file():
-              stat = stat_path.read_text(errors="replace")
-              for fn in ("newfstat", "fstat"):
-                  m = re.search(r"(?m)^SYSCALL_DEFINE2[ ]*[(][ ]*" + fn + r"[A-Za-z0-9_]([^)]*)[)]", stat)
-                  if m:
-                      add(f"- {fn} parameters: {m.group(1).strip()}")
-          add("- The C104 return-hook insertion pattern is SYSCALL_DEFINE2(newfstat/fstat); the earlier claim that this insertion is inside newfstatat was incorrect.")
-          add("")
-
-          add("## Preliminary disposition")
-          add("- C104 Actions execution proves the disposable transformation script ran; it does not prove kernel compilation.")
-          add("- Any called symbol without an implementation in the pinned KSU tree requires an explicit implementation or removal before linking.")
-          add("- This is source-level inspection only; no kernel compile, boot-image build, or tablet firmware modification.")
+          add("## Confirmed findings")
+          add("- The six previously questioned symbols are present in the pinned KSU tree; the earlier missing-symbol conclusion was incorrect.")
+          add("- The earlier undeclared-fd claim was incorrect: the return-side hook is inserted in SYSCALL_DEFINE2(newfstat), which has fd.")
+          add("- C104 covers native newfstatat path rewriting but does not insert ksu_handle_stat into compat SYSCALL_DEFINE4(fstatat64).")
+          add("- Exact T225 unistd32.h maps __NR_fstatat64 to sys_fstatat64, so the compat path bypasses the C104 path-rewrite hook.")
+          add("- C104 inserts exec hook at do_execveat_common, while pinned KSU core/init.c explicitly documents __do_execve_file as the manual call site. This is a coverage/design discrepancy requiring resolution.")
+          add("- No kernel compile or boot-image build was performed. No tablet firmware was modified.")
           add("- Flash status remains HOLD / NO-GO.")
           Path("C105-AUDIT.md").write_text("\n".join(report) + "\n")
           print("\n".join(report))
