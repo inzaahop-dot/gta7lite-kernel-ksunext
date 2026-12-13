@@ -20,29 +20,19 @@ jobs:
       - name: Checkout audit branch
         uses: actions/checkout@v5
 
-      - name: Download and verify exact Samsung OSRC archives
+      - name: Download exact C104 source snapshots
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p work/t220-outer work/delta-outer source work/source_copy c106_out/before c106_out/after c106_out/diffs
-          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
-          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
-          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
-          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
-          unzip -q work/t220.zip -d work/t220-outer
-          unzip -q work/t225-delta.zip -d work/delta-outer
-          test -f work/t220-outer/Kernel.tar.gz
-          test -f work/delta-outer/T225XXSBEYE4_kernel.tar.gz
-          tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
-          tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
-          chmod -R u+rwX source
-          cp -a source/. work/source_copy/
-
-      - name: Fetch exact pinned KernelSU Next source
-        run: |
-          set -euo pipefail
-          git clone --filter=blob:none https://github.com/KernelSU-Next/KernelSU-Next.git work/KernelSU-Next
-          git -C work/KernelSU-Next checkout --detach e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
-          test "$(git -C work/KernelSU-Next rev-parse HEAD)" = "e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a"
+          mkdir -p c104_artifact work/source_copy c106_out/before c106_out/after c106_out/diffs
+          gh run download 49118527063 --repo "${GITHUB_REPOSITORY}" --name c104-exact-t225-hook-integration-audit --dir c104_artifact
+          for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
+            mkdir -p "work/source_copy/$(dirname "$f")"
+            cp "c104_artifact/before/$f" "work/source_copy/$f"
+          done
+          test -f work/source_copy/fs/stat.c
+          test -f work/source_copy/fs/exec.c
 
       - name: Snapshot exact source before changes
         run: |
