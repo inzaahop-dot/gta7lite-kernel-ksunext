@@ -1,0 +1,11 @@
+PASS: stock-config ABI control build completed
+PASS: CONFIG_MODVERSIONS=y and CONFIG_MODULES=y
+PASS: CONFIG_KSU=n and CONFIG_KSU_MANUAL_HOOK is not enabled
+Scope: workflow-prepared Samsung OSRC source tree; not pristine source
+Module.symvers rows: 12601
+Unique exported symbol names: 12601
+module_layout row(s): 1
+module_layout row(s) detail: [['0xa6405d15', 'module_layout', 'vmlinux', 'EXPORT_SYMBOL']]
+Providers: 3
+Module.symvers bytes: 699151
+Module.symvers SHA-256: 693f61e358f9021b52a1c8376f77c1d8c8a6d8db08eed21a2c3eeebb422f75d1
