@@ -47,3 +47,28 @@ This addendum preserves the earlier decision above and records the C8 re-check a
 The Android shell still reports host `TECNO LH7n`; no SM-T225 bootloader, verified-boot decision, recovery exercise, or runtime test was performed. C8 did not access `no recavery/AP.tar` or read `AVB-HEX-DUMP.txt`. No boot image, Odin archive, installer, or flash package was created; no build or device write occurred.
 
 **C8 decision: EXT4 BLOCKED; DTBO trailer BLOCKED; SKZ/EUR BLOCKED; Recovery BLOCKED; Overall HOLD.** The next permissible work is read-only research/tooling to obtain property values and authoritative format/selection evidence. This decision is not authorization to package or install.
+
+## C9 final target compatibility update — 2026-12-13
+
+C9 performed the read-only pass requested above: the five ext4 partitions were read directly, the AVB chain was checked with an independent parser, the build DTBO was compared with the AP payload, and the build ABI was checked against Samsung's own vendor modules. The overall decision is unchanged: **HOLD**.
+
+| Gate | C9 status | Evidence |
+|---|---|---|
+| AP identity / internal integrity | **PASS (internal), BLOCKED (authenticity)** | Size 5,915,494,525; SHA-256 `a235b591…eb2b8f`; footer MD5 `acc020a7…9bf39` equals the tar-body MD5. No trusted external reference. |
+| Target OS / product identity | **PASS** | Ext4 readback: SM-T225 / gta7lite / gta7litexx, Android 14, `UP1A.231005.007.T225XXSBEYE4`, patch 2025-05-01, vendor API 31, `ro.board.platform=mt6765`. |
+| `super` / LP / ext4 | **PASS** | LP metadata v10, 2 slots, five readonly linear extents; ext4 block count × 4,096 equals each AVB image size. |
+| DTBO payload | **PASS** | Repository-built `mt8768t_gta7lite_eur_open_00.dtb` is byte-identical (SHA-256 `6356171b…b3e31`) to the AP's sole DTBO entry. |
+| DTBO trailer / selection | **BLOCKED** | 4,211-byte `SignerVer02` trailer mapped; RSA checks with both embedded RSA-2048 certs failed; entry `id`/`rev`/`custom[]` all zero; no Samsung selection rule. |
+| Kernel config parity | **PASS** | Device stock config differs from the CI config only by the six `CONFIG_KSU*` options; zero unexpected changes. |
+| Kernel ABI (static) | **PASS (static), NOT TESTED (runtime)** | CI `Module.symvers` 12,601 symbols, 0 CRC mismatches; Samsung vendor modules (661 `__versions` entries) show 0 CRC mismatches and `module_layout=0xa6405d15`. |
+| AVB internal consistency | **PASS** | Both header hashes MATCH; both RSA-4096 signatures verify with the embedded key `052e62fb…1f5ea6`; boot/recovery salted hashes MATCH; five dm-verity roots MATCH. |
+| AVB OEM trust | **BLOCKED** | No Samsung OEM certificate/chain and no device verified-boot record; embedded key proves internal consistency only. |
+| Descriptors absent from AP | **NOT TESTED** | `bootloader`, `lk`, `tee1`, `prism`, `optics` images are not in this AP. |
+| Recovery image | **PASS (integrity), BLOCKED (route)** | Stock recovery 38,797,312 bytes, AVB hash MATCH, same kernel as boot; no restore exercise on SM-T225. |
+| Runtime / modified-boot acceptance | **BLOCKED / NOT TESTED** | No boot image, no target device, no bootloader acceptance evidence. |
+
+**Closed in C9:** EXT4/property readback, DTBO payload identity, config parity reconfirmation, static module ABI (vendor-module anchored), and AVB internal consistency.
+
+**Still blocking:** AP origin authenticity, DTBO trailer signature and SKZ/EUR selection, Samsung AVB trust anchor, descriptors for `bootloader`/`lk`/`tee1`/`prism`/`optics`, modified-boot acceptance, recovery exercise, and runtime.
+
+**Safest next step:** remain read-only. The highest-value additions are a read-only record from a real SM-T225 (Download-mode product/CSC/warranty fields or authorized `getprop`/boot log), a second independent source for the same BEYE4 AP to cross-check its SHA-256, and hash checks of matching BL/CP/CSC packages if restore readiness is required. No flash, unlock, AVB bypass, boot image or installer is authorized by this decision.
