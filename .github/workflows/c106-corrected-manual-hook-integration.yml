@@ -1,0 +1,318 @@
+name: C106 corrected T225 manual hook integration audit
+
+on:
+  push:
+    branches:
+      - audit/c105-pinned-api-reconciliation
+
+permissions:
+  contents: read
+
+concurrency:
+  group: c106-corrected-t225-hooks
+  cancel-in-progress: false
+
+jobs:
+  integration-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout audit branch
+        uses: actions/checkout@v5
+
+      - name: Download and verify exact Samsung OSRC archives
+        run: |
+          set -euo pipefail
+          mkdir -p work/t220-outer work/delta-outer source work/source_copy c106_out/before c106_out/after c106_out/diffs
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
+          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
+          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
+          unzip -q work/t220.zip -d work/t220-outer
+          unzip -q work/t225-delta.zip -d work/delta-outer
+          test -f work/t220-outer/Kernel.tar.gz
+          test -f work/delta-outer/T225XXSBEYE4_kernel.tar.gz
+          tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
+          tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
+          chmod -R u+rwX source
+          cp -a source/. work/source_copy/
+
+      - name: Fetch exact pinned KernelSU Next source
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/KernelSU-Next/KernelSU-Next.git work/KernelSU-Next
+          git -C work/KernelSU-Next checkout --detach e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
+          test "$(git -C work/KernelSU-Next rev-parse HEAD)" = "e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a"
+
+      - name: Snapshot exact source before changes
+        run: |
+          set -euo pipefail
+          cd work/source_copy
+          for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
+            mkdir -p "../../c106_out/before/$(dirname "$f")"
+            cp "$f" "../../c106_out/before/$f"
+          done
+          cd ../..
+          sha256sum c106_out/before/fs/stat.c c106_out/before/fs/exec.c > c106_out/before-sha256.txt
+
+      - name: Apply corrected hooks to disposable source copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+
+          root = Path("work/source_copy")
+
+          def read(rel):
+              return (root / rel).read_text()
+
+          def write(rel, text):
+              (root / rel).write_text(text)
+
+          def one(text, old, new, label):
+              count = text.count(old)
+              if count != 1:
+                  raise SystemExit(f"{label}: expected exactly one anchor, found {count}")
+              return text.replace(old, new, 1)
+
+          def patch_function(rel, marker, old, new, label):
+              text = read(rel)
+              start = text.find(marker)
+              if start < 0 or text.find(marker, start + 1) >= 0:
+                  raise SystemExit(f"{label}: function marker missing or ambiguous")
+              end = text.find("\n}", start)
+              if end < 0:
+                  raise SystemExit(f"{label}: function closing brace not found")
+              body = text[start:end]
+              body2 = one(body, old, new, label)
+              write(rel, text[:start] + body2 + text[end:])
+
+          # fs/stat.c: common declarations, native path rewrite, native return hook,
+          # compat fstat64 return hook, and the missing compat fstatat64 path rewrite.
+          rel = "fs/stat.c"
+          text = read(rel)
+          decl_anchor = "#include <asm/unistd.h>\n"
+          declarations = """#include <asm/unistd.h>
+
+          #ifdef CONFIG_KSU
+          extern int ksu_handle_stat(int *dfd, const char __user **filename_user,
+                  int *flags);
+          extern void ksu_handle_newfstat_ret(unsigned int *fd,
+                  struct stat __user **statbuf_ptr);
+          #endif
+          """
+          text = one(text, decl_anchor, declarations, "stat declarations")
+          write(rel, text)
+
+          patch_function(rel, "SYSCALL_DEFINE4(newfstatat",
+              "\tint error;\n\n\terror = vfs_fstatat",
+              "\tint error;\n#ifdef CONFIG_KSU\n\tksu_handle_stat(&dfd, &filename, &flag);\n#endif\n\n\terror = vfs_fstatat",
+              "native newfstatat hook")
+
+          patch_function(rel, "SYSCALL_DEFINE2(newfstat,",
+              "\tif (!error)\n\t\terror = cp_new_stat(&stat, statbuf);",
+              "\tif (!error)\n\t\terror = cp_new_stat(&stat, statbuf);\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\tksu_handle_newfstat_ret(&fd, &statbuf);\n#endif",
+              "native newfstat return hook")
+
+          text = read(rel)
+          fstat64_decl = """#ifdef CONFIG_KSU
+          extern void ksu_handle_fstat64_ret(unsigned long *fd,
+                  struct stat64 __user **statbuf_ptr);
+          #endif
+
+          """
+          text = one(text, "SYSCALL_DEFINE2(fstat64,", fstat64_decl + "SYSCALL_DEFINE2(fstat64,", "fstat64 declaration")
+          write(rel, text)
+
+          patch_function(rel, "SYSCALL_DEFINE2(fstat64,",
+              "\tif (!error)\n\t\terror = cp_new_stat64(&stat, statbuf);",
+              "\tif (!error)\n\t\terror = cp_new_stat64(&stat, statbuf);\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\tksu_handle_fstat64_ret(&fd, &statbuf);\n#endif",
+              "compat fstat64 return hook")
+
+          patch_function(rel, "SYSCALL_DEFINE4(fstatat64",
+              "\tint error;\n\n\terror = vfs_fstatat",
+              "\tint error;\n#ifdef CONFIG_KSU\n\tksu_handle_stat(&dfd, &filename, &flag);\n#endif\n\n\terror = vfs_fstatat",
+              "compat fstatat64 path hook")
+
+          # fs/exec.c: follow the pinned KSU comment and avoid NULL filename dereference.
+          rel = "fs/exec.c"
+          text = read(rel)
+          exec_decl = """#ifdef CONFIG_KSU
+          extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,
+                  void *argv, void *envp, int *flags);
+          #endif
+
+          """
+          text = one(text, "static int __do_execve_file(", exec_decl + "static int __do_execve_file(", "exec declaration")
+          write(rel, text)
+
+          patch_function(rel, "static int __do_execve_file(",
+              "\tif (IS_ERR(filename))\n\t\treturn PTR_ERR(filename);",
+              "\tif (IS_ERR(filename))\n\t\treturn PTR_ERR(filename);\n#ifdef CONFIG_KSU\n\tif (filename)\n\t\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);\n#endif",
+              "exec hook at __do_execve_file")
+
+          # reboot: place hook after all local declarations.
+          rel = "kernel/reboot.c"
+          text = read(rel)
+          reboot_decl = """#ifdef CONFIG_KSU
+          extern int ksu_handle_sys_reboot(int magic1, int magic2,
+                  unsigned int cmd, void __user **arg);
+          #endif
+
+          """
+          text = one(text, "SYSCALL_DEFINE4(reboot", reboot_decl + "SYSCALL_DEFINE4(reboot", "reboot declaration")
+          write(rel, text)
+          patch_function(rel, "SYSCALL_DEFINE4(reboot",
+              "\tint ret = 0;",
+              "\tint ret = 0;\n#ifdef CONFIG_KSU\n\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif",
+              "reboot hook after declarations")
+
+          # faccessat
+          rel = "fs/open.c"
+          text = read(rel)
+          faccess_decl = """#ifdef CONFIG_KSU
+          extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,
+                  int *mode, int *flags);
+          #endif
+
+          """
+          text = one(text, "long do_faccessat(", faccess_decl + "long do_faccessat(", "faccessat declaration")
+          write(rel, text)
+          patch_function(rel, "SYSCALL_DEFINE3(faccessat",
+              "{",
+              "{\n#ifdef CONFIG_KSU\n\tksu_handle_faccessat(&dfd, &filename, &mode, NULL);\n#endif",
+              "faccessat hook")
+
+          # read
+          rel = "fs/read_write.c"
+          text = read(rel)
+          read_decl = """#ifdef CONFIG_KSU
+          extern void ksu_handle_sys_read(unsigned int fd);
+          #endif
+
+          """
+          text = one(text, "SYSCALL_DEFINE3(read,", read_decl + "SYSCALL_DEFINE3(read,", "read declaration")
+          write(rel, text)
+          patch_function(rel, "SYSCALL_DEFINE3(read,",
+              "{",
+              "{\n#ifdef CONFIG_KSU\n\tksu_handle_sys_read(fd);\n#endif",
+              "read hook")
+
+          # input
+          rel = "drivers/input/input.c"
+          text = read(rel)
+          input_decl = """#ifdef CONFIG_KSU
+          extern bool ksu_input_hook;
+          extern int ksu_handle_input_handle_event(unsigned int *type,
+                  unsigned int *code, int *value);
+          #endif
+
+          """
+          text = one(text, "void input_event(struct input_dev *dev,", input_decl + "void input_event(struct input_dev *dev,", "input declarations")
+          write(rel, text)
+          patch_function(rel, "void input_event(struct input_dev *dev,",
+              "\tunsigned long flags;",
+              "\tunsigned long flags;\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_input_hook))\n\t\tksu_handle_input_handle_event(&type, &code, &value);\n#endif",
+              "input hook")
+
+          # Kbuild wiring and target defconfig.
+          rel = "drivers/Makefile"
+          text = read(rel)
+          if "obj-$(CONFIG_KSU) += kernelsu/" not in text:
+              text = text.rstrip() + "\n\nobj-$(CONFIG_KSU) += kernelsu/\n"
+          write(rel, text)
+
+          rel = "drivers/Kconfig"
+          text = read(rel)
+          source_line = 'source "drivers/kernelsu/Kconfig"'
+          if source_line not in text:
+              pos = text.rfind("endmenu")
+              if pos < 0:
+                  raise SystemExit("drivers/Kconfig: endmenu not found")
+              text = text[:pos] + source_line + "\n\n" + text[pos:]
+          write(rel, text)
+
+          rel = "arch/arm64/configs/gta7lite_defconfig"
+          text = read(rel)
+          if "CONFIG_KSU=y" not in text:
+              text += "\n# KernelSU Next\nCONFIG_KSU=y\nCONFIG_KSU_MANUAL_HOOK=y\n"
+          elif "CONFIG_KSU_MANUAL_HOOK=y" not in text:
+              text += "\nCONFIG_KSU_MANUAL_HOOK=y\n"
+          write(rel, text)
+
+          print("C106_DISPOSABLE_PATCH_APPLIED")
+          PY
+
+      - name: Validate C106 integration and generate diffs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+
+          root = Path("work/source_copy")
+          report = ["# C106 corrected manual-hook integration validation", ""]
+          checks = []
+
+          def body(rel, marker):
+              text = (root / rel).read_text()
+              start = text.find(marker)
+              if start < 0 or text.find(marker, start + 1) >= 0:
+                  raise SystemExit(f"ambiguous/missing marker: {rel}: {marker}")
+              end = text.find("\n}", start)
+              if end < 0:
+                  raise SystemExit(f"missing closing brace: {rel}: {marker}")
+              return text[start:end]
+
+          def check(label, condition):
+              checks.append((label, bool(condition)))
+              report.append(f"- {'PASS' if condition else 'FAIL'}: {label}")
+
+          st = (root / "fs/stat.c").read_text()
+          check("native newfstatat path hook", "ksu_handle_stat(&dfd, &filename, &flag);" in body("fs/stat.c", "SYSCALL_DEFINE4(newfstatat"))
+          check("compat fstatat64 path hook", "ksu_handle_stat(&dfd, &filename, &flag);" in body("fs/stat.c", "SYSCALL_DEFINE4(fstatat64"))
+          check("native newfstat return hook", "ksu_handle_newfstat_ret(&fd, &statbuf);" in body("fs/stat.c", "SYSCALL_DEFINE2(newfstat,"))
+          check("compat fstat64 return hook", "ksu_handle_fstat64_ret(&fd, &statbuf);" in body("fs/stat.c", "SYSCALL_DEFINE2(fstat64,"))
+
+          ex = (root / "fs/exec.c").read_text()
+          exbody = body("fs/exec.c", "static int __do_execve_file(")
+          common = body("fs/exec.c", "static int do_execveat_common(")
+          check("exec hook at documented __do_execve_file", "ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);" in exbody)
+          check("exec hook guarded against NULL filename", "if (filename)" in exbody)
+          check("no duplicate exec hook in do_execveat_common", "ksu_handle_execveat(" not in common)
+
+          check("faccessat hook", "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);" in body("fs/open.c", "SYSCALL_DEFINE3(faccessat,"))
+          check("read hook", "ksu_handle_sys_read(fd);" in body("fs/read_write.c", "SYSCALL_DEFINE3(read,"))
+          check("reboot hook after local declarations", "int ret = 0;\n#ifdef CONFIG_KSU\n\tksu_handle_sys_reboot" in body("kernel/reboot.c", "SYSCALL_DEFINE4(reboot"))
+          check("input hook", "ksu_handle_input_handle_event(&type, &code, &value);" in body("drivers/input/input.c", "void input_event(struct input_dev *dev,"))
+          check("KSU Kconfig wired", 'source "drivers/kernelsu/Kconfig"' in (root / "drivers/Kconfig").read_text())
+          check("KSU Makefile wired", "obj-$(CONFIG_KSU) += kernelsu/" in (root / "drivers/Makefile").read_text())
+          check("target defconfig enables KSU manual mode", "CONFIG_KSU=y" in (root / "arch/arm64/configs/gta7lite_defconfig").read_text() and "CONFIG_KSU_MANUAL_HOOK=y" in (root / "arch/arm64/configs/gta7lite_defconfig").read_text())
+
+          report += ["", "## Disposition"]
+          passed = all(value for _, value in checks)
+          report.append("All C106 source assertions passed." if passed else "One or more C106 source assertions failed.")
+          report.append("No kernel compilation or boot-image construction was performed.")
+          report.append("Tablet flash status: HOLD / NO-GO.")
+          Path("C106-VALIDATION.md").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+          if not passed:
+              raise SystemExit(1)
+          PY
+
+          for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
+            mkdir -p "c106_out/after/$(dirname "$f")"
+            cp "work/source_copy/$f" "c106_out/after/$f"
+            mkdir -p "c106_out/diffs"
+            diff -u "c106_out/before/$f" "c106_out/after/$f" > "c106_out/diffs/${f//\//__}.diff" || test "$?" -eq 1
+          done
+
+      - name: Upload C106 source audit artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: c106-corrected-manual-hook-integration
+          path: |
+            C106-VALIDATION.md
+            c106_out/
+          if-no-files-found: error
