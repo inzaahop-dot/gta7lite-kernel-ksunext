@@ -1,0 +1,151 @@
+name: C105 pinned KernelSU API and C104 artifact audit
+
+on:
+  push:
+    branches:
+      - audit/c105-pinned-api-reconciliation
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: c105-pinned-api-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout audit branch
+        uses: actions/checkout@v5
+
+      - name: Download exact C104 artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p c104_artifact
+          gh run download 49118527063 --repo "${GITHUB_REPOSITORY}" --name c104-exact-t225-hook-integration-audit --dir c104_artifact
+          find c104_artifact -type f -print | sort | tee c104-files.txt
+          test -f c104_artifact/after/fs/stat.c
+          test -f c104_artifact/diffs/fs__stat.c.diff
+
+      - name: Fetch pinned KernelSU Next source
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/KernelSU-Next/KernelSU-Next.git kernelsu
+          git -C kernelsu checkout --detach e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
+          test "$(git -C kernelsu rev-parse HEAD)" = "e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a"
+
+      - name: Audit exact symbols and call-site context
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("kernelsu/kernel")
+          artifact = Path("c104_artifact")
+          report = []
+
+          def add(s):
+              report.append(s)
+
+          add("# C105 — pinned API and C104 artifact audit")
+          add("")
+          add("Pinned KernelSU Next: e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a")
+          add("C104 run: 49118527063")
+          add("")
+
+          sources = {}
+          for p in root.rglob("*"):
+              if p.is_file() and p.suffix in (".c", ".h"):
+                  try:
+                      sources[str(p.relative_to(root))] = p.read_text(errors="replace")
+                  except OSError:
+                      pass
+
+          names = [
+              "ksu_handle_sys_reboot",
+              "ksu_handle_sys_read",
+              "ksu_handle_newfstat_ret",
+              "ksu_handle_fstat64_ret",
+              "ksu_input_hook",
+              "ksu_handle_input_handle_event",
+              "ksu_handle_execveat",
+              "ksu_handle_stat",
+              "ksu_handle_faccessat",
+          ]
+
+          add("## Repository-wide pinned-source symbol occurrences")
+          for name in names:
+              hits = []
+              for path, text in sources.items():
+                  for i, line in enumerate(text.splitlines(), 1):
+                      if name in line:
+                          hits.append(f"{path}:{i}: {line.strip()}")
+              add(f"### {name}")
+              if hits:
+                  add("Occurrences:")
+                  add("\n".join(hits))
+              else:
+                  add("No occurrence in any pinned KernelSU kernel C/H source.")
+              add("")
+
+          add("## C104 after-snapshot checks")
+          targets = [
+              "after/kernel/reboot.c",
+              "after/fs/exec.c",
+              "after/fs/open.c",
+              "after/fs/read_write.c",
+              "after/fs/stat.c",
+              "after/drivers/input/input.c",
+          ]
+          for rel in targets:
+              p = artifact / rel
+              add(f"- {rel}: {'present' if p.is_file() else 'MISSING'}")
+          add("")
+
+          stat_path = artifact / "after/fs/stat.c"
+          if stat_path.is_file():
+              stat = stat_path.read_text(errors="replace")
+              for fn in ("newfstatat", "newfstat", "fstat", "fstat64"):
+                  m = re.search(r"(?m)^SYSCALL_DEFINE\\d+\\s*\\(\\s*" + fn + r"\\b", stat)
+                  if not m:
+                      add(f"- {fn}: syscall definition not found in C104 snapshot")
+                      continue
+                  add(f"### {fn} call-site excerpt")
+                  add("\n".join(stat[m.start():m.start()+1600].splitlines()[:32]))
+              add("")
+
+          add("## fd parameter correction")
+          if stat_path.is_file():
+              stat = stat_path.read_text(errors="replace")
+              for fn in ("newfstat", "fstat"):
+                  m = re.search(r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*" + fn + r"\\b([^)]*)\\)", stat)
+                  if m:
+                      add(f"- {fn} parameters: {m.group(1).strip()}")
+          add("- The C104 return-hook insertion pattern is SYSCALL_DEFINE2(newfstat/fstat); the earlier claim that this insertion is inside newfstatat was incorrect.")
+          add("")
+
+          add("## Preliminary disposition")
+          add("- C104 Actions execution proves the disposable transformation script ran; it does not prove kernel compilation.")
+          add("- Any called symbol without an implementation in the pinned KSU tree requires an explicit implementation or removal before linking.")
+          add("- This is source-level inspection only; no kernel compile, boot-image build, or tablet firmware modification.")
+          add("- Flash status remains HOLD / NO-GO.")
+          Path("C105-AUDIT.md").write_text("\n".join(report) + "\n")
+          print("\n".join(report))
+          PY
+
+      - name: Upload C105 audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: c105-pinned-api-symbol-audit
+          path: |
+            C105-AUDIT.md
+            c104-files.txt
+            c104_artifact/diffs/
+          if-no-files-found: error
