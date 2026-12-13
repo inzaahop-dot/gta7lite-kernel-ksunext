@@ -1,0 +1,82 @@
+name: C103 exact T225 source audit (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: c103-exact-t225-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extract-and-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v5
+
+      - name: Prepare dirs
+        run: mkdir -p work source audit_out/extracted
+
+      - name: Download Samsung OSRC archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T220_14_Opensource.zip' -o work/t220.zip
+          curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
+
+      - name: Verify SHA256 (fail before extract)
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
+          echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
+          sha256sum work/t220.zip work/t225-delta.zip | tee audit_out/archive-sha256.txt
+
+      - name: Extract T220 Kernel.tar.gz then overlay T225 delta (exact procedure)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/t220-outer work/delta-outer
+          unzip -q work/t220.zip -d work/t220-outer
+          unzip -q work/t225-delta.zip -d work/delta-outer
+          echo "=== t220-outer listing ===" | tee audit_out/t220-outer-list.txt
+          ls -la work/t220-outer | tee -a audit_out/t220-outer-list.txt
+          echo "=== delta-outer listing ===" | tee audit_out/delta-outer-list.txt
+          ls -la work/delta-outer | tee -a audit_out/delta-outer-list.txt
+          test -f work/t220-outer/Kernel.tar.gz
+          test -f work/delta-outer/T225XXSBEYE4_kernel.tar.gz
+          tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
+          tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
+          chmod -R u+rwX source
+
+      - name: Collect exact files and SHA256 + grep evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Copy key files if present
+          for p in fs/stat.c fs/open.c fs/namei.c arch/arm64/include/asm/unistd32.h; do
+            if [ -f "source/$p" ]; then
+              mkdir -p "audit_out/extracted/$(dirname "$p")"
+              cp -a "source/$p" "audit_out/extracted/$p"
+            else
+              echo "MISSING: $p" >> audit_out/missing-files.txt
+            fi
+          done
+          (cd source && find . \( -path '*fs/stat.c' -o -path '*fs/open.c' -o -path '*fs/namei.c' -o -path '*arch/arm64/include/asm/unistd32.h' \) | sort) | tee audit_out/found-key-paths.txt
+          (cd source && sha256sum fs/stat.c fs/open.c fs/namei.c arch/arm64/include/asm/unistd32.h 2>/dev/null) | tee audit_out/key-file-sha256.txt || true
+          (cd source && grep -rn "SYSCALL_DEFINE" fs/stat.c fs/open.c 2>/dev/null) | tee audit_out/grep-syscall-defs-stat-open.txt || true
+          (cd source && grep -rn "__NR_stat64\|__NR_lstat64\|__NR_fstat64\|__NR_fstatat64\|__NR_newfstatat\|__NR_fstat\b\|__NR_lstat\b" arch/arm64/include/asm/unistd32.h 2>/dev/null) | tee audit_out/grep-unistd32-stat.txt || true
+          (cd source && grep -rn "vfs_stat\|vfs_lstat\|vfs_fstatat\|vfs_fstat" fs 2>/dev/null | head -200) | tee audit_out/grep-vfs-calls-fs.txt || true
+          echo "--- done ---"
+
+      - name: Upload audit artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: c103-exact-t225-source-audit
+          path: |
+            audit_out/
+          if-no-files-found: error
