@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Prepare dirs
-        run: mkdir -p work source c104_out/before c104_out/after c104_out/diffs
+        run: mkdir -p work source c104_out/before/{fs,drivers,arch/arm64/configs,kernel} c104_out/after/{fs,drivers,arch/arm64/configs,kernel} c104_out/diffs c104_out/evidence
 
       - name: Download and verify Samsung OSRC archives
         shell: bash
@@ -29,7 +29,7 @@ jobs:
           curl --fail --location --retry 3 'https://archive.org/download/samsung-opensource-13155/SM-T225_T225N_T227_14_Opensource_dts.zip' -o work/t225-delta.zip
           echo '5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806  work/t220.zip' | sha256sum --check
           echo 'a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634  work/t225-delta.zip' | sha256sum --check
-          sha256sum work/t220.zip work/t225-delta.zip | tee c104_out/archive-sha256.txt
+          sha256sum work/t220.zip work/t225-delta.zip | tee c104_out/evidence/archive-sha256.txt
 
       - name: Extract exact T225 BEYE4 source
         shell: bash
@@ -38,14 +38,15 @@ jobs:
           mkdir -p work/t220-outer work/delta-outer
           unzip -q work/t220.zip -d work/t220-outer
           unzip -q work/t225-delta.zip -d work/delta-outer
-          ls -la work/t220-outer | tee c104_out/t220-outer-list.txt
-          ls -la work/delta-outer | tee c104_out/delta-outer-list.txt
+          ls -la work/t220-outer | tee c104_out/evidence/t220-outer-list.txt
+          ls -la work/delta-outer | tee c104_out/evidence/delta-outer-list.txt
           test -f work/t220-outer/Kernel.tar.gz
           test -f work/delta-outer/T225XXSBEYE4_kernel.tar.gz
           tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
           tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
           chmod -R u+rwX source
-          echo "SOURCE_EXTRACTED_OK" | tee c104_out/source-extracted.txt
+          echo "SOURCE_EXTRACTED_OK" | tee c104_out/evidence/source-extracted.txt
+          (cd source && find fs -maxdepth 1 -type f -name 'stat.c' -o -name 'open.c' -o -name 'exec.c' -o -name 'read_write.c' -o -name 'namei.c' | sort) | tee c104_out/evidence/key-fs-files.txt
 
       - name: Pin KernelSU Next source (e5f5ec9)
         shell: bash
@@ -54,43 +55,42 @@ jobs:
           git clone --filter=blob:none --no-checkout https://github.com/KernelSU-Next/KernelSU-Next.git work/KernelSU-Next
           git -C work/KernelSU-Next checkout --detach e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
           test "$(git -C work/KernelSU-Next rev-parse HEAD)" = "e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a"
-          git -C work/KernelSU-Next log -1 --oneline > c104_out/kernelsu-pinned-commit.txt
-          echo "KSU pinned: $(cat c104_out/kernelsu-pinned-commit.txt)"
+          git -C work/KernelSU-Next log -1 --oneline > c104_out/evidence/kernelsu-pinned-commit.txt
+          cp -a work/KernelSU-Next/kernel/Kbuild c104_out/evidence/ksu-Kbuild.pinned.txt || true
 
-      - name: Snapshot before (key files)
+      - name: Snapshot BEFORE
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p c104_out/before/fs c104_out/before/drivers c104_out/before/arch/arm64/configs
-          cp -a source/fs/stat.c c104_out/before/fs/ 2>/dev/null || echo "missing fs/stat.c" > c104_out/before/fs/stat.c.MISSING
-          cp -a source/fs/open.c c104_out/before/fs/ 2>/dev/null || echo "missing fs/open.c" > c104_out/before/fs/open.c.MISSING
-          cp -a source/fs/exec.c c104_out/before/fs/ 2>/dev/null || echo "missing fs/exec.c" > c104_out/before/fs/exec.c.MISSING
-          cp -a source/fs/read_write.c c104_out/before/fs/ 2>/dev/null || echo "missing fs/read_write.c" > c104_out/before/fs/read_write.c.MISSING
-          cp -a source/drivers/input/input.c c104_out/before/drivers/input.c 2>/dev/null || echo "missing" > c104_out/before/drivers/input.c.MISSING
-          cp -a source/drivers/Makefile c104_out/before/drivers/Makefile 2>/dev/null || true
-          cp -a source/drivers/Kconfig c104_out/before/drivers/Kconfig 2>/dev/null || true
-          cp -a source/arch/arm64/configs/gta7lite_defconfig c104_out/before/arch/arm64/configs/gta7lite_defconfig 2>/dev/null || true
+          for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
+            if [ -f "source/$f" ]; then
+              mkdir -p "c104_out/before/$(dirname "$f")"
+              cp -a "source/$f" "c104_out/before/$f"
+            else
+              echo "MISSING_BEFORE:$f" | tee -a c104_out/evidence/missing-before.txt
+            fi
+          done
+          (cd source && sha256sum fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig 2>/dev/null) | tee c104_out/evidence/before-sha256.txt || true
 
-      - name: Apply KernelSU manual-hook integration (disposable copy semantics) and diff
+      - name: Apply KernelSU manual-hook integration (exact reproduction) on disposable copy
         shell: bash
         run: |
           set -euo pipefail
-          # Work on a disposable copy to produce diffs
           rm -rf work/source_copy
           cp -a source work/source_copy
-          root="$PWD/work/source_copy"
-          python3 - <<'PY'
-          import re
+          cd work/source_copy
+          python3 <<'PY'
           from pathlib import Path
+          import re
 
-          root = Path("work/source_copy")
+          root = Path(".")
 
           def add_decl_before(path_rel: str, pattern: str, decl: str) -> None:
               p = root / path_rel
               text = p.read_text()
               if decl in text:
                   return
-              m = re.search(pattern, text)
+              m = re.search(pattern, text, re.M)
               if not m:
                   raise SystemExit(f"Marker not found in {path_rel}: {pattern}")
               p.write_text(text[:m.start()] + decl + "\n\n" + text[m.start():])
@@ -137,30 +137,159 @@ jobs:
                   if sm:
                       candidates.append((fm, sm, fm.end()))
               if len(candidates) != 1:
-                  raise SystemExit(f"Expected exactly one match for {path_rel} with patterns; found {len(candidates)}")
+                  raise SystemExit(f"Expected exactly one match for {path_rel} with patterns {func_pattern!r}/{statement_pattern!r}; found {len(candidates)}")
               fm, sm, body_start_abs = candidates[0]
               insert_at = body_start_abs + sm.end()
               insertion = "\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\t" + code + "\n#endif\n"
               p.write_text(text[:insert_at] + insertion + text[insert_at:])
 
-          # reboot
+          # KernelSU Next manual mode requires the sys_reboot supercall hook.
           add_decl_before("kernel/reboot.c", r"(?m)^SYSCALL_DEFINE4\s*\(\s*reboot\b",
               "extern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);")
-          rp = root / "kernel/reboot.c"
-          rt = rp.read_text()
-          if "ksu_handle_sys_reboot" not in rt.split("SYSCALL_DEFINE4")[1][:200] if "SYSCALL_DEFINE4" in rt else True:
-              pass
-          # (simplified: in real C104 we should record exact edits; this is a best-effort reproduction marker)
+          reboot_path = root / "kernel/reboot.c"
+          reboot_text = reboot_path.read_text()
+          reboot_pattern = r"(?m)^SYSCALL_DEFINE4\s*\(\s*reboot\b[^)]*\)\s*\{"
+          reboot_matches = list(re.finditer(reboot_pattern, reboot_text, re.S))
+          reboot_call = "ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);"
+          if len(reboot_matches) != 1:
+              raise SystemExit(f"Expected one SYSCALL_DEFINE4(reboot) definition, got {len(reboot_matches)}")
+          if reboot_call not in reboot_text:
+              m = reboot_matches[0]
+              insertion = "\n#ifdef CONFIG_KSU\n\t" + reboot_call + "\n#endif\n"
+              reboot_text = reboot_text[:m.end()] + insertion + reboot_text[m.end():]
+              reboot_path.write_text(reboot_text)
+
+          # Hook do_execveat_common
+          add_decl_before("fs/exec.c", r"(?m)^static int do_execveat_common\s*\(",
+              "extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,\n"
+              "        void *argv, void *envp, int *flags);")
+          exec_path = root / "fs/exec.c"
+          exec_text = exec_path.read_text()
+          exec_pattern = r"(?m)^static int do_execveat_common\s*\([^)]*\)\s*\{"
+          exec_matches = list(re.finditer(exec_pattern, exec_text, re.S))
+          exec_call = "ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);"
+          if len(exec_matches) != 1:
+              raise SystemExit(f"Expected one do_execveat_common definition, got {len(exec_matches)}")
+          if exec_call not in exec_text:
+              m = exec_matches[0]
+              insertion = "\n#ifdef CONFIG_KSU\n\t" + exec_call + "\n#endif\n"
+              exec_text = exec_text[:m.end()] + insertion + exec_text[m.end():]
+              exec_path.write_text(exec_text)
+
+          add_decl_before("fs/open.c", r"(?m)^(?:static\s+)?(?:long|int)\s+do_faccessat\s*\(",
+              "extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,\n"
+              "        int *mode, int *flags);")
+          p = root / "fs/open.c"
+          text = p.read_text()
+          faccessat_pattern = r"(?m)^SYSCALL_DEFINE3\s*\(\s*faccessat\b[^)]*\)\s*\{"
+          faccessat_matches = list(re.finditer(faccessat_pattern, text, re.S))
+          faccessat_call = "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);"
+          if len(faccessat_matches) != 1:
+              raise SystemExit(f"Expected one faccessat syscall definition, got {len(faccessat_matches)}")
+          if faccessat_call not in text:
+              fm = faccessat_matches[0]
+              insertion = "\n#ifdef CONFIG_KSU\n\t" + faccessat_call + "\n#endif\n"
+              text = text[:fm.end()] + insertion + text[fm.end():]
+              p.write_text(text)
+
+          add_decl_before("fs/read_write.c", r"SYSCALL_DEFINE3\s*\(\s*read\b",
+              "extern void ksu_handle_sys_read(unsigned int fd);")
+          p = root / "fs/read_write.c"
+          text = p.read_text()
+          target = "return ksys_read(fd, buf, count);"
+          call = "ksu_handle_sys_read(fd);"
+          if call not in text:
+              if text.count(target) != 1:
+                  raise SystemExit(f"Expected one ksys_read return in fs/read_write.c, got {text.count(target)}")
+              guarded_call = "#ifdef CONFIG_KSU\n\t" + call + "\n#endif\n\t" + target
+              text = text.replace(target, guarded_call, 1)
+              p.write_text(text)
+
+          add_decl_before("fs/stat.c", r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b",
+              "extern int ksu_handle_stat(int *dfd, const char __user **filename_user,\n"
+              "        int *flags);\n"
+              "extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr);")
+          inject_after_decl("fs/stat.c",
+              r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b[^)]*\)\s*\{",
+              "int error;",
+              "ksu_handle_stat(&dfd, &filename, &flag);")
+          inject_after_regex("fs/stat.c",
+              r"(?m)^SYSCALL_DEFINE2\s*\(\s*(?:newfstat|fstat)\b[^)]*\)\s*\{",
+              r"if\s*\(!error\)\s*error\s*=\s*cp_new_stat\s*\(\s*&stat\s*,\s*statbuf\s*\)\s*;",
+              "ksu_handle_newfstat_ret(&fd, &statbuf);")
+          p = root / "fs/stat.c"
+          text = p.read_text()
+          fstat64_pattern = r"(?m)^SYSCALL_DEFINE2\s*\(\s*fstat64\b[^)]*\)\s*\{"
+          if re.search(fstat64_pattern, text):
+              decl = "extern void ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_ptr);"
+              if decl not in text:
+                  marker = re.search(fstat64_pattern, text)
+                  text = text[:marker.start()] + "#ifdef CONFIG_KSU\n" + decl + "\n#endif\n\n" + text[marker.start():]
+              if "ksu_handle_fstat64_ret(&fd, &statbuf);" not in text:
+                  fm = re.search(fstat64_pattern, text)
+                  body_end = text.find("\n}", fm.end())
+                  body = text[fm.end():body_end]
+                  sm = re.search(r"if\s*\(!error\)\s*error\s*=\s*cp_new_stat64\s*\(\s*&stat\s*,\s*statbuf\s*\)\s*;", body, re.S)
+                  if not sm:
+                      raise SystemExit("fstat64 exists but cp_new_stat64 success path was not found")
+                  pos = fm.end() + sm.end()
+                  text = text[:pos] + "\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\tksu_handle_fstat64_ret(&fd, &statbuf);\n#endif\n" + text[pos:]
+              p.write_text(text)
+
+          add_decl_before("drivers/input/input.c", r"(?m)^void input_event\s*\(",
+              "extern bool ksu_input_hook;\n"
+              "extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);")
+          inject_after_decl("drivers/input/input.c",
+              r"(?m)^void input_event\s*\([^)]*\)\s*\{",
+              "unsigned long flags;",
+              "if (unlikely(ksu_input_hook))\n"
+              "\t\tksu_handle_input_handle_event(&type, &code, &value);")
+
+          p = root / "drivers/Makefile"
+          text = p.read_text()
+          if "obj-$(CONFIG_KSU) += kernelsu/" not in text:
+              p.write_text(text.rstrip() + "\n\nobj-$(CONFIG_KSU) += kernelsu/\n")
+
+          p = root / "drivers/Kconfig"
+          text = p.read_text()
+          source_line = 'source "drivers/kernelsu/Kconfig"'
+          if source_line not in text:
+              idx = text.rfind("endmenu")
+              if idx < 0:
+                  raise SystemExit("drivers/Kconfig has no endmenu")
+              text = text[:idx] + source_line + "\n\n" + text[idx:]
+              p.write_text(text)
+
+          p = root / "arch/arm64/configs/gta7lite_defconfig"
+          text = p.read_text()
+          if "CONFIG_KSU=y" not in text:
+              text += "\n# KernelSU Next\nCONFIG_KSU=y\nCONFIG_KSU_MANUAL_HOOK=y\n"
+          elif "CONFIG_KSU_MANUAL_HOOK=y" not in text:
+              text += "\nCONFIG_KSU_MANUAL_HOOK=y\n"
+          p.write_text(text)
+          print("DONE")
           PY
-          echo "NOTE: This workflow is a scaffold; full Python reproduction of the exact workflow step should be copied verbatim from t225-beye4-kernelsu-compile-test.yml for audit fidelity." | tee c104_out/REPRO_NOTES.txt
-          # Generate diffs for key files
-          mkdir -p c104_out/diffs/fs c104_out/diffs/drivers c104_out/diffs/arch
-          diff -u c104_out/before/fs/stat.c work/source_copy/fs/stat.c > c104_out/diffs/fs/stat.c.diff || true
-          diff -u c104_out/before/fs/open.c work/source_copy/fs/open.c > c104_out/diffs/fs/open.c.diff || true
-          diff -u c104_out/before/fs/exec.c work/source_copy/fs/exec.c > c104_out/diffs/fs/exec.c.diff || true
-          diff -u c104_out/before/fs/read_write.c work/source_copy/fs/read_write.c > c104_out/diffs/fs/read_write.c.diff || true
-          diff -u c104_out/before/drivers/input.c work/source_copy/drivers/input/input.c > c104_out/diffs/drivers/input.c.diff 2>&1 || true
-          echo "Diffs generated (may be empty if no changes applied by scaffold)."
+          echo "INTEGRATION_APPLIED" | tee ../c104_out/evidence/integration-applied.txt
+
+      - name: Snapshot AFTER and generate diffs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
+            if [ -f "work/source_copy/$f" ]; then
+              mkdir -p "c104_out/after/$(dirname "$f")"
+              cp -a "work/source_copy/$f" "c104_out/after/$f"
+            else
+              echo "MISSING_AFTER:$f" | tee -a c104_out/evidence/missing-after.txt
+            fi
+          done
+          (cd work/source_copy && sha256sum fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig 2>/dev/null) | tee ../../c104_out/evidence/after-sha256.txt || true
+          # Generate unified diffs
+          mkdir -p c104_out/diffs
+          for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
+            diff -u "c104_out/before/$f" "c104_out/after/$f" > "c104_out/diffs/${f//\//__}.diff" || true
+          done
+          echo "DIFFS_GENERATED" | tee c104_out/evidence/diffs-generated.txt
 
       - name: Upload C104 artifact
         uses: actions/upload-artifact@v4
