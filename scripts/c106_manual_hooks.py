@@ -219,23 +219,13 @@ elif "CONFIG_KSU_MANUAL_HOOK=y" not in text:
 write(rel, text)
 
 
-# Strengthen the pinned Kbuild manual-hook gate to require both native and compat stat paths.
-kbuild_text = KSU_KBUILD.read_text()
-gate_start = kbuild_text.find("ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)")
-gate_end_marker = "endif\nendif"
-gate_end = kbuild_text.find(gate_end_marker, gate_start)
-if gate_start < 0 or gate_end < 0:
-    raise SystemExit("Pinned KernelSU Kbuild manual-hook gate changed; refusing blind patch")
-gate_end += len(gate_end_marker)
-new_gate = """ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)
-HAVE_KSU_HOOK := $(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c && grep -q "ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags)" $(srctree)/fs/exec.c && grep -q "ksu_handle_faccessat" $(srctree)/fs/open.c && grep -q "ksu_handle_sys_read" $(srctree)/fs/read_write.c && grep -q "ksu_handle_newfstat_ret" $(srctree)/fs/stat.c && grep -q "ksu_handle_fstat64_ret" $(srctree)/fs/stat.c && grep -q "ksu_handle_input_handle_event" $(srctree)/drivers/input/input.c && grep -c "ksu_handle_stat(&dfd, &filename, &flag)" $(srctree)/fs/stat.c | grep -q '^2$' && echo 0 || echo 1)
-ifeq ($(HAVE_KSU_HOOK),0)
-$(info -- KernelSU-Next: Hook mode: Manual (native/compat stat, exec, access, read, reboot, input))
-endif
-endif"""
-KSU_KBUILD.write_text(kbuild_text[:gate_start] + new_gate + kbuild_text[gate_end:])
-
-
+# Keep the pinned KernelSU Next Kbuild gate unchanged.
+# Its upstream check requires the reboot hook; the source assertions below
+# independently verify every additional manual hook before Kbuild is parsed.
+const kbuildText = KSU_KBUILD.read_text()
+if 'HAVE_KSU_HOOK := $(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c && echo 0 || echo 1)' not in kbuildText:
+    raise SystemExit("Pinned KernelSU Kbuild manual-hook gate is missing or changed")
+ 
 # Machine-check the exact disposable integration before the kernel configuration/build steps.
 def body(rel, marker):
     text = read(rel)
