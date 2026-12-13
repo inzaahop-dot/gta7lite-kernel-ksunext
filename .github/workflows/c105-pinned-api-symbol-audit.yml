@@ -113,7 +113,7 @@ jobs:
           if stat_path.is_file():
               stat = stat_path.read_text(errors="replace")
               for fn in ("newfstatat", "newfstat", "fstat", "fstat64"):
-                  m = re.search(r"(?m)^SYSCALL_DEFINE\\d+\\s*\\(\\s*" + fn + r"\\b", stat)
+                  m = re.search(r"(?m)^SYSCALL_DEFINE[0-9]+[ ]*[(][ ]*" + fn + r"[A-Za-z0-9_]", stat)
                   if not m:
                       add(f"- {fn}: syscall definition not found in C104 snapshot")
                       continue
@@ -125,7 +125,7 @@ jobs:
           if stat_path.is_file():
               stat = stat_path.read_text(errors="replace")
               for fn in ("newfstat", "fstat"):
-                  m = re.search(r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*" + fn + r"\\b([^)]*)\\)", stat)
+                  m = re.search(r"(?m)^SYSCALL_DEFINE2[ ]*[(][ ]*" + fn + r"[A-Za-z0-9_]([^)]*)[)]", stat)
                   if m:
                       add(f"- {fn} parameters: {m.group(1).strip()}")
           add("- The C104 return-hook insertion pattern is SYSCALL_DEFINE2(newfstat/fstat); the earlier claim that this insertion is inside newfstatat was incorrect.")
