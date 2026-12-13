@@ -212,7 +212,7 @@ jobs:
           """
           text = one(text, "void input_event(struct input_dev *dev,", input_decl + "void input_event(struct input_dev *dev,", "input declarations")
           write(rel, text)
-          patch_after_open(rel, "\nvoid input_event(struct input_dev *dev,",
+          patch_function(rel, "void input_event(struct input_dev *dev,",
               "\tunsigned long flags;",
               "\tunsigned long flags;\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_input_hook))\n\t\tksu_handle_input_handle_event(&type, &code, &value);\n#endif",
               "input hook")
