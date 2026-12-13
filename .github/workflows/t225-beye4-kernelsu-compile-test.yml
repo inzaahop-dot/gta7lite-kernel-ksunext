@@ -907,6 +907,17 @@ jobs:
           grep -E '^(CONFIG_KSU=y|CONFIG_KSU_MANUAL_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
           grep -q '^CONFIG_KSU=y$' source/out/.config
           grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+          for expected in \
+            'CONFIG_CC_IS_CLANG=y' \
+            'CONFIG_GCC_VERSION=0' \
+            'CONFIG_CLANG_VERSION=110001' \
+            'CONFIG_LD_IS_LLD=y' \
+            'CONFIG_TOOLS_SUPPORT_RELR=y'; do
+            grep -Fxq "$expected" source/out/.config || {
+              echo "::error::Stock Clang/LLD configuration mismatch: expected $expected"
+              exit 1
+            }
+          done
           for symbol in LD_IS_LLD TOOLS_SUPPORT_RELR; do
             if grep -qE "^config ${symbol}$" source/init/Kconfig; then
               grep -qx "CONFIG_${symbol}=y" source/out/.config || {
