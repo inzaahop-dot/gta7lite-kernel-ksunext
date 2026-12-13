@@ -271,10 +271,10 @@ jobs:
               report.append(f"- {'PASS' if condition else 'FAIL'}: {label}")
 
           st = (root / "fs/stat.c").read_text()
-          check("native newfstatat path hook", "ksu_handle_stat(&dfd, &filename, &flag);" in body("fs/stat.c", "SYSCALL_DEFINE4(newfstatat"))
-          check("compat fstatat64 path hook", "ksu_handle_stat(&dfd, &filename, &flag);" in body("fs/stat.c", "SYSCALL_DEFINE4(fstatat64"))
-          check("native newfstat return hook", "ksu_handle_newfstat_ret(&fd, &statbuf);" in body("fs/stat.c", "SYSCALL_DEFINE2(newfstat,"))
-          check("compat fstat64 return hook", "ksu_handle_fstat64_ret(&fd, &statbuf);" in body("fs/stat.c", "SYSCALL_DEFINE2(fstat64,"))
+          check("native newfstatat path hook", "ksu_handle_stat(&dfd, &filename, &flag);" in body("fs/stat.c", "\nSYSCALL_DEFINE4(newfstatat"))
+          check("compat fstatat64 path hook", "ksu_handle_stat(&dfd, &filename, &flag);" in body("fs/stat.c", "\nSYSCALL_DEFINE4(fstatat64"))
+          check("native newfstat return hook", "ksu_handle_newfstat_ret(&fd, &statbuf);" in body("fs/stat.c", "\nSYSCALL_DEFINE2(newfstat,"))
+          check("compat fstat64 return hook", "ksu_handle_fstat64_ret(&fd, &statbuf);" in body("fs/stat.c", "\nSYSCALL_DEFINE2(fstat64,"))
 
           ex = (root / "fs/exec.c").read_text()
           exbody = body("fs/exec.c", "static int __do_execve_file(")
