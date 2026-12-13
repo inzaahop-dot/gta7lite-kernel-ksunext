@@ -269,7 +269,7 @@ jobs:
           p.write_text(text)
           print("DONE")
           PY
-          echo "INTEGRATION_APPLIED" | tee ../c104_out/evidence/integration-applied.txt
+          echo "INTEGRATION_APPLIED" | tee ../../c104_out/evidence/integration-applied.txt
 
       - name: Snapshot AFTER and generate diffs
         shell: bash
