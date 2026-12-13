@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: c106-corrected-t225-hooks
+  group: c106-corrected-t225-hooks-v2
   cancel-in-progress: false
 
 jobs:
