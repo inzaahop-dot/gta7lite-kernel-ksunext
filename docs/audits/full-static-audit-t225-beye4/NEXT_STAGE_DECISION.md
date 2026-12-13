@@ -72,3 +72,32 @@ C9 performed the read-only pass requested above: the five ext4 partitions were r
 **Still blocking:** AP origin authenticity, DTBO trailer signature and SKZ/EUR selection, Samsung AVB trust anchor, descriptors for `bootloader`/`lk`/`tee1`/`prism`/`optics`, modified-boot acceptance, recovery exercise, and runtime.
 
 **Safest next step:** remain read-only. The highest-value additions are a read-only record from a real SM-T225 (Download-mode product/CSC/warranty fields or authorized `getprop`/boot log), a second independent source for the same BEYE4 AP to cross-check its SHA-256, and hash checks of matching BL/CP/CSC packages if restore readiness is required. No flash, unlock, AVB bypass, boot image or installer is authorized by this decision.
+
+## C10 final target compatibility update — 2026-12-13
+
+C10 completed the read-only static evidence pass: full `.ko` inventory, boot/recovery boundary maps, LP metadata vs boot-slot reconciliation, DTBO trailer structural map, AVB evidence precision, kernel build audit, restore provenance, repository hygiene, and the consolidated matrix/final report.
+
+| Gate | C10 status | Basis |
+|---|---|---|
+| AP identity / internal integrity | **PASS** | Size 5,915,494,525; SHA-256 `a235b591…eb2b8f`; footer MD5 equals tar-body MD5. |
+| AP authenticity | **BLOCKED** | No trusted Samsung reference. |
+| Target OS / product identity | **PASS** | Ext4 readback (SM-T225 / gta7lite / Android 14 / MT6765). |
+| CSC identity | **PARTIAL** | SKZ from AP naming only; BL/CP/CSC not re-verified. |
+| LP metadata / slot layout | **PASS (LP), PARTIAL (slot)** | LP structure PASS; slot status A-only is a static inference only. |
+| DTBO payload identity | **PASS** | Byte-identical to CI overlay. |
+| DTBO trailer signature | **BLOCKED** | Structural map only; no signature validation. |
+| DTBO selection | **BLOCKED** | No rule found; entry id/rev/custom all zero. |
+| Kernel config parity | **PASS** | Exactly six KSU options, zero non-KSU changes. |
+| Kernel build reproducibility | **PASS** (recorded runs) | #346/#349 identical vmlinux/Image.gz/Module.symvers; C10 did not re-run CI. |
+| Kernel ABI (static) | **PASS** | 10 AP vendor modules, 983 `__versions` entries, 0 CRC mismatches, `module_layout=0xa6405d15`. |
+| AVB internal consistency | **PASS** | Header hashes MATCH, RSA-4096 signatures Verified OK, boot/recovery salted hashes MATCH, five dm-verity roots MATCH. |
+| AVB OEM trust anchor | **BLOCKED** | Embedded key only. |
+| Boot/recovery image boundaries | **PASS** | Full region maps produced. |
+| Recovery provenance | **PARTIAL** | Stock recovery present and AVB-covered; BL/CP/CSC not verified. |
+| Restore readiness | **BLOCKED** | No restore exercised. |
+| Modified boot acceptance | **BLOCKED** | No signed custom boot. |
+| Runtime / KernelSU manager / module loading | **NOT TESTED** | No target device. |
+
+**Overall: HOLD.** `READY TO FLASH` is not assigned.
+
+Key C10 artifacts: `C10_ABI_COMPLETE_REPORT.md`, `C10_BOOT_RECOVERY_BOUNDARY_REPORT.md`, `C10_SLOT_LAYOUT_REPORT.md`, `C10_DTBO_TRAILER_REPORT.md`, `C10_AVB_EVIDENCE_REPORT.md`, `C10_KERNEL_BUILD_REPORT.md`, `C10_RESTORE_READINESS_REPORT.md`, `C10_REPOSITORY_AUDIT.md`, and `C10_FINAL_REPORT.md` in `docs/audits/`.
