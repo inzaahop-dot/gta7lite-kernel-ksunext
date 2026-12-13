@@ -756,10 +756,15 @@ jobs:
           test -x toolchain/bin/clang
           test -x toolchain/bin/clang++
           test -x toolchain/bin/ld.lld
+          test -x toolchain/bin/llvm-nm
+          test -x toolchain/bin/llvm-objcopy
           toolchain/bin/clang --version > evidence/clang-version.txt
           grep -q '11.0.1' evidence/clang-version.txt
           grep -q 'r383902' evidence/clang-version.txt
           toolchain/bin/ld.lld --version > evidence/lld-version.txt
+          toolchain/bin/llvm-nm --version > evidence/llvm-nm-version.txt
+          toolchain/bin/llvm-objcopy --version > evidence/llvm-objcopy-version.txt
+          cp evidence/lld-version.txt evidence/kernel-linker-version.txt
           find toolchain/bin -maxdepth 1 -type f -o -type l | sort > evidence/toolchain-bin-files.txt
           for tool in ar as ld nm objcopy objdump ranlib readelf size strings strip; do
             if [ ! -x "toolchain/bin/aarch64-linux-gnu-$tool" ]; then
@@ -876,6 +881,18 @@ jobs:
           CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+          LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld"
+          NM="$GITHUB_WORKSPACE/toolchain/bin/llvm-nm"
+          OBJCOPY="$GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy"
+          KBUILD_TOOLS=("LD=$LD" "NM=$NM" "OBJCOPY=$OBJCOPY")
+          {
+            echo "Kernel linker: $LD"
+            "$LD" --version
+            echo "Symbol tool: $NM"
+            "$NM" --version | head -n 1
+            echo "Object copier: $OBJCOPY"
+            "$OBJCOPY" --version | head -n 1
+          } > evidence/linker-toolchain-audit.txt
           # Start from the captured SM-T225 BEYE4 running-kernel config for BOTH
           # the stock ABI baseline and the KernelSU build. Only enable KSU options.
           mkdir -p source/out
@@ -884,11 +901,24 @@ jobs:
           source/scripts/config --file source/out/.config --enable KSU_MANUAL_HOOK
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
+            "${KBUILD_TOOLS[@]}" \
             CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
             olddefconfig 2>&1 | tee evidence/configure.log
           grep -E '^(CONFIG_KSU=y|CONFIG_KSU_MANUAL_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
           grep -q '^CONFIG_KSU=y$' source/out/.config
           grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+          for symbol in LD_IS_LLD TOOLS_SUPPORT_RELR; do
+            if grep -qE "^config ${symbol}$" source/init/Kconfig; then
+              grep -qx "CONFIG_${symbol}=y" source/out/.config || {
+                echo "::error::Expected ${symbol}=y with the pinned LLVM toolchain."
+                exit 1
+              }
+            fi
+          done
+          if grep -qx 'CONFIG_LTO_CLANG=y' source/out/.config; then
+            echo "::error::Unexpected LTO enablement; stock BEYE4 has LTO disabled."
+            exit 1
+          fi
           if grep -n 'warning:' evidence/configure.log; then
             echo "::error::Kconfig configuration still emits warnings after semantic repair."
             exit 1
@@ -907,12 +937,12 @@ jobs:
           grep -q '^config CC_OPTIMIZE_FOR_SIZE$' source/init/Kconfig
           source/scripts/config --file source/out/.config --enable CC_OPTIMIZE_FOR_SIZE
           source/scripts/config --file source/out/.config --disable CC_OPTIMIZE_FOR_PERFORMANCE
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${KBUILD_TOOLS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           grep -E '^(CONFIG_CC_OPTIMIZE_FOR_SIZE=y|CONFIG_HZ=|CONFIG_HZ_[0-9]+=|CONFIG_PREEMPT|CONFIG_NO_HZ|CONFIG_CPU_FREQ|CONFIG_CPU_FREQ_GOV|CONFIG_ZRAM|CONFIG_ZSMALLOC|CONFIG_LZ4)' source/out/.config | tee evidence/kernel-size-config-audit.txt
           grep -q '^CONFIG_CC_OPTIMIZE_FOR_SIZE=y$' source/out/.config
           ! grep -q '^CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y$' source/out/.config
           expected_release="4.19.191-28847731-abT225XXSBEYE4"
-          actual_release="$(make -s -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 kernelrelease)"
+          actual_release="$(make -s -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 "${KBUILD_TOOLS[@]}" kernelrelease)"
           if [ "$actual_release" != "$expected_release" ]; then
             echo "::error::Kernel release mismatch: expected $expected_release, got $actual_release"
             exit 1
@@ -921,6 +951,7 @@ jobs:
           # Install target UAPI headers before compiling KernelSU Next's preinit runner.
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
+            "${KBUILD_TOOLS[@]}" \
             CLANG_TRIPLE=aarch64-linux-gnu- headers_install
           test -s source/out/usr/include/linux/unistd.h
 
@@ -1038,19 +1069,23 @@ jobs:
           CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+          LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld"
+          NM="$GITHUB_WORKSPACE/toolchain/bin/llvm-nm"
+          OBJCOPY="$GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy"
+          KBUILD_TOOLS=("LD=$LD" "NM=$NM" "OBJCOPY=$OBJCOPY")
           cp source/out/.config evidence/kernel-config-ksu
           rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
           cp T225-stock-config.txt source/out/.config
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${KBUILD_TOOLS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           grep -q CONFIG_MODVERSIONS=y source/out/.config
           rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${KBUILD_TOOLS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
           test -s source/out/kernel/module.symtypes
           cp source/out/kernel/module.symtypes evidence/module-stock-config.symtypes
           cp evidence/kernel-config-ksu source/out/.config
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${KBUILD_TOOLS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           rm -f source/out/kernel/module.o source/out/kernel/.module.o.cmd source/out/kernel/module.symtypes
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
+          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${KBUILD_TOOLS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- KBUILD_SYMTYPES=1 kernel/module.o
           test -s source/out/kernel/module.symtypes
           cp source/out/kernel/module.symtypes evidence/module-kernelsu-config.symtypes
           if ! diff -u evidence/module-stock-config.symtypes evidence/module-kernelsu-config.symtypes > evidence/module-symtypes.diff; then
@@ -1068,7 +1103,7 @@ jobs:
           } > evidence/module-layout-symtypes-audit.txt
           cat evidence/module-layout-symtypes-audit.txt
           cp evidence/kernel-config-ksu source/out/.config
-          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" "${KBUILD_TOOLS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
           test -s source/out/.config
       - name: Build stock-config ABI control (KernelSU disabled)
         if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-beye4-c106-compile-preflight'
@@ -1130,6 +1165,10 @@ jobs:
           CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCC="$CC"
           HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+          LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld"
+          NM="$GITHUB_WORKSPACE/toolchain/bin/llvm-nm"
+          OBJCOPY="$GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy"
+          KBUILD_TOOLS=("LD=$LD" "NM=$NM" "OBJCOPY=$OBJCOPY")
           grep -Fxq 'CONFIG_KSU=y' source/out/.config
           grep -Fxq 'CONFIG_KSU_MANUAL_HOOK=y' source/out/.config
 
@@ -1139,6 +1178,7 @@ jobs:
           # but does not compile KSU objects or depend on generated SELinux flask.h.
           make -n -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
+            "${KBUILD_TOOLS[@]}" \
             CLANG_TRIPLE=aarch64-linux-gnu- drivers/kernelsu/ > evidence/ksu-kbuild-dry-run.txt 2>&1
 
           grep -q 'static int can_umount' source/fs/namespace.c
@@ -1176,17 +1216,30 @@ jobs:
           CC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCC="$GITHUB_WORKSPACE/toolchain/bin/clang"
           HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
+          LD="$GITHUB_WORKSPACE/toolchain/bin/ld.lld"
+          NM="$GITHUB_WORKSPACE/toolchain/bin/llvm-nm"
+          OBJCOPY="$GITHUB_WORKSPACE/toolchain/bin/llvm-objcopy"
+          KBUILD_TOOLS=("LD=$LD" "NM=$NM" "OBJCOPY=$OBJCOPY")
           {
             echo "CC=$CC"
             echo "HOSTCC=$HOSTCC"
             echo "HOSTCXX=$HOSTCXX"
             echo "CROSS_COMPILE=$CROSS_COMPILE"
+            echo "LD=$LD"
+            echo "NM=$NM"
+            echo "OBJCOPY=$OBJCOPY"
             echo "CCACHE=disabled-for-ABI-reproducibility"
           } > evidence/compile-toolchain-environment.txt
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
+            "${KBUILD_TOOLS[@]}" \
             CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
             -j2 2>&1 | tee evidence/kernel-build.log
+          if ! grep -Fq "$LD" source/out/.vmlinux.cmd; then
+            echo "::error::KernelSU build did not use the pinned AOSP LLD linker."
+            cat source/out/.vmlinux.cmd 2>/dev/null || true
+            exit 1
+          fi
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -lW source/out/vmlinux > evidence/vmlinux-program-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-readelf" -SW source/out/vmlinux > evidence/vmlinux-section-headers.txt
           "$GITHUB_WORKSPACE/toolchain/bin/aarch64-linux-gnu-nm" -A source/out/drivers/power/supply/mt6359_battery.ko source/out/sound/soc/codecs/mt6359-accdet.ko > evidence/duplicate-export-module-symbols.txt || true
