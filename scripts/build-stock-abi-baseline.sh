@@ -46,9 +46,26 @@ make -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
 
 grep -qx '^CONFIG_MODULES=y$' "$OUT/.config"
 grep -qx '^CONFIG_MODVERSIONS=y$' "$OUT/.config"
-grep -qx '^# CONFIG_KSU is not set
+if ! grep -Fxq '# CONFIG_KSU is not set' "$OUT/.config" || ! grep -Fxq '# CONFIG_KSU_MANUAL_HOOK is not set' "$OUT/.config"; then
   echo "::error::KernelSU remains enabled in stock-config control build."
-  grep -E '^CONFIG_KSU(_MANUAL_HOOK)?=' "$OUT/.config" || true
+  grep -E '^(CONFIG_KSU|# CONFIG_KSU)' "$OUT/.config" || true
+  exit 1
+fi
+
+# Match the captured device toolchain configuration in both ABI builds.
+for expected in \
+  'CONFIG_CC_IS_CLANG=y' \
+  'CONFIG_GCC_VERSION=0' \
+  'CONFIG_CLANG_VERSION=110001' \
+  'CONFIG_LD_IS_LLD=y' \
+  'CONFIG_TOOLS_SUPPORT_RELR=y'; do
+  if ! grep -Fxq "$expected" "$OUT/.config"; then
+    echo "::error::Stock ABI baseline toolchain config mismatch: expected $expected"
+    exit 1
+  fi
+done
+if grep -qx 'CONFIG_LTO_CLANG=y' "$OUT/.config"; then
+  echo "::error::LTO must remain disabled for the captured BEYE4 config."
   exit 1
 fi
 
