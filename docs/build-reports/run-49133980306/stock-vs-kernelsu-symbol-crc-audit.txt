@@ -1,0 +1,10 @@
+Stock-config vs KernelSU Module.symvers CRC compatibility
+Stock exported symbols: 12601
+KernelSU exported symbols: 12601
+Stock duplicate conflicting names: 0
+KernelSU duplicate conflicting names: 0
+Stock symbols absent from KernelSU: 0
+Shared symbols with CRC mismatch: 0
+KernelSU-only symbols: 0
+
+RESULT: PASS

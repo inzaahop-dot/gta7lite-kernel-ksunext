@@ -1,0 +1,13 @@
+PASS: native newfstatat
+PASS: compat fstatat64
+PASS: native newfstat return
+PASS: compat fstat64 return
+PASS: exec documented site
+PASS: exec NULL guard
+PASS: no exec duplicate
+PASS: faccessat
+PASS: read
+PASS: reboot
+PASS: input
+PASS: Kconfig/Makefile wiring
+PASS: reboot prototype formatting
