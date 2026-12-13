@@ -44,9 +44,8 @@ jobs:
           test -f work/delta-outer/T225XXSBEYE4_kernel.tar.gz
           tar -xzf work/t220-outer/Kernel.tar.gz -C source --no-same-owner --no-same-permissions
           tar -xzf work/delta-outer/T225XXSBEYE4_kernel.tar.gz -C source --strip-components=1 --no-same-owner --no-same-permissions
-          chmod -R u+rwX source
           echo "SOURCE_EXTRACTED_OK" | tee c104_out/evidence/source-extracted.txt
-          (cd source && find fs -maxdepth 1 -type f -name 'stat.c' -o -name 'open.c' -o -name 'exec.c' -o -name 'read_write.c' -o -name 'namei.c' | sort) | tee c104_out/evidence/key-fs-files.txt
+          (cd source && find fs -maxdepth 1 -type f \( -name 'stat.c' -o -name 'open.c' -o -name 'exec.c' -o -name 'read_write.c' -o -name 'namei.c' \) | sort) | tee c104_out/evidence/key-fs-files.txt
 
       - name: Pin KernelSU Next source (e5f5ec9)
         shell: bash
@@ -56,21 +55,35 @@ jobs:
           git -C work/KernelSU-Next checkout --detach e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
           test "$(git -C work/KernelSU-Next rev-parse HEAD)" = "e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a"
           git -C work/KernelSU-Next log -1 --oneline > c104_out/evidence/kernelsu-pinned-commit.txt
-          cp -a work/KernelSU-Next/kernel/Kbuild c104_out/evidence/ksu-Kbuild.pinned.txt || true
+          test -f work/KernelSU-Next/kernel/Kbuild
+          cp -a work/KernelSU-Next/kernel/Kbuild c104_out/evidence/ksu-Kbuild.pinned.txt
 
       - name: Snapshot BEFORE
         shell: bash
         run: |
           set -euo pipefail
-          for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
-            if [ -f "source/$f" ]; then
-              mkdir -p "c104_out/before/$(dirname "$f")"
-              cp -a "source/$f" "c104_out/before/$f"
-            else
-              echo "MISSING_BEFORE:$f" | tee -a c104_out/evidence/missing-before.txt
-            fi
+          files=(
+            fs/stat.c
+            fs/open.c
+            fs/exec.c
+            fs/read_write.c
+            kernel/reboot.c
+            drivers/input/input.c
+            drivers/Makefile
+            drivers/Kconfig
+            arch/arm64/configs/gta7lite_defconfig
+          )
+          : > c104_out/evidence/source-file-list.txt
+          for f in "${files[@]}"; do
+            test -f "source/$f"
+            printf '%s\n' "$f" | tee -a c104_out/evidence/source-file-list.txt
+            mkdir -p "c104_out/before/$(dirname "$f")"
+            cp -a "source/$f" "c104_out/before/$f"
+            test -f "c104_out/before/$f"
           done
-          (cd source && sha256sum fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig 2>/dev/null) | tee c104_out/evidence/before-sha256.txt || true
+          test "${#files[@]}" -eq 9
+          (cd source && sha256sum "${files[@]}") | tee c104_out/evidence/before-sha256.txt
+          test "$(wc -l < c104_out/evidence/before-sha256.txt)" -eq 9
 
       - name: Apply KernelSU manual-hook integration (exact reproduction) on disposable copy
         shell: bash
@@ -78,6 +91,7 @@ jobs:
           set -euo pipefail
           rm -rf work/source_copy
           cp -a source work/source_copy
+          chmod -R u+rwX work/source_copy
           cd work/source_copy
           python3 <<'PY'
           from pathlib import Path
@@ -275,24 +289,146 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          files=(
+            fs/stat.c
+            fs/open.c
+            fs/exec.c
+            fs/read_write.c
+            kernel/reboot.c
+            drivers/input/input.c
+            drivers/Makefile
+            drivers/Kconfig
+            arch/arm64/configs/gta7lite_defconfig
+          )
           for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
-            if [ -f "work/source_copy/$f" ]; then
-              mkdir -p "c104_out/after/$(dirname "$f")"
-              cp -a "work/source_copy/$f" "c104_out/after/$f"
-            else
-              echo "MISSING_AFTER:$f" | tee -a c104_out/evidence/missing-after.txt
-            fi
+            test -f "work/source_copy/$f"
+            mkdir -p "c104_out/after/$(dirname "$f")"
+            cp -a "work/source_copy/$f" "c104_out/after/$f"
+            test -f "c104_out/after/$f"
           done
-          (cd work/source_copy && sha256sum fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig 2>/dev/null) | tee ../../c104_out/evidence/after-sha256.txt || true
+          (cd work/source_copy && sha256sum "${files[@]}") | tee c104_out/evidence/after-sha256.txt
+          test "$(wc -l < c104_out/evidence/after-sha256.txt)" -eq 9
           # Generate unified diffs
           mkdir -p c104_out/diffs
           for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
-            diff -u "c104_out/before/$f" "c104_out/after/$f" > "c104_out/diffs/${f//\//__}.diff" || true
+            diff_file="c104_out/diffs/${f//\//__}.diff"
+            if diff -u "c104_out/before/$f" "c104_out/after/$f" > "$diff_file"; then
+              diff_status=0
+            else
+              diff_status=$?
+            fi
+            if [ "$diff_status" -gt 1 ]; then
+              echo "diff failed for $f with exit code $diff_status" >&2
+              exit "$diff_status"
+            fi
+            test -s "$diff_file"
           done
+          test "$(find c104_out/diffs -maxdepth 1 -type f -name '*.diff' | wc -l)" -eq 9
           echo "DIFFS_GENERATED" | tee c104_out/evidence/diffs-generated.txt
+
+      - name: Validate C104 evidence
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          report=c104_out/evidence/validation-report.txt
+          log=c104_out/evidence/validation.log
+          mkdir -p c104_out/evidence
+          : > "$report"
+          : > "$log"
+          exec > >(tee -a "$log") 2>&1
+          failed=0
+          record_check() {
+            description=$1
+            shift
+            if "$@"; then
+              printf 'PASS: %s\n' "$description" | tee -a "$report"
+            else
+              printf 'FAIL: %s\n' "$description" | tee -a "$report"
+              failed=1
+            fi
+          }
+          count_lines_is() {
+            [ -f "$1" ] && [ "$(wc -l < "$1")" -eq "$2" ]
+          }
+          source_list_is_exact() {
+            [ -f "$1" ] && cmp -s <(printf '%s\n' \
+              fs/stat.c \
+              fs/open.c \
+              fs/exec.c \
+              fs/read_write.c \
+              kernel/reboot.c \
+              drivers/input/input.c \
+              drivers/Makefile \
+              drivers/Kconfig \
+              arch/arm64/configs/gta7lite_defconfig) "$1"
+          }
+          hash_paths_match_list() {
+            [ -f "$1" ] && [ -f "$2" ] &&
+              cmp -s <(awk '{print $2}' "$1") "$2"
+          }
+          marker_matches() {
+            [ -f "$1" ] && [ "$(cat "$1")" = "$2" ]
+          }
+          diff_count_is_nine() {
+            [ "$(find c104_out/diffs -maxdepth 1 -type f -name '*.diff' | wc -l)" -eq 9 ]
+          }
+          verify_saved_diff() {
+            file=$1
+            saved="c104_out/diffs/${file//\//__}.diff"
+            [ -s "$saved" ] || return 1
+            expected=$(mktemp)
+            if diff -u "c104_out/before/$file" "c104_out/after/$file" > "$expected"; then
+              diff_status=0
+            else
+              diff_status=$?
+            fi
+            if [ "$diff_status" -ne 1 ] || ! cmp -s "$expected" "$saved"; then
+              rm -f "$expected"
+              return 1
+            fi
+            rm -f "$expected"
+          }
+          files=(
+            fs/stat.c
+            fs/open.c
+            fs/exec.c
+            fs/read_write.c
+            kernel/reboot.c
+            drivers/input/input.c
+            drivers/Makefile
+            drivers/Kconfig
+            arch/arm64/configs/gta7lite_defconfig
+          )
+          record_check "source file list contains the exact nine expected paths" source_list_is_exact c104_out/evidence/source-file-list.txt
+          record_check "BEFORE SHA256 contains exactly nine records" count_lines_is c104_out/evidence/before-sha256.txt 9
+          record_check "AFTER SHA256 contains exactly nine records" count_lines_is c104_out/evidence/after-sha256.txt 9
+          record_check "BEFORE SHA256 paths match the source file list" hash_paths_match_list c104_out/evidence/before-sha256.txt c104_out/evidence/source-file-list.txt
+          record_check "AFTER SHA256 paths match the source file list" hash_paths_match_list c104_out/evidence/after-sha256.txt c104_out/evidence/source-file-list.txt
+          record_check "archive SHA256 evidence exists with two records" count_lines_is c104_out/evidence/archive-sha256.txt 2
+          record_check "INTEGRATION_APPLIED marker exists" test -s c104_out/evidence/integration-applied.txt
+          record_check "INTEGRATION_APPLIED marker content is correct" marker_matches c104_out/evidence/integration-applied.txt INTEGRATION_APPLIED
+          record_check "DIFFS_GENERATED marker exists" test -s c104_out/evidence/diffs-generated.txt
+          record_check "DIFFS_GENERATED marker content is correct" marker_matches c104_out/evidence/diffs-generated.txt DIFFS_GENERATED
+          for file in "${files[@]}"; do
+            record_check "source exists before transformation: $file" test -f "source/$file"
+            record_check "BEFORE snapshot exists: $file" test -f "c104_out/before/$file"
+            record_check "source exists after transformation: $file" test -f "work/source_copy/$file"
+            record_check "AFTER snapshot exists: $file" test -f "c104_out/after/$file"
+            record_check "diff is nonempty: $file" test -s "c104_out/diffs/${file//\//__}.diff"
+            record_check "diff matches the corresponding snapshots: $file" verify_saved_diff "$file"
+          done
+          record_check "exactly nine diff files exist" diff_count_is_nine
+          if [ "$failed" -eq 0 ]; then
+            printf 'RESULT: PASS\n' | tee -a "$report"
+          else
+            printf 'RESULT: FAIL\n' | tee -a "$report"
+          fi
+          exit "$failed"
 
       - name: Upload C104 artifact
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: c104-exact-t225-hook-integration-audit
           path: |
