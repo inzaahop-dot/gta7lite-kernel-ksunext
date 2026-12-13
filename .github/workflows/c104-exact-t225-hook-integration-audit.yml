@@ -70,7 +70,11 @@ jobs:
               echo "MISSING_BEFORE:$f" | tee -a c104_out/evidence/missing-before.txt
             fi
           done
-          (cd source && sha256sum fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig 2>/dev/null) | tee c104_out/evidence/before-sha256.txt || true
+          if [ -f c104_out/evidence/missing-before.txt ]; then
+            cat c104_out/evidence/missing-before.txt >&2
+            exit 1
+          fi
+          (cd source && sha256sum fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig) | tee c104_out/evidence/before-sha256.txt
 
       - name: Apply KernelSU manual-hook integration (exact reproduction) on disposable copy
         shell: bash
@@ -269,7 +273,7 @@ jobs:
           p.write_text(text)
           print("DONE")
           PY
-          echo "INTEGRATION_APPLIED" | tee ../c104_out/evidence/integration-applied.txt
+          echo "INTEGRATION_APPLIED" | tee ../../c104_out/evidence/integration-applied.txt
 
       - name: Snapshot AFTER and generate diffs
         shell: bash
@@ -283,12 +287,22 @@ jobs:
               echo "MISSING_AFTER:$f" | tee -a c104_out/evidence/missing-after.txt
             fi
           done
-          (cd work/source_copy && sha256sum fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig 2>/dev/null) | tee ../../c104_out/evidence/after-sha256.txt || true
+          if [ -f c104_out/evidence/missing-after.txt ]; then
+            cat c104_out/evidence/missing-after.txt >&2
+            exit 1
+          fi
+          (cd work/source_copy && sha256sum fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig) | tee c104_out/evidence/after-sha256.txt
           # Generate unified diffs
           mkdir -p c104_out/diffs
           for f in fs/stat.c fs/open.c fs/exec.c fs/read_write.c kernel/reboot.c drivers/input/input.c drivers/Makefile drivers/Kconfig arch/arm64/configs/gta7lite_defconfig; do
-            diff -u "c104_out/before/$f" "c104_out/after/$f" > "c104_out/diffs/${f//\//__}.diff" || true
+            diff_status=0
+            diff -u "c104_out/before/$f" "c104_out/after/$f" > "c104_out/diffs/${f//\//__}.diff" || diff_status=$?
+            if [ "$diff_status" -gt 1 ]; then
+              echo "Failed to generate diff for $f (diff exit $diff_status)" >&2
+              exit "$diff_status"
+            fi
           done
+          test "$(find c104_out/diffs -maxdepth 1 -type f -name '*.diff' | wc -l)" -eq 9
           echo "DIFFS_GENERATED" | tee c104_out/evidence/diffs-generated.txt
 
       - name: Upload C104 artifact
