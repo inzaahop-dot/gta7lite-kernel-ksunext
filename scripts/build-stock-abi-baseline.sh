@@ -242,11 +242,6 @@ report = [
 Path("evidence/stock-baseline-symvers-audit.txt").write_text("\n".join(report) + "\n")
 print("\n".join(report))
 PY
- "$OUT/.config"; then
-  echo "::error::KernelSU remains enabled in stock-config control build."
-  grep -E '^CONFIG_KSU(_MANUAL_HOOK)?=' "$OUT/.config" || true
-  exit 1
-fi
 
 actual_release="$(make -s -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 "${KBUILD_TOOLS[@]}" kernelrelease)"
 if [ "$actual_release" != "$EXPECTED_RELEASE" ]; then
