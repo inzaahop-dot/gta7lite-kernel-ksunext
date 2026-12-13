@@ -11,9 +11,17 @@ CROSS_COMPILE="$ROOT/toolchain/bin/aarch64-linux-gnu-"
 CC="$ROOT/toolchain/bin/clang"
 HOSTCC="$CC"
 HOSTCXX="$ROOT/toolchain/bin/clang++"
+LD="$ROOT/toolchain/bin/ld.lld"
+NM="$ROOT/toolchain/bin/llvm-nm"
+OBJCOPY="$ROOT/toolchain/bin/llvm-objcopy"
+KBUILD_TOOLS=("LD=$LD" "NM=$NM" "OBJCOPY=$OBJCOPY")
 
 export PATH="$ROOT/toolchain/bin:$PATH"
 export ANDROID_MAJOR_VERSION=r
+for tool in "$LD" "$NM" "$OBJCOPY"; do
+  test -x "$tool"
+done
+"$LD" --version | grep -q '^LLD 11\.0\.1'
 
 test -s "$ROOT/T225-stock-config.txt"
 test -x "$SOURCE/scripts/config"
@@ -34,7 +42,7 @@ cp "$ROOT/T225-stock-config.txt" "$OUT/.config"
 
 make -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
   CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-  CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+  "${KBUILD_TOOLS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
 
 grep -qx '^CONFIG_MODULES=y$' "$OUT/.config"
 grep -qx '^CONFIG_MODVERSIONS=y$' "$OUT/.config"
@@ -45,7 +53,7 @@ if grep -Eq '^CONFIG_KSU=(y|m)$|^CONFIG_KSU_MANUAL_HOOK=(y|m)$' "$OUT/.config"; 
   exit 1
 fi
 
-actual_release="$(make -s -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 kernelrelease)"
+actual_release="$(make -s -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 "${KBUILD_TOOLS[@]}" kernelrelease)"
 if [ "$actual_release" != "$EXPECTED_RELEASE" ]; then
   echo "::error::Stock-config control release mismatch: $actual_release"
   exit 1
@@ -69,11 +77,16 @@ cp "$OUT/.config" "$EVIDENCE/kernel-config-stock-baseline"
 
 make -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 \
   CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
-  CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
+  "${KBUILD_TOOLS[@]}" CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
   -j2 2>&1 | tee "$EVIDENCE/stock-baseline-build.log"
 
 test -s "$OUT/Module.symvers"
 test -s "$OUT/modules.order"
+if ! grep -Fq "$LD" "$OUT/.vmlinux.cmd"; then
+  echo "::error::Stock ABI baseline did not use the pinned AOSP LLD linker."
+  cat "$OUT/.vmlinux.cmd" 2>/dev/null || true
+  exit 1
+fi
 cp "$OUT/Module.symvers" "$EVIDENCE/Module.symvers-stock-baseline"
 cp "$OUT/modules.order" "$EVIDENCE/modules.order-stock-baseline"
 
