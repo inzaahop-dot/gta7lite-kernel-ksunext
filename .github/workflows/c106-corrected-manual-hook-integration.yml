@@ -78,15 +78,15 @@ jobs:
               body2 = one(body, old, new, label)
               write(rel, text[:start] + body2 + text[end:])
 
-          def patch_after_open(rel, marker, insertion, label):
+          def patch_after_open(rel, marker, old, new, label):
               text = read(rel)
               start = text.find(marker)
               if start < 0 or text.find(marker, start + 1) >= 0:
                   raise SystemExit(f"{label}: function marker missing or ambiguous")
               open_brace = text.find("{", start)
-              if open_brace < 0:
-                  raise SystemExit(f"{label}: opening brace not found")
-              text = text[:open_brace+1] + insertion + text[open_brace+1:]
+              if open_brace < 0 or text[open_brace:open_brace+1] != old:
+                  raise SystemExit(f"{label}: opening brace anchor mismatch")
+              text = text[:open_brace] + new + text[open_brace+1:]
               write(rel, text)
 
           # fs/stat.c: common declarations, native path rewrite, native return hook,
