@@ -144,7 +144,8 @@ report = [
 Path("evidence/stock-baseline-symvers-audit.txt").write_text("\n".join(report) + "\n")
 print("\n".join(report))
 PY
- "$OUT/.config"
+
+# Reconfirm the generated stock config retained the pinned compiler/linker.
 for expected in \
   'CONFIG_CC_IS_CLANG=y' \
   'CONFIG_GCC_VERSION=0' \
@@ -160,9 +161,9 @@ if grep -qx 'CONFIG_LTO_CLANG=y' "$OUT/.config"; then
   echo "::error::LTO must remain disabled for the captured BEYE4 config."
   exit 1
 fi
-if grep -Eq '^CONFIG_KSU=(y|m)$|^CONFIG_KSU_MANUAL_HOOK=(y|m)
+if ! grep -Fxq '# CONFIG_KSU is not set' "$OUT/.config" || ! grep -Fxq '# CONFIG_KSU_MANUAL_HOOK is not set' "$OUT/.config"; then
   echo "::error::KernelSU remains enabled in stock-config control build."
-  grep -E '^CONFIG_KSU(_MANUAL_HOOK)?=' "$OUT/.config" || true
+  grep -E '^(CONFIG_KSU|# CONFIG_KSU)' "$OUT/.config" || true
   exit 1
 fi
 
