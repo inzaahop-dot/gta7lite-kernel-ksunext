@@ -1143,9 +1143,27 @@ jobs:
 
           stock = parse("evidence/kernel-config-stock-baseline")
           ksu = parse("source/out/.config")
+          for label, config in (("stock", stock), ("KernelSU", ksu)):
+              if config.get("CONFIG_CC_IS_CLANG") != "y":
+                  raise SystemExit(f"{label} config is not Clang-based")
+              if config.get("CONFIG_GCC_VERSION") != "0":
+                  raise SystemExit(f"{label} config reports unexpected GCC version")
+              if config.get("CONFIG_CLANG_VERSION") != "110001":
+                  raise SystemExit(f"{label} config is not pinned Clang 11.0.1")
+              if config.get("CONFIG_LTO_CLANG", "n") == "y":
+                  raise SystemExit(f"{label} config unexpectedly enables LTO")
+          # KSU options are expected to differ. The following three are
+          # toolchain-derived metadata: stock config captures LLD/RELR and
+          # explicit LTO=n, while olddefconfig may omit vendor-only symbols.
+          # Their semantics are checked separately by the pinned linker audit
+          # and the explicit LTO-disabled assertion in both build configs.
           allowed = {
               key for key in (set(stock) | set(ksu))
               if key.startswith("CONFIG_KSU")
+          } | {
+              "CONFIG_LD_IS_LLD",
+              "CONFIG_TOOLS_SUPPORT_RELR",
+              "CONFIG_LTO_CLANG",
           }
           changed = sorted(
               (key, stock.get(key, "<missing>"), ksu.get(key, "<missing>"))
