@@ -1,0 +1,22 @@
+=== Selected generated configuration ===
+
+=== Relevant Kconfig and Makefile definitions ===
+MISSING: source/drivers/power/supply/Kconfig
+MISSING: source/drivers/power/supply/Makefile
+MISSING: source/sound/soc/codecs/Kconfig
+MISSING: source/sound/soc/codecs/Makefile
+MISSING: source/drivers/misc/mediatek/accdet/Makefile
+
+=== All PMIC symbol dependency references in Kconfig/Makefiles ===
+
+=== Exact source linker script ===
+MISSING: source/arch/arm64/kernel/vmlinux.lds.S
+
+=== Generated linker script and final vmlinux command ===
+MISSING: source/out/arch/arm64/kernel/vmlinux.lds
+MISSING: source/out/.vmlinux.cmd
+
+=== Other generated vmlinux command files ===
+Build output absent: configuration failed before compilation.
+
+=== Relevant linker flags and PHDR/section rules ===
