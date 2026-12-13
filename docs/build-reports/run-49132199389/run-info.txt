@@ -1,0 +1,4 @@
+Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49132199389
+Commit: ab51de3d70619bbf47d0db8e4b0342e26032f835
+Branch: work/t225-beye4-c106-compile-preflight
+Conclusion: failure
