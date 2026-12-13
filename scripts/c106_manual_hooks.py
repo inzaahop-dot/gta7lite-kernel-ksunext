@@ -222,8 +222,8 @@ write(rel, text)
 # Keep the pinned KernelSU Next Kbuild gate unchanged.
 # Its upstream check requires the reboot hook; the source assertions below
 # independently verify every additional manual hook before Kbuild is parsed.
-const kbuildText = KSU_KBUILD.read_text()
-if 'HAVE_KSU_HOOK := $(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c && echo 0 || echo 1)' not in kbuildText:
+kbuild_text = KSU_KBUILD.read_text()
+if 'HAVE_KSU_HOOK := $(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c && echo 0 || echo 1)' not in kbuild_text:
     raise SystemExit("Pinned KernelSU Kbuild manual-hook gate is missing or changed")
  
 # Machine-check the exact disposable integration before the kernel configuration/build steps.
