@@ -78,6 +78,17 @@ jobs:
               body2 = one(body, old, new, label)
               write(rel, text[:start] + body2 + text[end:])
 
+          def patch_after_open(rel, marker, insertion, label):
+              text = read(rel)
+              start = text.find(marker)
+              if start < 0 or text.find(marker, start + 1) >= 0:
+                  raise SystemExit(f"{label}: function marker missing or ambiguous")
+              open_brace = text.find("{", start)
+              if open_brace < 0:
+                  raise SystemExit(f"{label}: opening brace not found")
+              text = text[:open_brace+1] + insertion + text[open_brace+1:]
+              write(rel, text)
+
           # fs/stat.c: common declarations, native path rewrite, native return hook,
           # compat fstat64 return hook, and the missing compat fstatat64 path rewrite.
           rel = "fs/stat.c"
@@ -95,12 +106,12 @@ jobs:
           text = one(text, decl_anchor, declarations, "stat declarations")
           write(rel, text)
 
-          patch_function(rel, "SYSCALL_DEFINE4(newfstatat",
+          patch_function(rel, "\nSYSCALL_DEFINE4(newfstatat",
               "\tint error;\n\n\terror = vfs_fstatat",
               "\tint error;\n#ifdef CONFIG_KSU\n\tksu_handle_stat(&dfd, &filename, &flag);\n#endif\n\n\terror = vfs_fstatat",
               "native newfstatat hook")
 
-          patch_function(rel, "SYSCALL_DEFINE2(newfstat,",
+          patch_function(rel, "\nSYSCALL_DEFINE2(newfstat,",
               "\tif (!error)\n\t\terror = cp_new_stat(&stat, statbuf);",
               "\tif (!error)\n\t\terror = cp_new_stat(&stat, statbuf);\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\tksu_handle_newfstat_ret(&fd, &statbuf);\n#endif",
               "native newfstat return hook")
@@ -112,15 +123,15 @@ jobs:
           #endif
 
           """
-          text = one(text, "SYSCALL_DEFINE2(fstat64,", fstat64_decl + "SYSCALL_DEFINE2(fstat64,", "fstat64 declaration")
+          text = one(text, "\nSYSCALL_DEFINE2(fstat64,", fstat64_decl + "SYSCALL_DEFINE2(fstat64,", "fstat64 declaration")
           write(rel, text)
 
-          patch_function(rel, "SYSCALL_DEFINE2(fstat64,",
+          patch_function(rel, "\nSYSCALL_DEFINE2(fstat64,",
               "\tif (!error)\n\t\terror = cp_new_stat64(&stat, statbuf);",
               "\tif (!error)\n\t\terror = cp_new_stat64(&stat, statbuf);\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\tksu_handle_fstat64_ret(&fd, &statbuf);\n#endif",
               "compat fstat64 return hook")
 
-          patch_function(rel, "SYSCALL_DEFINE4(fstatat64",
+          patch_function(rel, "\nSYSCALL_DEFINE4(fstatat64",
               "\tint error;\n\n\terror = vfs_fstatat",
               "\tint error;\n#ifdef CONFIG_KSU\n\tksu_handle_stat(&dfd, &filename, &flag);\n#endif\n\n\terror = vfs_fstatat",
               "compat fstatat64 path hook")
@@ -151,9 +162,9 @@ jobs:
           #endif
 
           """
-          text = one(text, "SYSCALL_DEFINE4(reboot", reboot_decl + "SYSCALL_DEFINE4(reboot", "reboot declaration")
+          text = one(text, "\nSYSCALL_DEFINE4(reboot", reboot_decl + "SYSCALL_DEFINE4(reboot", "reboot declaration")
           write(rel, text)
-          patch_function(rel, "SYSCALL_DEFINE4(reboot",
+          patch_function(rel, "\nSYSCALL_DEFINE4(reboot",
               "\tint ret = 0;",
               "\tint ret = 0;\n#ifdef CONFIG_KSU\n\tksu_handle_sys_reboot(magic1, magic2, cmd, &arg);\n#endif",
               "reboot hook after declarations")
@@ -169,7 +180,7 @@ jobs:
           """
           text = one(text, "long do_faccessat(", faccess_decl + "long do_faccessat(", "faccessat declaration")
           write(rel, text)
-          patch_function(rel, "SYSCALL_DEFINE3(faccessat",
+          patch_after_open(rel, "\nSYSCALL_DEFINE3(faccessat",
               "{",
               "{\n#ifdef CONFIG_KSU\n\tksu_handle_faccessat(&dfd, &filename, &mode, NULL);\n#endif",
               "faccessat hook")
@@ -182,9 +193,9 @@ jobs:
           #endif
 
           """
-          text = one(text, "SYSCALL_DEFINE3(read,", read_decl + "SYSCALL_DEFINE3(read,", "read declaration")
+          text = one(text, "\nSYSCALL_DEFINE3(read,", read_decl + "SYSCALL_DEFINE3(read,", "read declaration")
           write(rel, text)
-          patch_function(rel, "SYSCALL_DEFINE3(read,",
+          patch_after_open(rel, "\nSYSCALL_DEFINE3(read,",
               "{",
               "{\n#ifdef CONFIG_KSU\n\tksu_handle_sys_read(fd);\n#endif",
               "read hook")
@@ -201,7 +212,7 @@ jobs:
           """
           text = one(text, "void input_event(struct input_dev *dev,", input_decl + "void input_event(struct input_dev *dev,", "input declarations")
           write(rel, text)
-          patch_function(rel, "void input_event(struct input_dev *dev,",
+          patch_after_open(rel, "\nvoid input_event(struct input_dev *dev,",
               "\tunsigned long flags;",
               "\tunsigned long flags;\n#ifdef CONFIG_KSU\n\tif (unlikely(ksu_input_hook))\n\t\tksu_handle_input_handle_event(&type, &code, &value);\n#endif",
               "input hook")
