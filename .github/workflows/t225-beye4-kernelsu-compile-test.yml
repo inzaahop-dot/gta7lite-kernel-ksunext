@@ -1071,7 +1071,7 @@ jobs:
 
           add_decl_before("fs/stat.c", r"(?m)^#include <asm/unistd.h>$",
               "extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);")
-          add_decl_before("fs/stat.c", r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*newfstatat\\b",
+          add_decl_before("fs/stat.c", r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b",
               "extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr);")
           inject_after_decl("fs/stat.c",
               r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b[^)]*\)\s*\{",
@@ -1108,18 +1108,18 @@ jobs:
           # only dereferences filename_user; NULL dfd/flags are intentional for
           # stat/lstat wrappers that have no dirfd or flags arguments.
           inject_after_decl("fs/stat.c",
-              r"(?m)^COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newstat\\b[^)]*\\)\\s*\\{",
+              r"(?m)^COMPAT_SYSCALL_DEFINE2\s*\(\s*newstat\b[^)]*\)\s*\{",
               "int error;",
               "ksu_handle_stat(NULL, &filename, NULL);")
           inject_after_decl("fs/stat.c",
-              r"(?m)^COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newlstat\\b[^)]*\\)\\s*\\{",
+              r"(?m)^COMPAT_SYSCALL_DEFINE2\s*\(\s*newlstat\b[^)]*\)\s*\{",
               "int error;",
               "ksu_handle_stat(NULL, &filename, NULL);")
           inject_after_decl("fs/stat.c",
-              r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*fstatat64\\b[^)]*\\)\\s*\\{",
+              r"(?m)^SYSCALL_DEFINE4\s*\(\s*fstatat64\b[^)]*\)\s*\{",
               "int error;",
               "ksu_handle_stat(&dfd, &filename, &flag);")
-          compat_newfstatat_pattern = r"(?m)^COMPAT_SYSCALL_DEFINE4\\s*\\(\\s*newfstatat\\b[^)]*\\)\\s*\\{"
+          compat_newfstatat_pattern = r"(?m)^COMPAT_SYSCALL_DEFINE4\s*\(\s*newfstatat\b[^)]*\)\s*\{"
           if re.search(compat_newfstatat_pattern, (root / "fs/stat.c").read_text()):
               inject_after_decl("fs/stat.c", compat_newfstatat_pattern,
                   "int error;",
@@ -1137,7 +1137,7 @@ jobs:
               if len(funcs) != 1:
                   raise SystemExit(f"Expected one stat wrapper in {path}, got {len(funcs)}")
               fm = funcs[0]
-              body_end = text.find("\\n}", fm.end())
+              body_end = text.find("\n}", fm.end())
               if body_end < 0:
                   raise SystemExit(f"Function end not found for {function_pattern}")
               body = text[fm.end():body_end]
@@ -1145,16 +1145,16 @@ jobs:
                   return
               if body.count(init_line) != 1:
                   raise SystemExit(f"Expected one initializer in {function_pattern}, got {body.count(init_line)}")
-              replacement = ("int error;\\n#ifdef CONFIG_KSU\\n\\t" + hook +
-                             "\\n#endif\\n\\n\\terror = " + assignment_line)
+              replacement = ("int error;\n#ifdef CONFIG_KSU\n\t" + hook +
+                             "\n#endif\n\n\terror = " + assignment_line)
               p.write_text(text[:fm.end()] + body.replace(init_line, replacement, 1) + text[body_end:])
 
           inject_before_initialized_stat("fs/stat.c",
-              r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*stat64\\b[^)]*\\)\\s*\\{",
+              r"(?m)^SYSCALL_DEFINE2\s*\(\s*stat64\b[^)]*\)\s*\{",
               "int error = vfs_stat(filename, &stat);",
               "vfs_stat(filename, &stat);")
           inject_before_initialized_stat("fs/stat.c",
-              r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*lstat64\\b[^)]*\\)\\s*\\{",
+              r"(?m)^SYSCALL_DEFINE2\s*\(\s*lstat64\b[^)]*\)\s*\{",
               "int error = vfs_lstat(filename, &stat);",
               "vfs_lstat(filename, &stat);")
 
