@@ -1,0 +1,14 @@
+source/drivers/clk/mediatek/clk-mt6765-pg.c: scp_clks __initdata -> resident data
+source/drivers/clk/mediatek/clk-mt6765-audio.c: audio_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-img.c: img_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-cam.c: cam_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-mipi0a.c: mipi0a_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-mm.c: mm_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-vcodec.c: venc_clks __initconst -> resident data
+source/drivers/clk/mediatek/clk-mt6765-pg.c: verified scp_clks remains resident; init_clk_scpsys() is reached from the platform-driver probe
+source/drivers/clk/mediatek/clk-mt6765-audio.c: verified audio_clks is resident and consumed by clk_mt6765_audio_probe
+source/drivers/clk/mediatek/clk-mt6765-img.c: verified img_clks is resident and consumed by clk_mt6765_img_probe
+source/drivers/clk/mediatek/clk-mt6765-cam.c: verified cam_clks is resident and consumed by clk_mt6765_cam_probe
+source/drivers/clk/mediatek/clk-mt6765-mipi0a.c: verified mipi0a_clks is resident and consumed by clk_mt6765_mipi0a_probe
+source/drivers/clk/mediatek/clk-mt6765-mm.c: verified mm_clks is resident and consumed by clk_mt6765_mm_probe
+source/drivers/clk/mediatek/clk-mt6765-vcodec.c: verified venc_clks is resident and consumed by clk_mt6765_vcodec_probe
