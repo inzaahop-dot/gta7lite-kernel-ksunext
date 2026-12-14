@@ -67,7 +67,7 @@ The target DT evidence identifies MT6357. The MT6359 modules also duplicate thre
 
 ## RELR interpretation
 
-The artifact retains the RELR tool-capability diagnostic. The known discrepancy is that stock config has `CONFIG_TOOLS_SUPPORT_RELR=y` while the CI config omits it. Prior C19–C21 analysis attributes the diagnostic split to GNU cross `nm`/`objcopy` selection versus pinned LLVM tools. This is a tool-capability/config-parity issue; actual RELR packing has not been established. The isolated Kconfig A/B test remains open. Do not force the option to `y` based on current evidence.
+The artifact retains the RELR tool-capability diagnostic. C94/C95 subsequently completed the isolated two-arm olddefconfig test: the GNU cross `nm`/`objcopy` pair fails the capability probe, while pinned LLVM `nm`/`objcopy` passes; exactly one normalized config option changes, `CONFIG_TOOLS_SUPPORT_RELR`. The C94 run [47701423085](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47701423085) and C95 run [47702859757, attempt 2](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47702859757) passed. This closes the cause of the marker discrepancy. Neither compared target config contains `CONFIG_RELR` or `CONFIG_ARCH_HAS_RELR`, so the evidence does not show RELR packing enabled. No production toolchain change or forced config value is justified.
 
 ## Gate conclusion
 
