@@ -303,7 +303,7 @@ jobs:
           if re.search(compat_newfstatat_pattern, (root / "fs/stat.c").read_text()):
               inject_after_decl("fs/stat.c", compat_newfstatat_pattern,
                   "int error;",
-                  "ksu_handle_stat(&dfd, &filename, &flag);")
+                  "ksu_handle_stat(NULL, &filename, &flag);")
           
           def inject_before_initialized_stat(path, function_pattern, init_line, assignment_line):
               p = root / path
