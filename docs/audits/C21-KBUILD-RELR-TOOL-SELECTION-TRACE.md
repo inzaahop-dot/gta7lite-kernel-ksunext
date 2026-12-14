@@ -76,9 +76,22 @@ A future controlled validation may explicitly pass the pinned LLVM `NM` and `OBJ
 | Default probe | FAIL |
 | LLVM probe | PASS |
 | Tool-selection root cause | CONFIRMED |
-| Isolated Kconfig A/B | OPEN |
+| Isolated Kconfig A/B | PASS — C94/C95 controlled olddefconfig comparison |
 | Actual RELR packing | NOT ESTABLISHED |
 | Device boot/runtime | NOT TESTED |
 | Overall project | HOLD |
 
-**Conclusion: the RELR capability mismatch is explained at the tool-selection layer. Do not change production build variables based on this audit alone.**
+## Follow-up closure — C94/C95
+
+The isolated two-arm olddefconfig comparison was completed in C94/C95:
+- C94 run [47701423085](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47701423085): success.
+- C95 run [47702859757, attempt 2](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47702859757): success.
+- Artifact ID `16010053967`, 84,030 bytes, SHA-256 `007c6006bb3d092d548fdd23f6baba874c41019d6cf2c2d33c56a9e027f2b5ae`.
+- Both arms held source/config/CC/LD/host tuple/architecture/cross prefix constant and changed only NM/OBJCOPY.
+- GNU cross tools: RELR probe exit 1, capability bool disabled.
+- LLVM tools: RELR probe exit 0, capability bool enabled.
+- Exactly one normalized Kconfig difference: `CONFIG_TOOLS_SUPPORT_RELR`.
+
+The isolated A/B test closes the cause of the marker discrepancy. It does not show RELR packing enabled: the target configs still lack `CONFIG_RELR` and `CONFIG_ARCH_HAS_RELR`, and no full kernel build with Arm B was performed.
+
+**Updated conclusion: Kbuild RELR tool-selection cause CONFIRMED; isolated Kconfig A/B PASS; actual RELR packing not enabled by the compared configs. No production toolchain change is justified. Overall device readiness remains HOLD.**
