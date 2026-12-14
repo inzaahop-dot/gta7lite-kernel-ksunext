@@ -91,7 +91,7 @@ cp "$OUT/.config" "$EVIDENCE/kernel-config-compat-control"
 "$READELF" -lW "$OUT/vmlinux" > "$EVIDENCE/vmlinux-compat-control-program-headers.txt"
 "$READELF" -SW "$OUT/vmlinux" > "$EVIDENCE/vmlinux-compat-control-section-headers.txt"
 
-python3 - "$EVIDENCE/vmlinux-compat-control-program-headers.txt" "$EVIDENCE/vmlinux-ksu-program-headers.txt" > "$EVIDENCE/matched-pt-load-comparison.txt" <<'PY'
+python3 - "$EVIDENCE/vmlinux-compat-control-program-headers.txt" "$EVIDENCE/vmlinux-program-headers.txt" > "$EVIDENCE/matched-pt-load-comparison.txt" <<'PY'
 from pathlib import Path
 import sys
 def loads(path):
