@@ -105,16 +105,30 @@ The Kconfig makes the dynamic hook choice depend on `KSU && !KSU_MANUAL_HOOK`. T
 
 ### Resulting feature coverage
 
-| AArch32 syscall path | Exact wrapper/table | Manual production hook evidence | Result |
-|---|---|---|---|
-| `stat64` | Present | No entry-time path rewrite | GAP |
-| `lstat64` | Present | No entry-time path rewrite | GAP |
-| `fstat64` | Present | Return-side size adjustment only | PARTIAL; not path rewrite |
-| `fstatat64` | Present, nr 327 | No manual insertion in exact wrapper | GAP |
-| `newfstatat` | Exact compat wrapper present | Native `newfstatat` insertion; compat dispatch equivalence not proven | PARTIAL / mapping-specific |
-| `newfstat` | Exact compat wrapper present | Native return hook only | PARTIAL / mapping-specific |
+C103's exact AArch32 table maps:
+- `stat` 106 → `compat_sys_newstat`
+- `lstat` 107 → `compat_sys_newlstat`
+- `fstat` 108 → `compat_sys_newfstat`
+- `stat64` 195 → `sys_stat64`
+- `lstat64` 196 → `sys_lstat64`
+- `fstat64` 197 → `sys_fstat64`
+- `fstatat64` 327 → `sys_fstatat64`
+- `faccessat` 334 → `sys_faccessat`
 
-**Disposition:** the manual-mode AArch32 sucompat path-rewrite coverage is incomplete. This is a confirmed feature-coverage gap in the current manual integration, not proof of a boot failure or a KernelSU core root-grant failure. No runtime application failure has been demonstrated.
+| AArch32 syscall | Exact target wrapper | Manual production hook | Result |
+|---|---|---|---|
+| `stat` (106) | `compat_sys_newstat` | None | Path rewrite GAP |
+| `lstat` (107) | `compat_sys_newlstat` | None | Path rewrite GAP |
+| `fstat` (108) | `compat_sys_newfstat` | None | FD-only; no path rewrite needed; no compat return adjustment shown |
+| `stat64` (195) | `sys_stat64` | None | Path rewrite GAP |
+| `lstat64` (196) | `sys_lstat64` | None | Path rewrite GAP |
+| `fstat64` (197) | `sys_fstat64` | `ksu_handle_fstat64_ret` after successful copyout | Return-side adjustment only; not path rewrite |
+| `fstatat64` (327) | `sys_fstatat64` | None in manual mode | Path rewrite GAP |
+| `faccessat` (334) | `sys_faccessat` | `ksu_handle_faccessat` | Covered for this path |
+
+The exact source also contains compat `newstat/newlstat/newfstat/newfstatat` wrappers; the AArch32 table entries above identify which wrappers the current target dispatches. In particular, the active `fstatat64` mapping is to `sys_fstatat64`, not the conditional compat `newfstatat` wrapper.
+
+**Disposition:** the manual-mode AArch32 sucompat path-rewrite coverage is incomplete for `stat`, `lstat`, `stat64`, `lstat64`, and `fstatat64`. This is a confirmed feature-coverage gap in the current manual integration, not proof of a boot failure or KernelSU core root-grant failure. No runtime application failure has been demonstrated.
 
 ## 6. Duplicate hook dispatch
 
