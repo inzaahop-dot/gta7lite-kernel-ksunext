@@ -1158,6 +1158,33 @@ jobs:
               "int error = vfs_lstat(filename, &stat);",
               "vfs_lstat(filename, &stat);")
 
+          # Fail closed if any required AArch32 path-stat wrapper lacks its manual hook.
+          stat_source = (root / "fs/stat.c").read_text()
+          def require_stat_hook(function_pattern, hook_call):
+              matches = list(re.finditer(function_pattern, stat_source, re.S))
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected exactly one stat wrapper for {function_pattern}, got {len(matches)}")
+              fm = matches[0]
+              body_end = stat_source.find("\\n}", fm.end())
+              if body_end < 0:
+                  raise SystemExit(f"Could not find end for {function_pattern}")
+              body = stat_source[fm.end():body_end]
+              if body.count(hook_call) != 1:
+                  raise SystemExit(f"Expected exactly one {hook_call} in {function_pattern}, got {body.count(hook_call)}")
+          required_stat_hooks = [
+              (r"(?m)^COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newstat\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(NULL, &filename, NULL);"),
+              (r"(?m)^COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newlstat\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(NULL, &filename, NULL);"),
+              (r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*stat64\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(NULL, &filename, NULL);"),
+              (r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*lstat64\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(NULL, &filename, NULL);"),
+              (r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*fstatat64\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(&dfd, &filename, &flag);"),
+              (r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*newfstatat\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(&dfd, &filename, &flag);"),
+          ]
+          for function_pattern, hook_call in required_stat_hooks:
+              require_stat_hook(function_pattern, hook_call)
+          if stat_source.count("extern int ksu_handle_stat(") != 1:
+              raise SystemExit("Expected exactly one CONFIG_KSU-guarded ksu_handle_stat declaration")
+          print("AArch32/native path-stat hook coverage assertions: PASS")
+
           # Volume-down safe-mode detection is required for a complete manual setup.
           add_decl_before("drivers/input/input.c", r"(?m)^void input_event\s*\(",
               "extern bool ksu_input_hook;\n"
