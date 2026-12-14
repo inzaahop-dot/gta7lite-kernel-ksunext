@@ -2,7 +2,7 @@
 
 **Target:** Samsung SM-T225 / gta7lite / T225XXSBEYE4 / SKZ / Android 14 / MT6765 / ARM64 / Linux 4.19.191  
 **Purpose:** Correct the source-scope mismatch in the older stock-config control comparison.  
-**Status:** Pipeline committed; validation run pending completion.
+**Status:** First run failed before compilation because the pinned Clang archive failed SHA-256 validation; a retry on the existing cache-owning work branch has passed toolchain validation and is currently compiling.
 
 ## 1. Problem corrected
 
@@ -31,10 +31,9 @@ This is compile-only evidence. It does not install or boot any image.
 ## 3. Workflow integration
 
 Workflow: `.github/workflows/t225-beye4-kernelsu-compile-test.yml`  
-Dedicated branch trigger: `audit/c45-matched-compat-control`  
-Run: [GitHub Actions run #372](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49339761349)
+Initial run #372: [failed before compilation](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49339761349). The Clang archive download completed but did not match the pinned SHA-256, so all compile and matched-control steps were skipped.
 
-The run was observed in progress at the toolchain preparation stage when this report was written. No PASS result is claimed until the control build and downstream audits complete.
+Retry run #373: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49344134777), branch `work/t225-beye4-lld-validation`, commit `764988d7cfcc7a2c25ae36d0c192908346ce384b`. The Clang validation step passed. The run is currently in the stock-config ABI control build stage; no matched-control PASS result is claimed yet.
 
 ## 4. Expected evidence
 
