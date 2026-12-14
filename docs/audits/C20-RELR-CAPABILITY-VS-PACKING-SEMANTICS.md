@@ -61,32 +61,60 @@ This is the likely cause, but an isolated Kconfig A/B run is still needed to pro
 
 Do not conflate the missing capability marker with proof that the kernel image's relocation format changed. Conversely, do not force the capability marker to `y` or add RELR packing flags: no target-source evidence justifies that change.
 
-## Required closure test
+## Controlled A/B closure evidence
 
-A future static-only validation should use two isolated output directories and identical source/compiler/linker inputs:
+The required isolated comparison was subsequently completed by C94/C95 against the exact Samsung SM-T225 source and stock config.
 
-1. Run `olddefconfig` with the workflow's current resolved default tool variables.
-2. Run `olddefconfig` with the pinned LLVM `nm` and `objcopy` explicitly supplied.
-3. Capture the resolved `CC`, `LD`, `NM`, and `OBJCOPY` paths for each run.
-4. Compare the resulting complete configs.
-5. Confirm that only `CONFIG_TOOLS_SUPPORT_RELR` changes, and inspect the target source tree for any direct consumer of the symbol or any RELR linker flag.
+- C94 run: [47701423085](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47701423085), real Kbuild `olddefconfig` two-arm comparison, conclusion success.
+- C95 run: [47702859757, attempt 2](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47702859757), successful evidence-slimming confirmation.
+- C95 artifact ID: `16010053967`, size 84,030 bytes.
+- C95 artifact SHA-256: `007c6006bb3d092d548fdd23f6baba874c41019d6cf2c2d33c56a9e027f2b5ae`.
 
-Until that test is done, classify this as a Kconfig tool-detection/config-parity issue, not a demonstrated kernel image or bootability defect.
+Both arms used the same verified Samsung source archives, stock config, pinned Clang 11.0.1, LLD 11.0.1, host compiler tuple, architecture, and cross prefix. Only the resolved `NM` and `OBJCOPY` changed.
+
+| Result | Arm A: existing resolved tools | Arm B: pinned LLVM tools |
+|---|---|---|
+| NM | `aarch64-linux-gnu-nm` | `llvm-nm` |
+| OBJCOPY | `aarch64-linux-gnu-objcopy` | `llvm-objcopy` |
+| RELR probe | exit 1 | exit 0 |
+| `CONFIG_TOOLS_SUPPORT_RELR` | disabled (`n`, hidden bool omitted) | `y` |
+
+The C94/C95 helper records:
+- `IDENTICAL_STOCK_CONFIG_INPUTS=TRUE`
+- `ONLY_RELR_OPTION_DIFFERS=TRUE`
+- `EXPECTED_TOOL_CAPABILITY_TRANSITION=TRUE`
+- `TOTAL_CONFIG_DIFFERENCES=1`
+- `RESULT=PASS`
+
+A direct .config comparison also confirms that only `CONFIG_TOOLS_SUPPORT_RELR=y` is added in Arm B. The source probe log identifies the GNU `objcopy` input-format failure in Arm A.
+
+**This closes the cause of the config-marker discrepancy.** It does not justify changing the production tool tuple or force-enabling the option in the current kernel branch without a separate reason.
+
+## Interpretation boundary
+
+The target stock and KernelSU config comparisons still show no `CONFIG_RELR` or `CONFIG_ARCH_HAS_RELR` setting. The two-arm test changes only the capability marker; it does not enable RELR packing. No full kernel build was performed with Arm B, and no dynamic relocation table from a target image was inspected.
+
+Therefore:
+- the earlier seven-option config delta is explained by tool capability detection;
+- actual RELR packing is not evidenced as enabled in either compared target config;
+- there is no evidence that the KSU candidate changed relocation packing;
+- the C94/C95 experiment is not a bootability, AVB, or runtime test.
 
 ## Gate update
 
 | Item | Result |
 |---|---|
 | Stock `CONFIG_TOOLS_SUPPORT_RELR` | `y` |
-| KernelSU build `CONFIG_TOOLS_SUPPORT_RELR` | absent |
+| Initial generated KernelSU build marker | absent (`n`) |
 | Stock `CONFIG_RELR` | absent |
-| Build `CONFIG_RELR` | absent by full config diff |
+| KernelSU build `CONFIG_RELR` | absent by full config diff |
 | Stock `CONFIG_ARCH_HAS_RELR` | absent |
-| Build `CONFIG_ARCH_HAS_RELR` | absent by full config diff |
-| Actual RELR packing in final image | NOT ESTABLISHED; no config evidence that it is enabled |
-| Likely reason for capability-marker delta | default `nm` probe fails; LLVM `nm`/`objcopy` probe passes |
-| Isolated Kconfig A/B | OPEN |
+| KernelSU build `CONFIG_ARCH_HAS_RELR` | absent by full config diff |
+| C94/C95 controlled olddefconfig A/B | **PASS** — only capability marker changes |
+| Root cause of marker discrepancy | **CLOSED** — GNU NM/OBJCOPY probe fails; LLVM pair passes |
+| Actual RELR packing in final image | Not enabled by the compared configs; no separate relocation-table inspection |
+| Full build with LLVM tool pair | Not performed; not required to explain the marker delta |
 | Device boot / runtime | NOT TESTED |
 | Overall project readiness | HOLD |
 
-**Conclusion: C18's RELR item should remain open as a configuration-parity question, but must not be described as proof of changed relocation packing. The current evidence isolates the discrepancy to tool-capability detection.**
+**Conclusion:** the RELR capability-marker discrepancy is resolved and should not remain an open kernel defect. It does not establish a need to change the production kernel toolchain or config. Overall project status remains **HOLD / NO-GO for installation or device testing** because AVB trust, exact-device recovery, boot, KernelSU runtime, and peripheral validation remain unresolved.
