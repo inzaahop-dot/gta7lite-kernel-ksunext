@@ -14,7 +14,7 @@ Re-check the previously mapped DTBO trailer bytes, hashes, metadata fields and s
 - `docs/audits/C10_DTBO_TRAILER_REPORT.md` (trailer structure, cert data, RSA attempts).
 - `docs/audits/C11_SIGNERVER02_RESEARCH.md` (C11 repeat of the structural map).
 - `docs/audits/C13_FIRMWARE_PROVENANCE_REPORT.md` (DTBO size/sha).
-- Web search for a public Samsung/MTK `SignerVer02` specification: **unavailable in this environment** (search could not be executed; a prior C11 attempt failed with an error). Therefore "no public specification found in the available sources" is claimed, not "no public specification exists".
+- Public Samsung/MTK `SignerVer02` specification: **not determined**. Web search was unavailable in this environment (a prior C11 attempt also failed), so no conclusion is made about whether a public specification exists.
 - Open-source implementation evidence: Magisk's boot parser recognizes `SignerVer02`; avbroot explicitly preserves Samsung SignerVer02 data in logical-partition handling. These sources confirm binary magic handling but do not provide an authoritative Samsung signature/selection specification or trust key.
 - Open-source implementation evidence was available: Magisk recognizes `SignerVer02` and preserves Samsung's `SEANDROIDENFORCE` + SignerVer02 tail while parsing boot images; this confirms magic handling, not an authoritative signing specification or Samsung trust key. avbroot also preserves Samsung SignerVer02 bytes while repairing logical-partition metadata.
 
@@ -28,27 +28,27 @@ Re-check the previously mapped DTBO trailer bytes, hashes, metadata fields and s
 - cert1 DER SHA-256 `d2b7615e4863d6072b53a16162f92e41c3cc37c94867acb9d173b25ab4cbbb3c`; cert2 DER SHA-256 `317f3f7e25d1061bbbf8f76a6d4c427e9eb9b1f0e1e8444c8798261e4e4d3d08`.
 - SignerVer02 metadata fields (observed): name `SignerVer02`; serial tag `96147655R`; component `T225XXSBEYE4`; date `20250513164600`; key id `SM-T225_EUR_XX_MKEY0`; slot tag `SRPTL16A011` (×2); component name `usr\0frp\0mrk\0dtbo.img\0`.
 - Certs: both X.509 v3, `sha256WithRSAEncryption`, serial `8DCC21F6BCC0525C`, validity 2015-06-04 to 2035-06-04, subject/issuer `C=AU, ST=Some-State, O=Mediatek`, custom MediaTek OIDs `2.16.886.2454.*`.
-- Signature blocks: opaque 256 B each; no public spec, no external public key. RSA-2048 candidates (cert1/cert2 public keys) tested with SHA-256/SHA-1 and PKCS#1 v1.5 over plausible message ranges (declared DT table, trailer before signature, signer metadata block, combinations): all failed; none produced a valid PKCS#1 v1.5 block.
+- Signature blocks: opaque 256 B each. Certificates contain public keys, but no independently trusted Samsung key, authoritative format, or verified signed-message construction is established. Earlier RSA-2048 candidate checks using cert1/cert2 keys, SHA-256/SHA-1, and PKCS#1 v1.5 over selected plausible message ranges failed. Those unsuccessful candidates neither prove the signature invalid under the actual scheme nor show that the file is damaged.
 - No AVB hash descriptor exists for the DTBO (DTBO has no AVB coverage).
 - Boot/recovery images carry an analogous 528-byte trailer (16-byte `SEANDROIDENFORCE` magic + 256-byte SignerVer02 metadata + 256-byte signature); their signatures also unvalidated (no external key).
-- Entry `id`, `rev`, `custom[]` are all zero; no Samsung SKZ/EUR selection rule found in available sources, so DTBO↔CSC SKZ selection is **not proven**. The AP basename, live diagnostic record CSC SKZ, and DTBO metadata (`T225XXSBEYE4`, key id `SM-T225_EUR_XX_MKEY0`) are consistent at the naming level, but no selection mechanism was found.
+- Entry `id`, `rev`, `custom[]` are all zero. No authoritative Samsung SKZ/EUR selection rule is established, so DTBO↔CSC SKZ selection is **not proven**. The AP basename contains `T225XXSBEYE4` but not `SKZ`; the supplied live record reports CSC `SKZ`; the parent directory includes `SKZ`; and DTBO metadata contains `T225XXSBEYE4` plus key id `SM-T225_EUR_XX_MKEY0`. These are distinct observations, not proof of a selection mechanism.
 
 ## Separated facts vs interpretations
 
 - Confirmed (binary data): all sizes, offsets, hashes, metadata strings, cert properties.
 - Hypothesis only: that cert1/cert2 belong to the Samsung signing chain (their subject/issuer and key id string are suggestive but no Samsung trust anchor is established).
 - A failed RSA candidate check is not evidence that the file is damaged or corrupt.
-- Public format documentation: not found in the available sources (search unavailable).
+- Public format documentation: availability remains unknown because the relevant search was unavailable.
 
 ## Result
 
-**PARTIAL (DTBO payload identity to CI overlay PASS; trailer structural map PASS; signature, selection, DTBO↔CSC-SKZ linkage BLOCKED; public spec format not found — search unavailable).**
+**PARTIAL (DTBO payload identity to CI overlay PASS; trailer structural map PASS; signature, selection, DTBO↔CSC-SKZ linkage BLOCKED; public specification UNKNOWN because search was unavailable).**
 
 ## Метод проверки
 Повтор сверки ранее измеренных значений (размеры, смещения, SHA-256, метаданные SignerVer02, DER-сертификаты) из записанных отчётов; повтор RSA-кандидатских проверок не выполнялся (ранее проведены и не пройдены); поиск публичной спецификации формата зафиксирован как недоступный.
 
 ## Ограничения
-Ни один RSA-подпись не проверена (нет публичного ключа/спецификации); невозможна интерпретация cert1/cert2 как Samsung-цепочки; не проверено соответствие DTBO реальному CSC SKZ.
+Ни одна RSA-кандидатная проверка не прошла; без подтверждённых формата и схемы signed-message это не является доказательством повреждения или окончательной невалидности подписи. Интерпретация cert1/cert2 как Samsung-цепочки и соответствие DTBO реальному CSC SKZ не подтверждены.
 
 ## Оставшиеся вопросы
 Есть ли публичная спецификация SignerVer02 или официальный валидатор? Есть ли правило выбора DTBO (SKZ/EUR)?

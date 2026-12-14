@@ -13,10 +13,10 @@ Determine which required inputs for a safe restore are actually available, which
 
 | Input | Required for | Available? |
 |---|---|---|
-| AP (exact BEYE4) | full boot/recovery/DTBO/vbmeta/super images | Recorded (AP container size 5,915,494,525 B, sha256 `a235b591…eb2b8f`; component hashes recorded) |
-| BL / CP / CSC / HOME_CSC | bootloader, vendor/product firmware packages | Files now present in the supplied firmware folder; sizes/SHA-256 measured locally; Samsung origin and package-level restore use remain unverified |
-| PIT | physical partition geometry | Primary binary found in the CSC archive: 7,932 B, SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`; full independent entry dump remains limited |
-| Model / CSC match | confirm the target tablet uses this firmware family | Live record: SM-T225 / gta7litexx, CSC SKZ; fingerprint matches ext4 readback; local CSC package and PIT are now present; package-level restore matching and Samsung origin remain unverified |
+| AP (exact BEYE4) | full boot/recovery/DTBO/vbmeta/super images | C13 execution record reports a direct local size/SHA-256 measurement (5,915,494,525 B; `a235b591…eb2b8f`); raw stdout is not archived and the source path is unavailable in C13.1. Component hashes are historical records. |
+| BL / CP / CSC / HOME_CSC | bootloader, vendor/product firmware packages | C13 execution record reports that files were present and their sizes/SHA-256 were directly measured locally; raw stdout is not archived and the source path is unavailable in C13.1. Samsung origin and package-level restore use remain unverified. |
+| PIT | physical partition geometry | C13 record reports the primary binary extracted from the CSC archive and directly hashed: 7,932 B, SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`; full independent entry dump remains limited. |
+| Model / CSC match | confirm the target tablet uses this firmware family | Supplied live record: SM-T225 / gta7litexx, CSC SKZ; fingerprint matches ext4 readback. The AP basename does not contain SKZ; parent-directory, CSC archive, and PIT labels are not proof of package-to-device mapping. |
 | Download Mode availability | restore route entry | NOT ESTABLISHED (no session) |
 | Tested restore/restore exercise | proof of a working path | NOT TESTED (none recorded) |
 
@@ -34,18 +34,18 @@ Determine which required inputs for a safe restore are actually available, which
 
 ## Result
 
-**PARTIAL (AP/BL/CP/CSC/PIT local inventory and PIT hash); BLOCKED (Samsung package provenance, AP/BL/CP/CSC package restore test, Download Mode restore exercise, live exact-device recovery acceptance).**
+**PARTIAL (C13-reported direct local hash measurements and PIT inventory); BLOCKED (Samsung package provenance, AP/BL/CP/CSC package restore test, Download Mode restore exercise, live exact-device recovery acceptance).** The C13.1 environment could not reproduce those hashes: the source path is unavailable and C13 raw command output is not archived.
 
 ## Метод проверки
 Сверка наличия AP, записи BL/CP/CSC, PIT данных и живых identity-значений; восстановление не выполнялось.
 
 ## Ограничения
-Ни один restore-процедурный шаг не выполнялся; BL/CP/CSC/PIT доступны как локальные файлы/архивы для анализа, но Samsung provenance и restore acceptance остаются неустановленными.
+Ни один restore-процедурный шаг не выполнялся. C13 сообщил о локальном наличии и хешировании BL/CP/CSC/PIT; исходный путь недоступен в C13.1, а сырые stdout-выводы не сохранены. Samsung provenance и restore acceptance остаются неустановленными.
 
 ## Оставшиеся вопросы
-Доступны ли BL/CP/CSC файлы и PIT-bинар, есть ли Download Mode сессия с выполненным restore?
+Есть ли архивированные stdout-хеши C13 и независимый Samsung checksum/source; есть ли Download Mode сессия с проверенным штатным восстановлением?
 
 ## Verified facts
 
 - Stock recovery image 38,797,312 B, sha256 `bffdd1b205669d85f638077c52047540c9861d1e45d4c096b6b386b544c34f45`; AVB recovery prefix (29,616,656 B) salted hash MATCH.
-- AP/BL/CP/CSC/PIT are present in the supplied firmware folder; SHA-256 values were re-measured locally for AP and BL/CP/CSC, and PIT was hash-measured from the CSC archive stream. These hashes do not establish Samsung package provenance or restore success.
+- C13 execution record reports that AP/BL/CP/CSC/HOME_CSC were locally re-hashed and PIT was hashed from the CSC archive stream. The raw command output is not archived; the source path is unavailable in C13.1, so these measurements were not independently repeated here. Hashes do not establish Samsung package provenance or restore success.

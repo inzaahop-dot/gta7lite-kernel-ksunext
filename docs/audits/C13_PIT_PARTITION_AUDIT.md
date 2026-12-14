@@ -15,7 +15,7 @@ Determine what PIT data is actually available, whether the PIT file can be re-ve
 |---|---|---|---|
 | PIT file name | `GTA7LITE_EUR_OPEN.pit` | member of the supplied CSC archive | YES (stream extracted with `tar -xOf`) |
 | PIT size | 7,932 bytes | direct `wc -c` on the extracted stream | YES |
-| PIT entry count | 56 entries | header and repository parser evidence | PARTIAL |
+| Reported PIT entry count | 56 entries reported by prior header/parser records | recorded evidence; no complete independent entry-table parse was performed or saved in C13 | PARTIAL |
 | PIT SHA-256 | `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1` | direct `sha256sum` of extracted stream | YES |
 | Primary geometry report file | `T225_REAL_PIT_GEOMETRY_2026-12-03.md` referenced by secondary reports | historical report, not present in current Git worktree | MISSING as a file |
 
@@ -54,13 +54,13 @@ Recorded only, no PIT ID/capacity values:
 
 ## Limits
 
-- The exact PIT stream is available and hashed, but a complete independent entry-table dump is not yet saved in the repository.
+- The exact PIT stream and its reported hash are recorded, but a complete independent entry-table dump is not saved in the repository. The reported count of 56 is not treated as a completed independent parse.
 - Live partition sizes were not measured (sysfs paths denied in C12 diagnostics).
 - Recorded geometry cross-checks limited to the entries listed above; discrepancies: none found within recorded values (boot/recovery match image lengths exactly; vbmeta/vbmeta_system are 64 KiB capacity while the standalone images are smaller).
 
 ## Result
 
-**PASS for PIT source identity and byte hash; PARTIAL for full geometry/entry parsing.** The exact CSC PIT exists, has 7,932 bytes and SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`. The repository also contains prior parser evidence for the overlapping entry geometry, but a complete independent entry-table dump was not materialized in this report.
+**PARTIAL for PIT source/hash evidence and geometry; no complete independent entry-table parse.** C13's execution record reports that the exact CSC PIT stream was extracted and hashed; it is 7,932 bytes with SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`. The count of 56 entries is preserved as a reported value only. A complete independently parsed and saved table is still required before PIT geometry can be considered fully verified.
 
 ## Метод проверки
 PIT был найден первичным потоком в поставленном CSC-архиве. Команда `tar -xOf ... GTA7LITE_EUR_OPEN.pit | sha256sum` дала `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`; `wc -c` дал 7,932 байта. Были проверены строки PIT и заголовок. Записи сверены с ранее сохранёнными live/LP/AP значениями.
@@ -73,7 +73,7 @@ PIT был найден первичным потоком в поставлен�
 
 ## Verified facts
 
-- PIT byte-stream identity: 7,932 B, 56 entries reported, sha256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1` (PASS for availability/hash; PARTIAL for complete entry parse).
+- PIT byte-stream identity: 7,932 B, SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1` (direct measurement reported by C13; not remeasured in C13.1). Entry count: 56 reported by prior records, not independently re-parsed; geometry remains PARTIAL.
 - Recorded PIT entries: vbmeta (ID 14, 65,536 B), boot (ID 38, 33,554,432 B), recovery (ID 39, 38,797,312 B), vbmeta_system (ID 40, 65,536 B), vbmeta_vendor (ID 41, 65,536 B); super capacity 6,094,323,712 B (PARTIAL).
 
 ## Sources

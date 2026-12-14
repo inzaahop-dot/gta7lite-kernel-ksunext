@@ -23,7 +23,7 @@ Determine which data about the `vbmeta_vendor` partition really exist, whether a
 | Item | Available data | Status |
 |---|---|---|
 | Live partition node | Reported `/dev/block/mmcblk0p41` (live node resolution recorded in the boot-chain inventory follow-up) | PASS (node existence, reported) |
-| PIT entry | PIT ID 41; 128 sectors; capacity 65,536 bytes | PASS for PIT file availability/hash and exact PIT stream identity; PARTIAL for a complete independently materialized entry-table dump |
+| PIT entry | PIT ID 41; 128 sectors; capacity 65,536 bytes, as reported in prior PIT records | PARTIAL; PIT stream availability/hash is reported, but this entry has not been validated through a complete independent parse saved in the repository |
 | Standalone payload in AP | None. The AP member inventory (BOOT_IMAGE_REPORT.md) lists no `vbmeta_vendor.img` member; no standalone `vbmeta_vendor.img` was found in the inspected AP subset (user-reported AP archive check recorded in `T225_BOOT_CHAIN_INPUT_INVENTORY_2026-12-05.md`) | PASS (absence recorded; source limitation: user-reported check) |
 | AVB descriptor named `vbmeta_vendor` | None. `vbmeta.img` descriptors (C10_AVB_EVIDENCE_REPORT.md) contain: chain partitions `prism` (rollback index location 1), `optics` (rollback index location 2); hash descriptors `boot` (17,734,160 B), `bootloader` (256,000 B), `lk` (1,784,656 B), `recovery` (29,616,656 B), `tee1` (781,536 B); hashtree descriptors `odm`, `product`, `system`, `system_ext`, `vendor`. No descriptor named `vbmeta_vendor` exists in the analysed vbmeta files | PASS (absence in analysed descriptors) |
 | Payload size / hash | Not measured | UNKNOWN |
@@ -34,7 +34,7 @@ Determine which data about the `vbmeta_vendor` partition really exist, whether a
 
 C12 live list: boot p38, recovery p39, dtbo p13, vbmeta p14, vbmeta_system p40, vbmeta_vendor p41, super p45, userdata p51; logical `odm`, `product`, `system_ext`, `vendor` mounted via dm devices.
 
-`vbmeta_vendor` is present in the live node list and matches the secondary PIT ID 41 record. This matches the physical-node naming, but node existence does not prove the partition carries an AVB vbmeta image, its chain role, or its descriptors.
+`vbmeta_vendor` is present in the supplied live node list; a PIT entry ID 41 is reported in secondary records. This naming correspondence does not prove the partition contents, payload, signature, chain role, or descriptors.
 
 ## Limits
 
@@ -44,10 +44,10 @@ C12 live list: boot p38, recovery p39, dtbo p13, vbmeta p14, vbmeta_system p40, 
 
 ## Result
 
-**PASS (reported existence: live node, PIT entry, absence of payload in AP and absence of an AVB descriptor named `vbmeta_vendor`); UNKNOWN (purpose, payload, signature, chain relation).** No conclusion that the partition is chained, empty, or unused is made.
+**PARTIAL (reported live node and PIT entry; AP inventory has no separate `vbmeta_vendor.img` member and analysed vbmeta files have no descriptor with that name); UNKNOWN (actual partition payload, signature, purpose, and chain relation).** No conclusion that the partition is empty or unused is made.
 
 ## Метод проверки
-Структурный анализ: сверка имени/пути `vbmeta_vendor` (mmcblk0p41) с записанными вторичными данными (PIT ID 41, 128 секторов, 65 536 B), сверка наличия `vbmeta_vendor.img` в инвентарях AP (BOOT_IMAGE_REPORT.md), сверка списка AVB-дескрипторов vbmeta.img / vbmeta_system.img (C10_AVB_EVIDENCE_REPORT.md). Новых вычислений/чтений разделов не выполнялось; все остальные утверждения опираются на ранее записанные хеши и структуры.
+Структурный анализ: сверка сообщённого пути `vbmeta_vendor` (mmcblk0p41) с вторичными PIT-записями (ID 41, 128 секторов, 65 536 B), инвентарём AP и ранее записанными списками AVB-дескрипторов. PIT entry не считается независимо подтверждённой до полного parse. Новых вычислений/чтений разделов не выполнялось.
 
 ## Ограничения
 Ни один раздел не читался; размеры живых разделов не измерялись (sysfs недоступен в C12); отсутствие vbmeta_vendor.img основано на инвентарях AP и user-reported проверке AP-архива, не на новой выборке.
@@ -58,7 +58,7 @@ C12 live list: boot p38, recovery p39, dtbo p13, vbmeta p14, vbmeta_system p40, 
 ## Verified facts
 
 - Live node `mmcblk0p41` reported (PASS).
-- PIT entry ID 41, 128 sectors, capacity 65,536 B recorded (PARTIAL).
+- PIT entry ID 41, 128 sectors, capacity 65,536 B reported in secondary records (PARTIAL; no complete independent PIT parse).
 - No `vbmeta_vendor.img` member in the AP inventory (PASS).
 - No AVB descriptor named `vbmeta_vendor` in vbmeta.img / vbmeta_system.img (PASS).
 - Payload size/hash, header hash, signature, embedded key, descriptors: UNKNOWN.

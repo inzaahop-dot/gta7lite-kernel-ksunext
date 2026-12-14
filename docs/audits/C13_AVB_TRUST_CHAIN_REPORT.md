@@ -33,7 +33,7 @@ Inputs: `vbmeta.img` (7,424 B, sha256 `dca0a0e647b715f405b71271251940d9f7d5cd2f0
 
 - Stock recovery image exists (38,797,312 B; sha256 `bffdd1b205669d85f638077c52047540c9861d1e45d4c096b6b386b544c34f45`) and its AVB descriptor covers the first 29,616,656 B (MATCH).
 - But a tested restore path on the exact device is not established (C10/C11/C12/C93 all record no restore exercise, no Odin/Download-mode session).
-- BL/CP/CSC packages: recorded only, not verified.
+- C13 reported direct local size/SHA-256 measurements for BL/CP/CSC/HOME_CSC. Those hashes are not Samsung signatures or provenance verification; package contents, component version relationships, and restore suitability were not validated by this AVB-chain review. Raw stdout is not archived.
 
 ## Missing AVB images / descriptors
 
