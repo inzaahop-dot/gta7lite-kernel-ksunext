@@ -11,17 +11,17 @@ Determine what PIT data is actually available, whether the PIT file can be re-ve
 
 ## Available PIT data
 
-| Item | Recorded value | Source | Re-verified on this branch? |
+| Item | Recorded value | C13 historical evidence | C13.1 independent reproduction |
 |---|---|---|---|
-| PIT file name | `GTA7LITE_EUR_OPEN.pit` | member of the supplied CSC archive | YES (stream extracted with `tar -xOf`) |
-| PIT size | 7,932 bytes | direct `wc -c` on the extracted stream | YES |
-| PIT entry count | 56 entries | header and repository parser evidence | PARTIAL |
-| PIT SHA-256 | `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1` | direct `sha256sum` of extracted stream | YES |
+| PIT file name | `GTA7LITE_EUR_OPEN.pit` | reported as member of supplied CSC archive | BLOCKED: source archive unavailable and C13 raw stdout not saved |
+| PIT size | 7,932 bytes | reported measurement from C13 | BLOCKED: not independently remeasured in C13.1 |
+| Reported PIT entry count | 56 | prior header/parser records | PARTIAL: no complete independent entry-table parse saved |
+| PIT SHA-256 | `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1` | reported measurement from C13 extraction stream | BLOCKED: not independently remeasured in C13.1 |
 | Primary geometry report file | `T225_REAL_PIT_GEOMETRY_2026-12-03.md` referenced by secondary reports | historical report, not present in current Git worktree | MISSING as a file |
 
-The PIT was found in:
+The C13 execution record reports that the PIT was found in:
 `/storage/emulated/0/SAMFW.COM_SM-T225_SKZ_T225XXSBEYE4_fac/CSC_OXM_T225OXMBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT.tar.md5`
-and extracted only as a byte stream for hashing and string inspection. It was not written to a partition or decoded with Odin/PIT firmware operations.
+and extracted only as a byte stream for hashing and string inspection. The source path is unavailable in C13.1 and raw C13 stdout is not saved. It was not written to a partition or decoded with Odin/PIT firmware operations.
 
 ## Recorded PIT entries (secondary records)
 
@@ -54,26 +54,26 @@ Recorded only, no PIT ID/capacity values:
 
 ## Limits
 
-- The exact PIT stream is available and hashed, but a complete independent entry-table dump is not yet saved in the repository.
+- The exact PIT stream and its reported hash are recorded, but a complete independent entry-table dump is not saved in the repository. The reported count of 56 is not treated as a completed independent parse.
 - Live partition sizes were not measured (sysfs paths denied in C12 diagnostics).
 - Recorded geometry cross-checks limited to the entries listed above; discrepancies: none found within recorded values (boot/recovery match image lengths exactly; vbmeta/vbmeta_system are 64 KiB capacity while the standalone images are smaller).
 
 ## Result
 
-**PASS for PIT source identity and byte hash; PARTIAL for full geometry/entry parsing.** The exact CSC PIT exists, has 7,932 bytes and SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`. The repository also contains prior parser evidence for the overlapping entry geometry, but a complete independent entry-table dump was not materialized in this report.
+**PARTIAL for the C13-reported PIT source/hash evidence and geometry; BLOCKED for C13.1 independent reproduction; no complete independent entry-table parse.** C13's execution record reports that the CSC PIT stream was extracted and measured as 7,932 bytes with SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`. The current source archive is unavailable and the raw C13 stdout is not saved, so these measurements were not independently reproduced. The count of 56 entries is preserved as a reported value only. A complete independently parsed and saved table is still required before PIT geometry can be considered fully verified.
 
 ## Метод проверки
-PIT был найден первичным потоком в поставленном CSC-архиве. Команда `tar -xOf ... GTA7LITE_EUR_OPEN.pit | sha256sum` дала `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`; `wc -c` дал 7,932 байта. Были проверены строки PIT и заголовок. Записи сверены с ранее сохранёнными live/LP/AP значениями.
+По истории C13 PIT извлечён из CSC-архива потоком; в C13 сообщены команды `tar -xOf ... GTA7LITE_EUR_OPEN.pit | sha256sum` и `wc -c`, с результатами, указанными выше. Исходный stdout не сохранён, каталог архива недоступен в C13.1, поэтому эти действия и результаты здесь независимо не воспроизведены. Полная таблица записей не сохранена.
 
 ## Ограничения
-Полный независимый дамп всех 56 entry-записей ещё не сохранён в текстовом отчёте; dtbo/userdata PIT ID/capacity не перепроверены построчно. Live partition sizes недоступны без root/sysfs.
+Полный независимый дамп всех 56 entry-записей не сохранён; количество 56 является сообщённым значением. C13.1 не мог повторно измерить размер/hash PIT без исходного архива. `dtbo`/`userdata` PIT ID/capacity не перепроверены построчно. Live partition sizes недоступны без root/sysfs.
 
 ## Оставшиеся вопросы
 Нужен ли отдельный полный dump всех entry-записей для следующего аудита; известны ли PIT ID/capacity для dtbo (p13) и userdata (p51)?
 
 ## Verified facts
 
-- PIT byte-stream identity: 7,932 B, 56 entries reported, sha256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1` (PASS for availability/hash; PARTIAL for complete entry parse).
+- PIT byte-stream identity: 7,932 B, SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1` (direct measurement reported by C13; not remeasured in C13.1). Entry count: 56 reported by prior records, not independently re-parsed; geometry remains PARTIAL.
 - Recorded PIT entries: vbmeta (ID 14, 65,536 B), boot (ID 38, 33,554,432 B), recovery (ID 39, 38,797,312 B), vbmeta_system (ID 40, 65,536 B), vbmeta_vendor (ID 41, 65,536 B); super capacity 6,094,323,712 B (PARTIAL).
 
 ## Sources

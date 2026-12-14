@@ -82,7 +82,7 @@ C10 completed the read-only static evidence pass: full `.ko` inventory, boot/rec
 | AP identity / internal integrity | **PASS** | Size 5,915,494,525; SHA-256 `a235b591…eb2b8f`; footer MD5 equals tar-body MD5. |
 | AP authenticity | **BLOCKED** | No trusted Samsung reference. |
 | Target OS / product identity | **PASS** | Ext4 readback (SM-T225 / gta7lite / Android 14 / MT6765). |
-| CSC identity | **PARTIAL** | SKZ from AP naming only; BL/CP/CSC not re-verified. |
+| CSC identity | **PARTIAL** | Historical C10 wording attributed SKZ to AP naming; C13.1 corrects this: the AP basename does not contain SKZ. The C10 package hashes had not been re-verified at that stage. |
 | LP metadata / slot layout | **PASS (LP), PARTIAL (slot)** | LP structure PASS; slot status A-only is a static inference only. |
 | DTBO payload identity | **PASS** | Byte-identical to CI overlay. |
 | DTBO trailer signature | **BLOCKED** | Structural map only; no signature validation. |
@@ -127,7 +127,7 @@ C12-F compared the supplied confirmed diagnostic record from a real SM-T225 (the
 |---|---|---|
 | Live identity vs static (model/device/product/build/fingerprint/kernel/arch/platform) | **PASS** | Exact matches with C9/C10 ext4 readback and stock/CI release string (string/value level) |
 | Android/API | **PARTIAL** | Android 14 matches; supplied API 34 is system-side, C10 vendor API 31 is a separate property; live vendor API not supplied (UNKNOWN), no contradiction |
-| CSC identity | **PASS (upgraded)** | Live SKZ reported, matching AP naming; CSC package files still unverified (BLOCKED provenance) |
+| CSC identity / package mapping | **PARTIAL** | Live SKZ was reported, but the prior claim that it matched the AP basename was incorrect: the basename has no SKZ token. Parent-directory and CSC archive/PIT labels do not establish package-to-live-CSC mapping. |
 | Live partition names vs AP/LP/AVB | **PARTIAL** | Purpose matches for boot/recovery/dtbo/vbmeta/vbmeta_system/super/userdata and dm logical partitions; `vbmeta_vendor` (p41) purpose/content/chain UNKNOWN; live `system` mounted state UNKNOWN |
 | Live partition contents / sizes | **UNKNOWN / BLOCKED** | No live size/hash obtainable (`/sys/class/block/*/size` denied); presence does not prove AP-identical contents |
 | PIT geometry | **PARTIAL** | Secondary recorded PIT IDs/capacities align with live nodes for several partitions, but the primary PIT geometry report is absent on this branch and earlier parser scopes state the real PIT was not parsed there |
@@ -149,15 +149,22 @@ C13 performed the deep static compatibility & firmware trust audit using only ex
 
 | Gate | C13 status | Basis |
 |---|---|---|
-| VBMETA vendor | **UNKNOWN (existence PASS)** | Live node p41 + secondary PIT ID 41; no `vbmeta_vendor.img` in AP; no AVB descriptor named `vbmeta_vendor` |
-| PIT primary re-verification | **PARTIAL** | Exact CSC PIT found and extracted; 7,932 B and SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1` rechecked; complete independent entry-table dump remains incomplete |
-| SignerVer02 public spec | **BLOCKED** | Search unavailable; no public spec found in available sources |
+| VBMETA vendor | **UNKNOWN** | C12 live record reports node p41; PIT ID 41 is reported in secondary records; AP inventory lacks a separate `vbmeta_vendor.img` member and analysed vbmeta files have no descriptor by that name. Actual partition payload, signature and chain relationship remain UNKNOWN. |
+| PIT primary re-verification | **PARTIAL** | C13 reports extraction/hash of the CSC PIT stream (7,932 B; SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`); C13.1 reproduction is BLOCKED. The count of 56 entries is reported only, not a complete independent parse. |
+| SignerVer02 public spec | **UNKNOWN** | Public search was unavailable; whether a public specification exists is not determined. Failed RSA candidates do not prove corruption or invalidity under an unknown scheme. |
 | DTBO signature / selection | **BLOCKED** | Unchanged from C10/C11; RSA candidates failed, no selection rule |
-| AP authenticity | **BLOCKED** | Unchanged from C10/C11 |
-| BL/CP/CSC verification | **BLOCKED** | Files not accessible; recorded values only |
+| AP authenticity | **UNKNOWN** | No authoritative Samsung source/checksum establishes origin. C13 local SHA-256 does not prove authenticity. |
+| BL/CP/CSC local hashes | **PARTIAL** | C13 history confirms local hashing was launched for AP, BL, CP, CSC and HOME_CSC; recorded values are reported C13 measurements. C13.1 independent reproduction is **BLOCKED**: source files are unavailable and raw stdout was not archived. These hashes do not prove Samsung authenticity or package-level restore suitability. |
+| CSC identity / mapping | **PARTIAL** | The supplied live record reports CSC SKZ. The AP basename does not contain SKZ; SKZ occurs in the parent-directory name, while CSC archive/PIT names contain OXM/EUR OPEN labels. Their mapping is not proven. |
 | AVB internal consistency | **PASS** | Unchanged from C10/C11 (header hashes, RSA-4096 embedded key, salted hashes, five dm-verity roots) |
 | AVB OEM trust anchor | **BLOCKED** | Unchanged from C10/C11 |
 | KernelSU Next build quality | **PARTIAL** | Pin/UAPI-5 patch/toolchain/output hashes/config parity/symbol CRC PASS; 3 duplicate exports and 1 RWE LOAD segment recorded; runtime NOT TESTED |
 | Restore readiness | **BLOCKED** | Unchanged from C10/C11/C12; no restore exercise |
 
 **Overall: HOLD.** `READY TO FLASH` is not assigned.
+
+## C13.1 correction — 2026-12-14
+
+C13 execution history confirms that local hashing was launched for AP/BL/CP/CSC/HOME_CSC; recorded sizes and hashes are retained as reported C13 measurements. C13.1 independent reproduction is **BLOCKED** because `/storage/emulated/0/SAMFW.COM_SM-T225_SKZ_T225XXSBEYE4_fac/` is unavailable here and raw C13 stdout is not archived. Samsung authenticity is **UNKNOWN**: local hashes do not establish provenance.
+
+The AP basename is `AP_T225XXSBEYE4_T225XXSBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT_meta_RKEY_OS14.tar.md5` and contains no `SKZ`. `SKZ` is in the parent directory label and in the supplied live CSC property; CSC archive/PIT names use `OXM`/`EUR_OPEN` tokens. No package-to-live-CSC mapping is asserted. The PIT's 56-entry count remains a reported value; complete independent geometry parsing is still outstanding. Search unavailability is not proof that SignerVer02 lacks a public specification. Final decision remains **HOLD**.
