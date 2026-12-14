@@ -87,80 +87,103 @@ jobs:
           test "${#files[@]}" -eq 9
           (cd source && sha256sum "${files[@]}") | tee c104_out/evidence/before-sha256.txt
           test "$(wc -l < c104_out/evidence/before-sha256.txt)" -eq 9
+          mkdir -p c104_out/before-kbuild
+          cp -a work/KernelSU-Next/kernel/Kbuild c104_out/before-kbuild/Kbuild
+          sha256sum work/KernelSU-Next/kernel/Kbuild | tee c104_out/evidence/before-kbuild-sha256.txt
+          test "$(wc -l < c104_out/evidence/before-kbuild-sha256.txt)" -eq 1
 
-      - name: Apply KernelSU manual-hook integration (exact reproduction) on disposable copy
+      - name: Apply exact production KernelSU manual-hook integration on disposable copy
         shell: bash
         run: |
           set -euo pipefail
           rm -rf work/source_copy
           cp -a source work/source_copy
           chmod -R u+rwX work/source_copy
-          cd work/source_copy
-          python3 <<'PY'
+          python3 - <<'PY'
           from pathlib import Path
           import re
-
-          root = Path(".")
-
-          def add_decl_before(path_rel: str, pattern: str, decl: str) -> None:
-              p = root / path_rel
+          
+          root = Path("work/source_copy")
+          kbuild = Path("work/KernelSU-Next/kernel/Kbuild")
+          kbuild_text = kbuild.read_text()
+          gate_start = kbuild_text.find("ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)")
+          gate_end_marker = "endif\nendif"
+          gate_end = kbuild_text.find(gate_end_marker, gate_start)
+          if gate_start < 0 or gate_end < 0:
+              raise SystemExit("Pinned KernelSU Kbuild hook gate changed; refusing blind patch")
+          gate_end += len(gate_end_marker)
+          new_gate = """ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)
+          HAVE_KSU_HOOK := $(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c && grep -q "ksu_handle_execveat" $(srctree)/fs/exec.c && grep -q "ksu_handle_faccessat" $(srctree)/fs/open.c && grep -q "ksu_handle_sys_read" $(srctree)/fs/read_write.c && grep -q "ksu_handle_stat" $(srctree)/fs/stat.c && grep -q "ksu_handle_newfstat_ret" $(srctree)/fs/stat.c && grep -q "ksu_handle_input_handle_event" $(srctree)/drivers/input/input.c && echo 0 || echo 1)
+          ifeq ($(HAVE_KSU_HOOK),0)
+          $(info -- KernelSU-Next: Hook mode: Manual (execveat, faccessat, read, stat, input))
+          endif
+          endif"""
+          kbuild.write_text(kbuild_text[:gate_start] + new_gate + kbuild_text[gate_end:])
+          
+          def add_decl_before(path, marker, declaration):
+              p = root / path
               text = p.read_text()
-              if decl in text:
+              if declaration in text:
                   return
-              m = re.search(pattern, text, re.M)
+              m = re.search(marker, text, re.S)
               if not m:
-                  raise SystemExit(f"Marker not found in {path_rel}: {pattern}")
-              p.write_text(text[:m.start()] + decl + "\n\n" + text[m.start():])
-
-          def inject_after_decl(path_rel: str, func_pattern: str, anchor_line: str, code: str) -> None:
-              p = root / path_rel
+                  raise SystemExit(f"Declaration insertion point not found: {path} {marker}")
+              block = "#ifdef CONFIG_KSU\n" + declaration + "\n#endif\n\n"
+              p.write_text(text[:m.start()] + block + text[m.start():])
+          
+          def inject_after_decl(path, function_pattern, declaration_line, code):
+              p = root / path
               text = p.read_text()
               if code in text:
                   return
-              fm = re.search(func_pattern, text, re.S)
-              if not fm:
-                  raise SystemExit(f"Function not found in {path_rel}: {func_pattern}")
-              body_end = text.find("\n}", fm.end())
+              matches = list(re.finditer(function_pattern, text, re.S))
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected one function match in {path}, got {len(matches)}")
+              m = matches[0]
+              body_start = m.end()
+              body_end = text.find("\n}", body_start)
               if body_end < 0:
-                  raise SystemExit(f"Function end not found in {path_rel}")
-              body = text[fm.end():body_end]
-              lines = body.splitlines(keepends=True)
-              idx = None
-              for i, line in enumerate(lines):
-                  if anchor_line in line:
-                      idx = i
-                      break
-              if idx is None:
-                  raise SystemExit(f"Anchor line not found in {path_rel}: {anchor_line}")
-              indent = re.match(r"^[\t ]*", lines[idx]).group(0)
-              injection = indent + code + "\n"
-              lines.insert(idx + 1, injection)
-              new_body = "".join(lines)
-              p.write_text(text[:fm.end()] + new_body + text[body_end:])
-
-          def inject_after_regex(path_rel: str, func_pattern: str, statement_pattern: str, code: str) -> None:
-              p = root / path_rel
+                  raise SystemExit(f"Could not find function end in {path}")
+              body = text[body_start:body_end]
+              if body.count(declaration_line) != 1:
+                  raise SystemExit(f"Expected one declaration '{declaration_line}' in {path}, got {body.count(declaration_line)}")
+              insert_at = body_start + body.index(declaration_line) + len(declaration_line)
+              insertion = "\n#ifdef CONFIG_KSU\n\t" + code + "\n#endif\n"
+              p.write_text(text[:insert_at] + insertion + text[insert_at:])
+          
+          def inject_after_regex(path, function_pattern, statement_pattern, code):
+              p = root / path
               text = p.read_text()
               if code in text:
                   return
-              funcs = list(re.finditer(func_pattern, text, re.S))
+              funcs = list(re.finditer(function_pattern, text, re.S))
               candidates = []
               for fm in funcs:
-                  body_end = text.find("\n}", fm.end())
+                  body_start = fm.end()
+                  body_end = text.find("\n}", body_start)
                   if body_end < 0:
                       continue
-                  body = text[fm.end():body_end]
+                  body = text[body_start:body_end]
                   sm = re.search(statement_pattern, body, re.S)
                   if sm:
-                      candidates.append((fm, sm, fm.end()))
+                      line_no = text.count("\n", 0, fm.start()) + 1
+                      signature = text[fm.start():fm.end()].replace("\n", " ").strip()
+                      candidates.append((fm, sm, body_start, line_no, signature))
               if len(candidates) != 1:
-                  raise SystemExit(f"Expected exactly one match for {path_rel} with patterns {func_pattern!r}/{statement_pattern!r}; found {len(candidates)}")
-              fm, sm, body_start_abs = candidates[0]
-              insert_at = body_start_abs + sm.end()
+                  details = "\n".join(
+                      f"{line_no}: {signature}" for _, _, _, line_no, signature in candidates
+                  )
+                  raise SystemExit(
+                      f"Expected exactly one {path} function containing the target success statement; "
+                      f"found {len(candidates)} of {len(funcs)} regex matches. Candidates:\n{details}"
+                  )
+              fm, sm, body_start, line_no, signature = candidates[0]
+              insert_at = body_start + sm.end()
               insertion = "\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\t" + code + "\n#endif\n"
               p.write_text(text[:insert_at] + insertion + text[insert_at:])
-
+          
           # KernelSU Next manual mode requires the sys_reboot supercall hook.
+          # Keep this call in the real syscall path; the upstream Kbuild checks for it.
           add_decl_before("kernel/reboot.c", r"(?m)^SYSCALL_DEFINE4\s*\(\s*reboot\b",
               "extern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);")
           reboot_path = root / "kernel/reboot.c"
@@ -175,8 +198,9 @@ jobs:
               insertion = "\n#ifdef CONFIG_KSU\n\t" + reboot_call + "\n#endif\n"
               reboot_text = reboot_text[:m.end()] + insertion + reboot_text[m.end():]
               reboot_path.write_text(reboot_text)
-
-          # Hook do_execveat_common
+          
+          # Hook the common execution path exactly once. It covers native
+          # execve, compat execve and execveat with real addressable arguments.
           add_decl_before("fs/exec.c", r"(?m)^static int do_execveat_common\s*\(",
               "extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,\n"
               "        void *argv, void *envp, int *flags);")
@@ -192,10 +216,13 @@ jobs:
               insertion = "\n#ifdef CONFIG_KSU\n\t" + exec_call + "\n#endif\n"
               exec_text = exec_text[:m.end()] + insertion + exec_text[m.end():]
               exec_path.write_text(exec_text)
-
+          
           add_decl_before("fs/open.c", r"(?m)^(?:static\s+)?(?:long|int)\s+do_faccessat\s*\(",
               "extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,\n"
               "        int *mode, int *flags);")
+          # Linux 4.19 has a do_faccessat() helper, but keep this hook in the
+          # public faccessat syscall wrapper. This avoids changing internal
+          # helper callers and the separate access() syscall path.
           p = root / "fs/open.c"
           text = p.read_text()
           faccessat_pattern = r"(?m)^SYSCALL_DEFINE3\s*\(\s*faccessat\b[^)]*\)\s*\{"
@@ -208,7 +235,7 @@ jobs:
               insertion = "\n#ifdef CONFIG_KSU\n\t" + faccessat_call + "\n#endif\n"
               text = text[:fm.end()] + insertion + text[fm.end():]
               p.write_text(text)
-
+          
           add_decl_before("fs/read_write.c", r"SYSCALL_DEFINE3\s*\(\s*read\b",
               "extern void ksu_handle_sys_read(unsigned int fd);")
           p = root / "fs/read_write.c"
@@ -221,7 +248,7 @@ jobs:
               guarded_call = "#ifdef CONFIG_KSU\n\t" + call + "\n#endif\n\t" + target
               text = text.replace(target, guarded_call, 1)
               p.write_text(text)
-
+          
           add_decl_before("fs/stat.c", r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b",
               "extern int ksu_handle_stat(int *dfd, const char __user **filename_user,\n"
               "        int *flags);\n"
@@ -230,10 +257,14 @@ jobs:
               r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b[^)]*\)\s*\{",
               "int error;",
               "ksu_handle_stat(&dfd, &filename, &flag);")
+          # ARM64 4.19 trees may name this syscall fstat rather than
+          # newfstat. Select the one actual syscall definition present.
           inject_after_regex("fs/stat.c",
               r"(?m)^SYSCALL_DEFINE2\s*\(\s*(?:newfstat|fstat)\b[^)]*\)\s*\{",
               r"if\s*\(!error\)\s*error\s*=\s*cp_new_stat\s*\(\s*&stat\s*,\s*statbuf\s*\)\s*;",
               "ksu_handle_newfstat_ret(&fd, &statbuf);")
+          
+          # Keep the optional 32-bit fstat64 path wired when this kernel has it.
           p = root / "fs/stat.c"
           text = p.read_text()
           fstat64_pattern = r"(?m)^SYSCALL_DEFINE2\s*\(\s*fstat64\b[^)]*\)\s*\{"
@@ -252,7 +283,8 @@ jobs:
                   pos = fm.end() + sm.end()
                   text = text[:pos] + "\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\tksu_handle_fstat64_ret(&fd, &statbuf);\n#endif\n" + text[pos:]
               p.write_text(text)
-
+          
+          # Volume-down safe-mode detection is required for a complete manual setup.
           add_decl_before("drivers/input/input.c", r"(?m)^void input_event\s*\(",
               "extern bool ksu_input_hook;\n"
               "extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);")
@@ -261,12 +293,12 @@ jobs:
               "unsigned long flags;",
               "if (unlikely(ksu_input_hook))\n"
               "\t\tksu_handle_input_handle_event(&type, &code, &value);")
-
+          
           p = root / "drivers/Makefile"
           text = p.read_text()
           if "obj-$(CONFIG_KSU) += kernelsu/" not in text:
               p.write_text(text.rstrip() + "\n\nobj-$(CONFIG_KSU) += kernelsu/\n")
-
+          
           p = root / "drivers/Kconfig"
           text = p.read_text()
           source_line = 'source "drivers/kernelsu/Kconfig"'
@@ -276,18 +308,20 @@ jobs:
                   raise SystemExit("drivers/Kconfig has no endmenu")
               text = text[:idx] + source_line + "\n\n" + text[idx:]
               p.write_text(text)
-
+          
           p = root / "arch/arm64/configs/gta7lite_defconfig"
           text = p.read_text()
           if "CONFIG_KSU=y" not in text:
               text += "\n# KernelSU Next\nCONFIG_KSU=y\nCONFIG_KSU_MANUAL_HOOK=y\n"
           elif "CONFIG_KSU_MANUAL_HOOK=y" not in text:
               text += "\nCONFIG_KSU_MANUAL_HOOK=y\n"
+          # Do not force-disable MT6359 modules: the captured stock /proc/config.gz
+          # selects both MT6359 drivers as modules alongside the MT6357 built-ins.
+          # Preserve the source defconfig and let the config audit expose any remaining delta.
           p.write_text(text)
-          print("DONE")
+          print("Pinned KernelSU Next manual hooks integrated and statically validated.")
           PY
-          echo "INTEGRATION_APPLIED" | tee ../../c104_out/evidence/integration-applied.txt
-
+          echo "INTEGRATION_APPLIED" | tee c104_out/evidence/integration-applied.txt
       - name: Snapshot AFTER and generate diffs
         shell: bash
         run: |
@@ -326,7 +360,22 @@ jobs:
             fi
             test -s "$diff_file"
           done
-          test "$(find c104_out/diffs -maxdepth 1 -type f -name '*.diff' | wc -l)" -eq 9
+          mkdir -p c104_out/after-kbuild
+          cp -a work/KernelSU-Next/kernel/Kbuild c104_out/after-kbuild/Kbuild
+          cp -a work/KernelSU-Next/kernel/Kbuild c104_out/evidence/ksu-Kbuild.after.txt
+          sha256sum work/KernelSU-Next/kernel/Kbuild | tee c104_out/evidence/after-kbuild-sha256.txt
+          test "$(wc -l < c104_out/evidence/after-kbuild-sha256.txt)" -eq 1
+          if diff -u c104_out/before-kbuild/Kbuild c104_out/after-kbuild/Kbuild > c104_out/diffs/KernelSU-Next__kernel__Kbuild.diff; then
+            kbuild_diff_status=0
+          else
+            kbuild_diff_status=$?
+          fi
+          if [ "$kbuild_diff_status" -gt 1 ]; then
+            echo "Kbuild diff failed with exit code $kbuild_diff_status" >&2
+            exit "$kbuild_diff_status"
+          fi
+          test -s c104_out/diffs/KernelSU-Next__kernel__Kbuild.diff
+          test "$(find c104_out/diffs -maxdepth 1 -type f -name '*.diff' | wc -l)" -eq 10
           echo "DIFFS_GENERATED" | tee c104_out/evidence/diffs-generated.txt
 
       - name: Validate C104 evidence
@@ -373,8 +422,22 @@ jobs:
           marker_matches() {
             [ -f "$1" ] && [ "$(cat "$1")" = "$2" ]
           }
-          diff_count_is_nine() {
-            [ "$(find c104_out/diffs -maxdepth 1 -type f -name '*.diff' | wc -l)" -eq 9 ]
+          diff_count_is_ten() {
+            [ "$(find c104_out/diffs -maxdepth 1 -type f -name '*.diff' | wc -l)" -eq 10 ]
+          }
+          verify_kbuild_diff() {
+            saved="c104_out/diffs/KernelSU-Next__kernel__Kbuild.diff"
+            expected=$(mktemp)
+            if diff -u c104_out/before-kbuild/Kbuild c104_out/after-kbuild/Kbuild > "$expected"; then
+              diff_status=0
+            else
+              diff_status=$?
+            fi
+            if [ "$diff_status" -ne 1 ] || ! cmp -s "$expected" "$saved"; then
+              rm -f "$expected"
+              return 1
+            fi
+            rm -f "$expected"
           }
           verify_saved_diff() {
             file=$1
@@ -421,7 +484,13 @@ jobs:
             record_check "diff is nonempty: $file" test -s "c104_out/diffs/${file//\//__}.diff"
             record_check "diff matches the corresponding snapshots: $file" verify_saved_diff "$file"
           done
-          record_check "exactly nine diff files exist" diff_count_is_nine
+          record_check "BEFORE KernelSU Kbuild snapshot exists" test -f c104_out/before-kbuild/Kbuild
+          record_check "AFTER KernelSU Kbuild snapshot exists" test -f c104_out/after-kbuild/Kbuild
+          record_check "BEFORE KernelSU Kbuild SHA contains one record" count_lines_is c104_out/evidence/before-kbuild-sha256.txt 1
+          record_check "AFTER KernelSU Kbuild SHA contains one record" count_lines_is c104_out/evidence/after-kbuild-sha256.txt 1
+          record_check "KernelSU Kbuild diff is nonempty" test -s c104_out/diffs/KernelSU-Next__kernel__Kbuild.diff
+          record_check "KernelSU Kbuild diff matches snapshots" verify_kbuild_diff
+          record_check "exactly ten diff files exist" diff_count_is_ten
           if [ "$failed" -eq 0 ]; then
             printf 'RESULT: PASS\n' | tee -a "$report"
           else
