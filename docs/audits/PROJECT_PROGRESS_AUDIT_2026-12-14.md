@@ -139,9 +139,9 @@ Corrected run #378 confirms that the `.text` PT_LOAD is `RWE` in both the matche
 - Compatibility-only control: `0x110cd58`.
 - KernelSU build: `0x111cd98`.
 
-This is evidence that the static ELF RWE flag is not unique to the KernelSU-enabled build in that matched workflow. The corrected #378 output reports `ALL_PT_LOAD_FLAGS_EQUAL: True` across all 18 segments. The control and KernelSU `.text` sizes differ, but the permission flags match. The corrected report also shows four paired core objects with identical sizes; `security/selinux/xfrm.o` is absent from both output trees, so the five-object completeness check remains partial.
+This is evidence that the static ELF RWE flag is not unique to the KernelSU-enabled build in that matched workflow. The corrected #378 output reports `ALL_PT_LOAD_FLAGS_EQUAL: True` across all 18 segments. The control and KernelSU `.text` sizes differ, but the permission flags match. The corrected report also shows four paired core objects with identical sizes. `security/selinux/xfrm.o` is absent from both trees, and follow-up inspection of the stock config confirms `CONFIG_SECURITY_NETWORK_XFRM` is unset; because the matched configs otherwise differ only in six KSU options, the object is unselected by the shared config rather than missing asymmetrically.
 
-Run #378 completed successfully: [workflow run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49351475408), commit `7293a416cc279996724351dd217d862418815d90`, artifact ID `16797962870`, 63,001,201 bytes, SHA-256 `1aab3c6e5dec1f1dab3038b35ddbf2c5e79c9e051418364f0f3e5b6ed76418f1`. The corrected parser comparison is valid. C45 disposition: PARTIAL PASS (matched build/config and PT_LOAD flag comparison pass; one paired-object measurement remains absent).
+Run #378 completed successfully: [workflow run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49351475408), commit `7293a416cc279996724351dd217d862418815d90`, artifact ID `16797962870`, 63,001,201 bytes, SHA-256 `1aab3c6e5dec1f1dab3038b35ddbf2c5e79c9e051418364f0f3e5b6ed76418f1`. The corrected parser comparison is valid. C45 disposition: PASS for static matched-build and ELF comparison; the previously missing XFRM object is documented as not applicable because `CONFIG_SECURITY_NETWORK_XFRM` is unset. The overall project remains HOLD / NO-GO.
 
 Even this corrected ELF comparison does not establish actual runtime page permissions. Runtime memory permissions remain unmeasured.
 
@@ -180,12 +180,11 @@ The earlier transition attempt to Fastbootd returned to normal Android. The tabl
 
 ## 5. Remaining work, in priority order
 
-1. Close the C45 object-pair gap: determine why `security/selinux/xfrm.o` is absent from both output trees and document whether the object is intentionally not selected by this device configuration. Do not alter the kernel configuration merely to force an unused object into the build.
-2. Keep the RWE conclusion limited to static ELF evidence. Do not call it harmless without runtime permission evidence.
-3. Resolve the modified-boot AVB and Samsung bootloader acceptance question through a legitimate, device-compatible path. Do not bypass verification.
-4. Establish an independently validated recovery/restore route for the exact SM-T225 firmware before considering any device-side candidate test.
-5. Only after the trust and recovery gates are resolved, define a controlled runtime validation plan for boot, Manager handshake, module loading, 32-bit apps, LTE/Wi-Fi, camera, audio, battery, charging, thermal behavior and suspend/resume.
-6. Keep compile-only artifacts clearly labelled and separate from any future release package.
+1. Keep the RWE conclusion limited to static ELF evidence. The matched control has the same `RWE` `.text` PT_LOAD flags; do not call the flag harmless without runtime permission evidence.
+2. Resolve the modified-boot AVB and Samsung bootloader acceptance question through a legitimate, device-compatible path. Do not bypass verification.
+3. Establish an independently validated recovery/restore route for the exact SM-T225 firmware before considering any device-side candidate test.
+4. Only after the trust and recovery gates are resolved, define a controlled runtime validation plan for boot, Manager handshake, module loading, 32-bit apps, LTE/Wi-Fi, camera, audio, battery, charging, thermal behavior and suspend/resume.
+5. Keep compile-only artifacts clearly labelled and separate from any future release package.
 
 ## 6. Safety and scope statement
 
