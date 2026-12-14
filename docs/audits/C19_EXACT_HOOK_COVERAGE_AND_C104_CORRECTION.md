@@ -20,7 +20,7 @@ C103 and C104 archive SHA256 records agree exactly:
 The C104 BEFORE `fs/stat.c` hash equals the C103 extracted `fs/stat.c` hash:
 `21bca9f3565e5d910948664b411781436c2d4b44dda8f0cb497d491806718e8b`.
 
-The C104 artifact was produced by a successful read-only transformation job on main (run 49118527063). A later branch run 49317771919 was triggered to exercise the newer validation step; its status is tracked separately below.
+The C104 artifact was produced by a successful read-only transformation job on main (run 49118527063). A later branch run 49317771919 completed successfully with the newer validation step. Its artifact is 16768678193 (218,679 bytes), SHA-256 `6ed382721528913053a368c4500270d2bd01c1c4c1c0486835388c05f11c7a1c`; the validation report records PASS for all nine source snapshots, hashes, diffs, and evidence markers. That run still used the pre-correction integration script and is not the final exact-reproduction result.
 
 ## 2. C104 artifact: what it actually proves
 
@@ -52,6 +52,16 @@ Differences found:
 5. The production integration step also documents the common exec path and MT6359 config preservation; C104's audit is narrower.
 
 The actual nine C104 source-file call sites are useful evidence of where its script inserted hooks. They must not be presented as a complete byte-for-byte snapshot of the production build's patched source tree.
+
+### Follow-up correction now applied to the C104 workflow branch
+
+After identifying the discrepancy, the C104 workflow on `audit/c104-exact-t225-hook-integration` was updated in commit `ee097eef99c1de5e9c9c652eb03d054ad4a31fc2`:
+- Its Python integration block now matches the production compile-workflow block after the one intentional path mapping (`source` → `work/source_copy`).
+- It now snapshots the pinned KernelSU `kernel/Kbuild` before and after the integration and generates a tenth diff.
+- Its validation step now requires all nine source diffs plus the Kbuild diff to match their snapshots.
+- The corrected workflow's run is `49319259797`; at report update time it is queued/in progress. Its result is not claimed until the job and artifact are checked.
+
+Thus the old C104 artifact remains a historical, incomplete reproduction, while the corrected workflow is the candidate exact-reproduction audit.
 
 ### Corrected evidence labels
 
