@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: c104-exact-t225-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   audit:
