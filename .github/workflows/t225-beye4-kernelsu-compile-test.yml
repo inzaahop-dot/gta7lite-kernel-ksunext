@@ -1165,19 +1165,19 @@ jobs:
               if len(matches) != 1:
                   raise SystemExit(f"Expected exactly one stat wrapper for {function_pattern}, got {len(matches)}")
               fm = matches[0]
-              body_end = stat_source.find("\\n}", fm.end())
+              body_end = stat_source.find("\n}", fm.end())
               if body_end < 0:
                   raise SystemExit(f"Could not find end for {function_pattern}")
               body = stat_source[fm.end():body_end]
               if body.count(hook_call) != 1:
                   raise SystemExit(f"Expected exactly one {hook_call} in {function_pattern}, got {body.count(hook_call)}")
           required_stat_hooks = [
-              (r"(?m)^COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newstat\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(NULL, &filename, NULL);"),
-              (r"(?m)^COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newlstat\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(NULL, &filename, NULL);"),
-              (r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*stat64\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(NULL, &filename, NULL);"),
-              (r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*lstat64\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(NULL, &filename, NULL);"),
-              (r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*fstatat64\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(&dfd, &filename, &flag);"),
-              (r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*newfstatat\\b[^)]*\\)\\s*\\{", "ksu_handle_stat(&dfd, &filename, &flag);"),
+              (r"(?m)^COMPAT_SYSCALL_DEFINE2\s*\(\s*newstat\b[^)]*\)\s*\{", "ksu_handle_stat(NULL, &filename, NULL);"),
+              (r"(?m)^COMPAT_SYSCALL_DEFINE2\s*\(\s*newlstat\b[^)]*\)\s*\{", "ksu_handle_stat(NULL, &filename, NULL);"),
+              (r"(?m)^SYSCALL_DEFINE2\s*\(\s*stat64\b[^)]*\)\s*\{", "ksu_handle_stat(NULL, &filename, NULL);"),
+              (r"(?m)^SYSCALL_DEFINE2\s*\(\s*lstat64\b[^)]*\)\s*\{", "ksu_handle_stat(NULL, &filename, NULL);"),
+              (r"(?m)^SYSCALL_DEFINE4\s*\(\s*fstatat64\b[^)]*\)\s*\{", "ksu_handle_stat(&dfd, &filename, &flag);"),
+              (r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b[^)]*\)\s*\{", "ksu_handle_stat(&dfd, &filename, &flag);"),
           ]
           for function_pattern, hook_call in required_stat_hooks:
               require_stat_hook(function_pattern, hook_call)
