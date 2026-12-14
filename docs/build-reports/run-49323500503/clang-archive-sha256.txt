@@ -1,0 +1,4 @@
+Gitiles revision: 0e9e7035bf8ad42437c6156e5950eab13655b26c
+Historical compressed-archive SHA-256 (previous runs): f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396
+Current compressed-archive SHA-256: c0792602acb91010567a07dd382165ce40d5adc86ea35c1bf789df3d1b608d48
+Compressed archive SHA is recorded, not used as the content identity gate.

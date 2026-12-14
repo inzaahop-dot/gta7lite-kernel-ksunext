@@ -1,0 +1,4 @@
+Run: https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49323500503
+Commit: 3e770efab51a6bae37cddd6c8f5e64f971daf0cd
+Branch: work/t225-beye4-arm32-stat-compat-hooks
+Conclusion: success
