@@ -142,3 +142,22 @@ C12-F compared the supplied confirmed diagnostic record from a real SM-T225 (the
 | Runtime / KernelSU manager / module loading | **NOT TESTED** | Boot completed=1 reported for the running system only |
 
 **Overall: HOLD.** `READY TO FLASH` is not assigned. The live record strengthens identity and naming-level correspondence but closes no critical blocker: AP authenticity, BL/CP/CSC packages, live contents/PIT primary evidence, `vbmeta_vendor`, AVB trust, DTBO signature/selection, modified-boot acceptance, recovery route and all runtime tests remain open (see `C12_REMAINING_BLOCKERS.md`).
+
+## C13 final update — 2026-12-14
+
+C13 performed the deep static compatibility & firmware trust audit using only existing files and recorded reports. New reports: `C13_VBMETA_VENDOR_REPORT.md`, `C13_PIT_PARTITION_AUDIT.md`, `C13_SIGNERVER02_RESEARCH_REPORT.md`, `C13_FIRMWARE_PROVENANCE_REPORT.md`, `C13_AVB_TRUST_CHAIN_REPORT.md`, `C13_KERNELSU_BUILD_QUALITY_REPORT.md`, `C13_RESTORE_READINESS_REPORT.md`, `C13_FINAL_REPORT.md` in `docs/audits/`.
+
+| Gate | C13 status | Basis |
+|---|---|---|
+| VBMETA vendor | **UNKNOWN (existence PASS)** | Live node p41 + secondary PIT ID 41; no `vbmeta_vendor.img` in AP; no AVB descriptor named `vbmeta_vendor` |
+| PIT primary re-verification | **PARTIAL** | Exact CSC PIT found and extracted; 7,932 B and SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1` rechecked; complete independent entry-table dump remains incomplete |
+| SignerVer02 public spec | **BLOCKED** | Search unavailable; no public spec found in available sources |
+| DTBO signature / selection | **BLOCKED** | Unchanged from C10/C11; RSA candidates failed, no selection rule |
+| AP authenticity | **BLOCKED** | Unchanged from C10/C11 |
+| BL/CP/CSC verification | **BLOCKED** | Files not accessible; recorded values only |
+| AVB internal consistency | **PASS** | Unchanged from C10/C11 (header hashes, RSA-4096 embedded key, salted hashes, five dm-verity roots) |
+| AVB OEM trust anchor | **BLOCKED** | Unchanged from C10/C11 |
+| KernelSU Next build quality | **PARTIAL** | Pin/UAPI-5 patch/toolchain/output hashes/config parity/symbol CRC PASS; 3 duplicate exports and 1 RWE LOAD segment recorded; runtime NOT TESTED |
+| Restore readiness | **BLOCKED** | Unchanged from C10/C11/C12; no restore exercise |
+
+**Overall: HOLD.** `READY TO FLASH` is not assigned.

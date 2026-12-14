@@ -2,7 +2,6 @@
 
 Statuses use only: PASS, PARTIAL, BLOCKED, UNKNOWN, NOT TESTED.
 Overall status uses only: HOLD, BLOCKED, READY FOR NEXT AUDIT.
-
 | # | Area | Status | Interpretation |
 |---|---|---|---|
 | 1 | AP identity | PASS | Main AP basename includes `T225XXSBEYE4`; size 5,915,494,525 bytes; SHA-256 `a235b591456b61e936d8a1d5e749b42666ad223d7484c49f05031f5f39eb2b8f`; internal TAR.MD5 footer equals tar-body MD5 `acc020a7f93f9e6f0d812e7a9b89bf39`. |
@@ -27,13 +26,17 @@ Overall status uses only: HOLD, BLOCKED, READY FOR NEXT AUDIT.
 | 20 | Runtime | NOT TESTED | No boot or runtime test of the KernelSU Next build on target. C12-F supplied record reports boot completed = 1 for the currently running system (stock identity values); that does not test the custom kernel, and loaded-image contents remain UNKNOWN. |
 | 21 | KernelSU manager operation | NOT TESTED | No manager connection or policy operation test. |
 | 22 | Module runtime loading | NOT TESTED | No module load test. |
-
 | 23 | Live device identity (C12-F) | PASS | Supplied live model/device/product/build/fingerprint match C9/C10 ext4 readback exactly; kernel release `4.19.191-28847731-abT225XXSBEYE4`, aarch64 and mt6765 match stock banner/config values (string/value level only). Snapshot was supplied for C12-F, not re-measured on the shell host (tablet is not this device). |
 | 24 | Live partition names vs AP/LP/AVB (C12-F) | PARTIAL | Listed live partitions match AP members / AVB descriptors / LP logical names by purpose: boot p38, recovery p39, dtbo p13, vbmeta p14, vbmeta_system p40, super p45, userdata p51; dm-mounted odm/product/system_ext/vendor match LP names (live mounted `system` UNKNOWN, not explicitly listed). `vbmeta_vendor` p41 present live but purpose/content/chain UNKNOWN (no AP member, no such descriptor in analysed vbmeta images). |
 | 25 | Live partition contents vs AP (C12-F) | UNKNOWN | No live partition size or hash is available (`/sys/class/block/*/size` Permission denied); presence of a partition does not prove AP-identical contents for any partition. |
 | 26 | PIT geometry cross-check (C12-F) | PARTIAL | Secondary repo reports record PIT IDs/capacities aligning with live nodes for boot38/recovery39/vbmeta14/vbmeta_system40/vbmeta_vendor41 and super size matching LP; primary PIT geometry report is absent on this branch and earlier parser-scope reports state the real PIT was not parsed there, so re-verification from primary evidence is unavailable. Live sizes UNKNOWN; dtbo/userdata PIT correspondence UNKNOWN. |
 | 27 | Live kernel config / loaded modules (C12-F) | BLOCKED | `/proc/config.gz` unavailable and `/proc/modules` Permission denied without root (no bypass attempted). Config parity PASS rests on the AP-embedded stock config vs CI (static); live config and loaded-module state are not directly verified. Absence of root is not an incompatibility finding. |
 | 28 | Verified-boot live state (C12-F) | PARTIAL | Reported values PASS (`orange`, `flash.locked=0`, `avb_version=1.2`, boot completed=1). Unlocked-bootloader interpretation PARTIAL (standard Android nomenclature; Samsung-specific policy and property source UNKNOWN — `/proc/cmdline` denied). Modified-image acceptance remains BLOCKED (row 19). |
+| 29 | VBMETA vendor | UNKNOWN | Live node mmcblk0p41 and PIT entry ID 41/65,536 B confirmed from the CSC PIT; no `vbmeta_vendor.img` in the AP member list, no AVB descriptor named `vbmeta_vendor`; payload/signature/descriptors/chain relation UNKNOWN. |
+| 30 | PIT primary re-verification | PARTIAL | Exact CSC PIT `GTA7LITE_EUR_OPEN.pit` found and extracted; 7,932 B, 56 entries reported, SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`. Complete independent entry-table parsing remains incomplete. |
+| 31 | SignerVer02 public spec | BLOCKED | Search unavailable in this environment; no public Samsung/MTK spec found in available sources. |
+| 32 | KernelSU Next build quality | PARTIAL | Pin, UAPI-5 patch, toolchain, Image.gz/DTBO/Module.symvers hashes, config parity, symbol CRC checks PASS; 3 duplicate exports and 1 RWE LOAD segment recorded; runtime NOT TESTED. |
+| 33 | Restore readiness | BLOCKED | Stock recovery inventory + AVB-prefix internal consistency only; no restore exercise, no Download Mode session, BL/CP/CSC unverified.
 
 **Overall status: HOLD.**
 `READY TO FLASH` is not assigned.

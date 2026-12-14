@@ -1,0 +1,74 @@
+# C13 — Final report (deep static compatibility & firmware trust audit)
+
+Date: 2026-12-14
+Base commit: `1475147937fbd005848111f3408545d3229a3092`
+Branch: `audit/c13-firmware-trust-audit`
+Target: Samsung Galaxy Tab A7 Lite LTE SM-T225 / gta7lite / gta7litexx.
+
+## Scope
+
+Read-only continuation of the C10/C11/C12 evidence chain. No flashing, no Odin, no partition/PIT writes, no bootloader changes, no AVB bypass, no boot.img creation, no flashable ZIP, no new kernel build. All firmware files treated as immutable evidence.
+
+## Report index
+
+| Report | Status summary |
+|---|---|
+| C13_VBMETA_VENDOR_REPORT.md | PASS (reported existence/node; payload, signature, chain UNKNOWN) |
+| C13_PIT_PARTITION_AUDIT.md | PARTIAL (PIT binary and SHA-256 rechecked; complete entry-table dump remains incomplete) |
+| C13_SIGNERVER02_RESEARCH_REPORT.md | PARTIAL (DTBO payload identity PASS; signature/selection BLOCKED; public spec format search unavailable) |
+| C13_FIRMWARE_PROVENANCE_REPORT.md | PARTIAL (naming-level AP↔fingerprint↔CSC consistency PASS; external authenticity and BL/CP/CSC verification BLOCKED) |
+| C13_AVB_TRUST_CHAIN_REPORT.md | A: PASS (internal self-consistency); B: BLOCKED (no Samsung OEM trust anchor); C: NOT ESTABLISHED (device acceptance insufficient); D: BLOCKED (no tested restore route) |
+| C13_KERNELSU_BUILD_QUALITY_REPORT.md | PARTIAL (pin/UAPI patch/toolchain/config/output hashes/symbol checks PASS; duplicate exports and RWE LOAD recorded as warnings; runtime NOT TESTED) |
+| C13_RESTORE_READINESS_REPORT.md | PARTIAL (stock recovery/AP/BL/CP/CSC/PIT local inventory); BLOCKED (restore route and exact restore exercise) |
+| C13_FINAL_REPORT.md | this report |
+
+## Gate summary
+
+| Gate | Status | Basis |
+|---|---|---|
+| AP identity | PASS | Size 5,915,494,525 B; SHA-256 `a235b591456b61e936d8a1d5e749b42666ad223d7484c49f05031f5f39eb2b8f`; TAR.MD5 internal consistency PASS |
+| AP authenticity | BLOCKED | No trusted Samsung source; unofficial mirrors not authoritative |
+| Live identity vs static | PASS | Live model/device/product/build/fingerprint match C9/C10 ext4 readback exactly; kernel release string matches stock/CI release (string-level only) |
+| CSC identity | PASS (naming level) | Live SKZ and AP basename SKZ agree; CSC package files not verified |
+| DTBO payload identity | PASS | Sole entry byte-identical to CI overlay (`6356171b…b3e31`) |
+| DTBO trailer signature / selection | BLOCKED | Signature unvalidated (all RSA candidates failed); no selection rule; search for public SignerVer02 spec unavailable |
+| AVB internal consistency | PASS | vbmeta header hashes, RSA-4096 (embedded key), boot/recovery salted hashes, five dm-verity roots MATCH |
+| AVB OEM trust anchor | BLOCKED | No Samsung OEM cert/chain or device key-hash record |
+| `vbmeta_vendor` | UNKNOWN (existence PASS) | Live node and PIT entry recorded; payload/signature/descriptors/chain not available; no `vbmeta_vendor.img` in AP; no AVB descriptor named `vbmeta_vendor` |
+| PIT geometry | PARTIAL | Exact CSC PIT found and re-hashed (7,932 B, SHA-256 `2614a3eddc2f46e45268d75319178fd1924d898a1074868fd4682954d0fa86e1`); complete independent entry-table dump remains incomplete |
+| Kernel build quality | PARTIAL | Pin, UAPI-5 patch, toolchain, Image.gz/DTBO/Module.symvers hashes, config parity, symbol CRCs confirmed; 3 duplicate exports and 1 RWE LOAD segment recorded; runtime NOT TESTED |
+| Restore readiness | BLOCKED | Stock recovery inventory and AVB-prefix consistency only; AP/BL/CP/CSC/PIT local files present, but no restore exercise or Download Mode session |
+
+## Unresolved blockers (consolidated)
+
+1. AP external authenticity (no trusted Samsung source).
+2. External Samsung provenance for the now-local AP/BL/CP/CSC packages and package-level restore matching.
+3. SignerVer02 spec (public search unavailable), trailer signature, DTBO selection (SKZ/EUR rule).
+4. AVB OEM trust anchor; modified-boot acceptance on the specific tablet (C12 live values are a PARTIAL unlocked-state indication only).
+5. `vbmeta_vendor` payload, signature, descriptors and chain role; complete independent PIT entry-table dump.
+6. Live partition contents/sizes (no sysfs access).
+7. Runtime: module loading, KernelSU manager operation, custom-kernel boot, recovery exercise.
+
+## Explicit non-conclusions
+
+- Kernel release string match does not prove boot compatibility.
+- Absence of root does not prove incompatibility.
+- Static ABI parity does not prove runtime module loading.
+- Partition presence does not prove AP-identical contents.
+- `orange` + `flash.locked=0` does not prove modified-image acceptance.
+- No `READY TO FLASH` label is assigned.
+
+**Final decision: HOLD.**
+
+## Метод проверки
+Сводка статусов из всех C13-отчётов; без новых вычислений.
+
+## Ограничения
+Итоговая сводка; без новых вычислений; решение HOLD.
+
+## Оставшиеся вопросы
+Все перечисленные блокеры закрыты?
+
+## Verified facts
+
+- All figures in the C13 gate summary are carried from the referenced C10/C11/C12 reports; no new computation was performed in this audit.
