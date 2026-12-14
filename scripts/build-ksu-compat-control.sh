@@ -116,14 +116,15 @@ for i in range(max(len(control), len(ksu))):
     print(f"  KernelSU: {b}")
     if a is None or b is None:
         print("  comparison: segment count differs")
-    elif len(a) < 6 or len(b) < 6:
+    elif len(a) < 8 or len(b) < 8:
         print("  comparison: unrecognized readelf row format")
     else:
-        print(f"  flags: control={a[5]} KernelSU={b[5]}")
-        print(f"  flags_equal: {a[5] == b[5]}")
+        flags_a, flags_b = a[6:-1], b[6:-1]
+        print(f"  flags: control={flags_a} KernelSU={flags_b}")
+        print(f"  flags_equal: {flags_a == flags_b}")
         print(f"  full_row_equal: {a == b}")
 same_flags = len(control) == len(ksu) and all(
-    len(a) >= 6 and len(b) >= 6 and a[5] == b[5]
+    len(a) >= 8 and len(b) >= 8 and a[6:-1] == b[6:-1]
     for a, b in zip(control, ksu)
 )
 print(f"ALL_PT_LOAD_FLAGS_EQUAL: {same_flags}")
