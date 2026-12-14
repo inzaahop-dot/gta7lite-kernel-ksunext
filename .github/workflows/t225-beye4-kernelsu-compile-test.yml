@@ -22,7 +22,7 @@ permissions:
 # Serialize branch builds so their evidence commits cannot race each other.
 concurrency:
   group: t225-beye4-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   compile-ksu-kernel:
