@@ -2,7 +2,7 @@
 
 **Target:** Samsung SM-T225 / gta7lite / T225XXSBEYE4 / SKZ / Android 14 / MT6765 / ARM64 / Linux 4.19.191  
 **Purpose:** Correct the source-scope mismatch in the older stock-config control comparison.  
-**Status:** Run #377 completed successfully as a compile-only build. Its raw ELF program headers show the `.text` `PT_LOAD` is `RWE` in both the matched compatibility-only control and the KernelSU kernel. The run's comparison script output is invalid because it mishandled readelf flag fields. Corrected parser run #378 is still in progress. C45 remains OPEN.
+**Status:** Corrected run #378 completed successfully as a compile-only build. The matched control and KernelSU ELF files each contain 18 `PT_LOAD` segments, and all 18 permission-flag sets match. The `.text` segment is `RWE` in both builds, so this flag is not unique to KernelSU. Four of five named core-object pairs were present and size-matched; `security/selinux/xfrm.o` was absent from both builds and remains unmeasured. C45 is **PARTIAL PASS**: corrected PT_LOAD comparison PASS, matched build/config PASS, object-pair completeness criterion not met. No runtime page-table permissions are established.
 
 ## 1. Problem corrected
 
@@ -40,7 +40,7 @@ Matched-control run #377: [GitHub Actions run](https://github.com/inzaahop-dot/g
 
 Parser correction: commit `7293a416cc279996724351dd217d862418815d90` on `work/t225-beye4-lld-validation`. It now normalizes the entire flag field by joining tokens and accepts the seven-token joined-flag row as well as split-flag rows.
 
-Corrected run #378: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49351475408), commit `7293a416cc279996724351dd217d862418815d90`. At the latest check, it is still running at the stock-config ABI control build step. Its corrected parser joins the readelf flag tokens before comparing them. This is the run whose PT_LOAD comparison should be evaluated.
+Corrected run #378: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49351475408), commit `7293a416cc279996724351dd217d862418815d90`; completed successfully (37 main workflow steps). Artifact ID `16797962870`, 63,001,201 bytes, SHA-256 `1aab3c6e5dec1f1dab3038b35ddbf2c5e79c9e051418364f0f3e5b6ed76418f1`. The corrected `matched-pt-load-comparison.txt` reports 18 control segments and 18 KernelSU segments, with `ALL_PT_LOAD_FLAGS_EQUAL: True`. All 18 flag sets match. Segment 1 (`.text`) is `RWE` in both control and KernelSU builds; control `.text` size is `0x110cd58`, KernelSU `.text` size is `0x111cd98`. This proves only that the static ELF permission flags match; it does not measure live page-table permissions. The paired object report shows exact size matches for `fs/namespace.o`, `kernel/seccomp.o`, `security/selinux/hooks.o`, and `security/selinux/selinuxfs.o`; `security/selinux/xfrm.o` is missing from both outputs. The image report records control `Image` 32,452,624 bytes and KernelSU `Image` 32,649,232 bytes. The compatibility-control config diff passes with only the six KSU options differing. The module preflight passes for nine AArch64 modules and expected vermagic; runtime module loading is not claimed.
 
 ## 4. Expected evidence
 
@@ -60,9 +60,18 @@ The text evidence is uploaded as a workflow artifact and permanently archived un
 C45 may pass only if:
 1. the compatibility-only control compiles successfully;
 2. its config differs from the KSU build only in the six KSU options;
-3. all paired core objects exist in both output trees;
-4. the program-header comparison is complete and accurately records any `PT_LOAD` permission differences.
+3. all paired core objects exist in both output trees (not met: `security/selinux/xfrm.o` absent from both outputs);
+4. the program-header comparison is complete and accurately records any `PT_LOAD` permission differences (met by run #378).
 
 A successful compile does not prove runtime memory permissions, Manager handshake, boot stability, peripheral operation, or firmware acceptance.
 
-**Overall project status remains HOLD / NO-GO for installation.** No flashing, boot-image installation, partition modification, or verification bypass is part of this work.
+## 6. C45 conclusion after run #378
+
+- Matched compatibility-only control compile: PASS.
+- Six-option-only config delta: PASS.
+- Corrected 18/18 PT_LOAD permission-flag comparison: PASS; all flags match.
+- `.text` PT_LOAD RWE: present in both control and KernelSU builds; cause and live permissions remain unresolved.
+- Core object-pair completeness: PARTIAL because `security/selinux/xfrm.o` is absent in both trees.
+- Runtime page-table permissions, boot, Manager handshake, module loading, peripheral behavior, and battery/thermal behavior: NOT TESTED.
+
+**C45 disposition: PARTIAL PASS (static comparison); overall project remains HOLD / NO-GO for installation.** No flashing, boot-image installation, partition modification, or verification bypass is part of this work.
