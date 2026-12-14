@@ -148,7 +148,18 @@ Before any source change:
 
 If the feature is not required, document it as an intentional limitation rather than silently claiming complete compat coverage.
 
-## 8. Overall gate
+## 8. Superseding C20 candidate
+
+C19's AArch32 path-stat gap remains accurate for the previously audited Build #346 integration. A separate experimental branch subsequently adds manual hooks for the AArch32 path wrappers.
+
+- Experimental branch: `work/t225-beye4-arm32-stat-compat-hooks`.
+- C104 exact transformation run: `49323570166`, conclusion SUCCESS; artifact `16774742797`, SHA-256 `fa781e867f6ed9f5ef7cfb4fd1a1b5b89bcb5920554a2b47fb2807615f64cf42`.
+- C104 validation confirms ten diffs and the expanded `fs/stat.c` hooks.
+- Compile-only run `49323500503` has passed the integration step and is currently compiling; no compile PASS is claimed until it finishes.
+
+The candidate is documented in C20. This does not retroactively change the historical C19 finding or establish runtime behavior.
+
+## 9. Overall gate
 
 - Exact T225 source and syscall inventory: **PASS** (C103).
 - C104 disposable transformation artifact: **PASS** for its own nine-file diff.
