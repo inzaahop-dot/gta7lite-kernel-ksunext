@@ -118,3 +118,27 @@ C11 completed the read-only evidence/provenance documentation pass: recovery bou
 | Build quality | **PARTIAL** | Static audit done; duplicate exports and a RWE LOAD segment recorded |
 
 **Overall: HOLD.** `READY TO FLASH` is not assigned.
+
+## C12-F live-device compatibility update — 2026-12-14
+
+C12-F compared the supplied confirmed diagnostic record from a real SM-T225 (the tablet is not the TECNO LH7n shell host; the tablet was not accessed in the C12 session and no root/bypass was attempted) with the C10/C11 static audit and the recorded KernelSU Next build. New reports: `C12_LIVE_DEVICE_REPORT.md`, `C12_BUILD_COMPATIBILITY_REPORT.md`, `C12_REMAINING_BLOCKERS.md` in `docs/audits/`.
+
+| Gate | C12-F status | Basis |
+|---|---|---|
+| Live identity vs static (model/device/product/build/fingerprint/kernel/arch/platform) | **PASS** | Exact matches with C9/C10 ext4 readback and stock/CI release string (string/value level) |
+| Android/API | **PARTIAL** | Android 14 matches; supplied API 34 is system-side, C10 vendor API 31 is a separate property; live vendor API not supplied (UNKNOWN), no contradiction |
+| CSC identity | **PASS (upgraded)** | Live SKZ reported, matching AP naming; CSC package files still unverified (BLOCKED provenance) |
+| Live partition names vs AP/LP/AVB | **PARTIAL** | Purpose matches for boot/recovery/dtbo/vbmeta/vbmeta_system/super/userdata and dm logical partitions; `vbmeta_vendor` (p41) purpose/content/chain UNKNOWN; live `system` mounted state UNKNOWN |
+| Live partition contents / sizes | **UNKNOWN / BLOCKED** | No live size/hash obtainable (`/sys/class/block/*/size` denied); presence does not prove AP-identical contents |
+| PIT geometry | **PARTIAL** | Secondary recorded PIT IDs/capacities align with live nodes for several partitions, but the primary PIT geometry report is absent on this branch and earlier parser scopes state the real PIT was not parsed there |
+| Slot layout | **PARTIAL** | Live unsuffixed names + dedicated recovery support the C10 A-only inference; no live slot property supplied |
+| Verified boot live state | **PARTIAL** | `orange` + `flash.locked=0` reported (values PASS), unlocked interpretation PARTIAL under standard nomenclature; `avb_version=1.2` compatible-only; Samsung acceptance policy UNKNOWN |
+| Live config / loaded modules | **BLOCKED** | `/proc/config.gz` unavailable, `/proc/modules` denied (no root, no bypass). Not an incompatibility finding |
+| Kernel release match | **PASS (string only)** | Does not prove boot compatibility of the KernelSU Next build |
+| Static ABI / config parity / DTBO payload identity | **PASS (static)** | Unchanged from C10/C11; runtime loading NOT TESTED |
+| AVB OEM trust / modified-boot acceptance | **BLOCKED** | Orange/flash.locked values do not prove acceptance; no OEM key/chain or device key-hash record |
+| DTBO trailer signature / selection | **BLOCKED** | Unchanged; live dtbo presence resolves neither |
+| Recovery/restore route | **BLOCKED** | Live recovery partition exists (purpose PASS, content UNKNOWN); no restore exercised |
+| Runtime / KernelSU manager / module loading | **NOT TESTED** | Boot completed=1 reported for the running system only |
+
+**Overall: HOLD.** `READY TO FLASH` is not assigned. The live record strengthens identity and naming-level correspondence but closes no critical blocker: AP authenticity, BL/CP/CSC packages, live contents/PIT primary evidence, `vbmeta_vendor`, AVB trust, DTBO signature/selection, modified-boot acceptance, recovery route and all runtime tests remain open (see `C12_REMAINING_BLOCKERS.md`).
