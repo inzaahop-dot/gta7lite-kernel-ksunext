@@ -91,6 +91,45 @@ cp "$OUT/.config" "$EVIDENCE/kernel-config-compat-control"
 "$READELF" -lW "$OUT/vmlinux" > "$EVIDENCE/vmlinux-compat-control-program-headers.txt"
 "$READELF" -SW "$OUT/vmlinux" > "$EVIDENCE/vmlinux-compat-control-section-headers.txt"
 
+python3 - "$EVIDENCE/vmlinux-compat-control-program-headers.txt" "$EVIDENCE/vmlinux-ksu-program-headers.txt" > "$EVIDENCE/matched-pt-load-comparison.txt" <<'PY'
+from pathlib import Path
+import sys
+def loads(path):
+    rows = []
+    for line in Path(path).read_text(errors="replace").splitlines():
+        fields = line.split()
+        if fields and fields[0] == "LOAD":
+            rows.append(fields[1:])
+    return rows
+control, ksu = map(loads, sys.argv[1:])
+print("Matched compatibility-only control vs KernelSU PT_LOAD comparison")
+print(f"control PT_LOAD count: {len(control)}")
+print(f"KernelSU PT_LOAD count: {len(ksu)}")
+if not control or not ksu:
+    print("RESULT: INCOMPLETE — no PT_LOAD rows found")
+    raise SystemExit(2)
+for i in range(max(len(control), len(ksu))):
+    a = control[i] if i < len(control) else None
+    b = ksu[i] if i < len(ksu) else None
+    print(f"segment {i}:")
+    print(f"  control: {a}")
+    print(f"  KernelSU: {b}")
+    if a is None or b is None:
+        print("  comparison: segment count differs")
+    elif len(a) < 6 or len(b) < 6:
+        print("  comparison: unrecognized readelf row format")
+    else:
+        print(f"  flags: control={a[5]} KernelSU={b[5]}")
+        print(f"  flags_equal: {a[5] == b[5]}")
+        print(f"  full_row_equal: {a == b}")
+same_flags = len(control) == len(ksu) and all(
+    len(a) >= 6 and len(b) >= 6 and a[5] == b[5]
+    for a, b in zip(control, ksu)
+)
+print(f"ALL_PT_LOAD_FLAGS_EQUAL: {same_flags}")
+print("Note: ELF PT_LOAD flags are static ELF metadata; they do not measure live page-table permissions.")
+PY
+
 {
   echo "=== Compatibility-control and KernelSU core object sizes ==="
   for rel in fs/namespace.o kernel/seccomp.o security/selinux/hooks.o security/selinux/selinuxfs.o security/selinux/xfrm.o; do
