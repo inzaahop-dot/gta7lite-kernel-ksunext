@@ -1,0 +1,12 @@
+=== Image sizes and hashes ===
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/arch/arm64/boot/Image 32452624 bytes
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/arch/arm64/boot/Image.gz 15810505 bytes
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/arch/arm64/boot/Image 32649232 bytes
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/arch/arm64/boot/Image.gz 15869532 bytes
+00f138ccfd7839d152227a760c8b00e8e9c3b87c877d47cbdbc6e886b2eaa7df  /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/arch/arm64/boot/Image
+f58a010843ab9755dd5379b7b1100ce26ae6066a1c64abc0268daf51abd28bc6  /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/arch/arm64/boot/Image.gz
+0b3ebc9632043297aa3da9d9342f2c40902d48c72795bd41b8ce0f5a3765be04  /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/arch/arm64/boot/Image
+daca987d27c8aa788a42b500184a389907c7daddf055aa8d6ff082fed930c8b9  /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/arch/arm64/boot/Image.gz
+=== vmlinux file sizes ===
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/vmlinux 341326360 bytes
+/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/vmlinux 343398104 bytes

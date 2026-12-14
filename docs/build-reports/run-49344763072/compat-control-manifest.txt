@@ -1,0 +1,5 @@
+Matched compatibility-only control; KernelSU disabled.
+Source tree retains the same compatibility backports as the KernelSU build.
+Kernel release: 4.19.191-28847731-abT225XXSBEYE4
+25855213887385fc3de9d16776dce2f23db48bea82d28bea772b597a4b954750  /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/evidence/kernel-config-ksu
+5aa92a479cea291076e5cb550b055e0b41f00bb14b9cadd3e379550c9cc9e1e3  /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/.config

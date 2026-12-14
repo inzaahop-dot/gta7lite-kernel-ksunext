@@ -1,0 +1,8 @@
+identifier: samsung-opensource-13155
+title: samsung-opensource-13155
+publicdate: 2025-06-16 18:44:53
+mediatype: software
+
+relevant files:
+SM-T220_14_Opensource.zip | size=243745320 | sha1=945900195675178a9d63d084d2c49da9005bdea2
+SM-T225_T225N_T227_14_Opensource_dts.zip | size=43156 | sha1=8eb53fb63e09c0cd4c3ad069689074ae21a4a33e
