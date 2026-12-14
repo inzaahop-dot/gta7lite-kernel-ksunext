@@ -2,7 +2,7 @@
 
 **Target:** Samsung SM-T225 / gta7lite / T225XXSBEYE4 / SKZ / Android 14 / MT6765 / ARM64 / Linux 4.19.191  
 **Purpose:** Correct the source-scope mismatch in the older stock-config control comparison.  
-**Status:** Baseline run #373 completed successfully, including stock-config ABI control and KernelSU compile. Run #377 is still executing the matched compatibility-only control stage; no C45 acceptance result is claimed yet.
+**Status:** Baseline run #373 completed successfully. Matched-control run #377 is still executing, but its PT_LOAD parser was found defective before its result could be accepted. Corrected parser is queued in run #378. C45 remains OPEN.
 
 ## 1. Problem corrected
 
@@ -34,9 +34,13 @@ Workflow: `.github/workflows/t225-beye4-kernelsu-compile-test.yml`
 
 Initial run #372: [failed before compilation](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49339761349). The Clang archive download completed but did not match the pinned SHA-256, so all compile and matched-control steps were skipped. The SHA validation was not bypassed.
 
-Baseline retry run #373: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49344134777), commit `764988d7cfcc7a2c25ae36d0c192908346ce384b`; final evidence archive was committed by the workflow in commit `380a023`. The pinned Clang validation, stock-config ABI control build, KernelSU build, section comparison, module CRC checks, image/DTB/module preflight, and evidence archival all completed successfully. Artifact ID: `16790551062`, 47,125,265 bytes. This run predates the final matched-control step and is not a C45 pass.
+Baseline retry run #373: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49344134777), commit `764988d7cfcc7a2c25ae36d0c192908346ce384b`; final evidence archive was committed by the workflow in commit `380a023`. The pinned Clang validation, stock-config ABI control build, KernelSU build, section comparison, module CRC checks, image/DTB/module preflight, and evidence archival all completed successfully. Artifact ID: `16790551062`, 47,125,265 bytes. This run predates the matched-control step and is not a C45 pass.
 
-Matched-control run #377: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49344763072), commit `093dd5a1a19aedfe67890be09fde968073769400`. At the latest check, the stock-config ABI control build was still running; the matched compatibility-only control and PT_LOAD comparison steps had not started. No result is claimed until this run completes and its artifact is audited.
+Matched-control run #377: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49344763072), commit `093dd5a1a19aedfe67890be09fde968073769400`. At the latest check, the stock-config ABI control build was still running. Its PT_LOAD parser was then reviewed statically and found to mishandle both joined flags (for example `RWE`) and split flags (for example `R E`). Therefore, even if #377 completes, its PT_LOAD comparison output must not be used as C45 acceptance evidence. The compile outputs may still be inspected independently.
+
+Parser correction: commit `7293a416cc279996724351dd217d862418815d90` on `work/t225-beye4-lld-validation`. It now normalizes the entire flag field by joining tokens and accepts the seven-token joined-flag row as well as split-flag rows.
+
+Corrected run #378: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49351475408), commit `7293a416cc279996724351dd217d862418815d90`. It is pending at the latest check. This is the run whose PT_LOAD comparison should be evaluated.
 
 ## 4. Expected evidence
 
