@@ -8,6 +8,16 @@ Status: **INTERFACE REPORTED PRESENT — protocol identity and capability eviden
 
 Define a minimal, non-destructive evidence capture for the SM-T225 fastboot interface and reconcile it with the current BEYE4 project record. This audit does not issue device commands or change device state.
 
+## Latest compile evidence reconciliation
+
+C20 has since completed a separate compile-only validation of the expanded AArch32 stat-family hooks:
+- Build run [49323500503](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49323500503), #371: **SUCCESS**.
+- Artifact ID `16775307115`, SHA-256 `878bd5119eff4680713241046854be2ae6fad69e25371e517037bd05cb895585`.
+- Independent C104 source-transformation audit [49325595345](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49325595345): **SUCCESS**, artifact SHA-256 `1fe305b66b434aff28c6f49a9b499917785a08372ea851cd3410fad385c29b77`.
+- The build artifact contains evidence and nine module binaries, but no published `Image.gz`, boot image, recovery image, Odin archive, or flash package.
+
+This strengthens the source/compile evidence only. It does not change the C31/C32 blockers: Samsung acceptance of a modified boot image and an exact-device recovery/rollback path remain unproven.
+
 ## Accepted user observations
 
 - The tablet is asked to reboot to the bootloader.
