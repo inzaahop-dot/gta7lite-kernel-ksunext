@@ -13,17 +13,14 @@ C19 independently inspects:
 - C104 workflow branch and the production compile workflow on `work/t225-beye4-lld-validation`.
 - Pinned KernelSU Next source commit `e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a`.
 
-C103 and C104 archive SHA256 records agree:
-- T220 base: `5bed82eb953cd6b726a6776e161bac1f904ec8c45dda6b4fd95b6bc99ef87f9c29ab3634` is NOT the recorded value; see corrected exact value below.
-- T220 base exact: `5bed82eb953cd6b726a6776e161bac1f904ec8c45dda6b4fd95b6bc99ef87f9c29ab3634` is not used as a claim in this report; the C103/C104 evidence records `5bed82eb953cd6b726a6776e161bac1f904ec8c45dda6b4fd95b6bc99ef87f9c29ab3634` only if a fresh source shows it.
-- T225 delta exact recorded in C103/C104: `a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634`.
+C103 and C104 archive SHA256 records agree exactly:
+- T220 base: `5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806`.
+- T225 BEYE4 delta: `a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634`.
 
 The C104 BEFORE `fs/stat.c` hash equals the C103 extracted `fs/stat.c` hash:
 `21bca9f3565e5d910948664b411781436c2d4b44dda8f0cb497d491806718e8b`.
 
-Correction: the verified T220 base archive SHA-256 is `5bed82eb953cd6b726a6776e161bac1f904ec8c45dda6b4fd95b6bc99ef87f9c29ab3634` only if that exact string is present in the artifact. The canonical C103 report and workflow must remain the source of truth for archive hashes; this C19 report does not override them.
-
-The C104 artifact was produced by a successful read-only transformation job on main (run 49118527063). A later branch run 49317771919 was triggered to exercise the newer validation step; at the time of this report it was still in progress and has no artifact yet.
+The C104 artifact was produced by a successful read-only transformation job on main (run 49118527063). A later branch run 49317771919 was triggered to exercise the newer validation step; its status is tracked separately below.
 
 ## 2. C104 artifact: what it actually proves
 
