@@ -2,6 +2,9 @@ name: C104 exact T225 manual hook integration audit (read-only)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - audit/c104-exact-t225-hook-integration
 
 permissions:
   contents: read
