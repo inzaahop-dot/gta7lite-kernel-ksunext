@@ -58,8 +58,11 @@ Compile-only workflow:
 Independent C104 transformation audit:
 - Run: [49323570166](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49323570166)
 - Branch: `audit/c104-exact-t225-hook-integration`
-- Status at report creation: **IN PROGRESS**, exact source archive retrieval active.
-- This audit applies the same Python integration block to a disposable copy and validates nine source diffs plus the KernelSU Kbuild diff.
+- Run conclusion: **SUCCESS**.
+- Artifact ID: `16774742797`, size 234,416 bytes.
+- Artifact SHA-256: `fa781e867f6ed9f5ef7cfb4fd1a1b5b89bcb5920554a2b47fb2807615f64cf42`.
+- Validation report: **RESULT: PASS** — nine source-file diffs plus the KernelSU Kbuild diff, all matched to their BEFORE/AFTER snapshots.
+- The generated `fs/stat.c` diff contains the five new AArch32 path hooks plus the existing native `newfstatat` hook.
 
 These runs are not declared PASS until their final conclusions and artifacts are inspected.
 
@@ -83,4 +86,4 @@ At report creation:
 - Tablet runtime: **NOT TESTED**.
 - AVB OEM trust / DTBO SignerVer02 / region selection / restore route: **UNKNOWN or BLOCKED**.
 
-**C20: PENDING CI. Overall project: HOLD. No READY TO FLASH.**
+**C20: PARTIAL PASS — exact C104 transformation audit passed and all six required stat-path hook assertions passed; compile-only kernel build remains IN PROGRESS. Overall project: HOLD. No READY TO FLASH.**
