@@ -168,3 +168,14 @@ C13 performed the deep static compatibility & firmware trust audit using only ex
 C13 execution history confirms that local hashing was launched for AP/BL/CP/CSC/HOME_CSC; recorded sizes and hashes are retained as reported C13 measurements. C13.1 independent reproduction is **BLOCKED** because `/storage/emulated/0/SAMFW.COM_SM-T225_SKZ_T225XXSBEYE4_fac/` is unavailable here and raw C13 stdout is not archived. Samsung authenticity is **UNKNOWN**: local hashes do not establish provenance.
 
 The AP basename is `AP_T225XXSBEYE4_T225XXSBEYE4_MQB96147629_REV00_user_low_ship_MULTI_CERT_meta_RKEY_OS14.tar.md5` and contains no `SKZ`. `SKZ` is in the parent directory label and in the supplied live CSC property; CSC archive/PIT names use `OXM`/`EUR_OPEN` tokens. No package-to-live-CSC mapping is asserted. The PIT's 56-entry count remains a reported value; complete independent geometry parsing is still outstanding. Search unavailability is not proof that SignerVer02 lacks a public specification. Final decision remains **HOLD**.
+
+
+## C20 update — 2026-12-14
+
+C19 identified incomplete AArch32 stat-family sucompat path rewriting in the original manual-hook integration. A separate experimental branch `work/t225-beye4-arm32-stat-compat-hooks` adds hooks to `compat_sys_newstat`, `compat_sys_newlstat`, `sys_stat64`, `sys_lstat64`, and `sys_fstatat64`, retaining the existing native `newfstatat` and `fstat64` return-side hooks.
+
+Evidence:
+- C104 expanded transformation audit run 49323570166: SUCCESS; ten diffs validated; artifact SHA-256 `fa781e867f6ed9f5ef7cfb4fd1a1b5b89bcb5920554a2b47fb2807615f64cf42`.
+- Compile-only run 49323500503: integration step passed; kernel compile step still in progress at the time of this update.
+
+Do not treat the AArch32 extension as build-validated until the compile run completes. Do not treat compilation as runtime or boot proof. Firmware authenticity, AVB OEM trust, DTBO SignerVer02/region selection, restore path, manager handshake, and device runtime remain open. Overall status: HOLD; no READY TO FLASH.
