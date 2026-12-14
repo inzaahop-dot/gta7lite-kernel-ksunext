@@ -967,8 +967,6 @@ jobs:
           def inject_after_decl(path, function_pattern, declaration_line, code):
               p = root / path
               text = p.read_text()
-              if code in text:
-                  return
               matches = list(re.finditer(function_pattern, text, re.S))
               if len(matches) != 1:
                   raise SystemExit(f"Expected one function match in {path}, got {len(matches)}")
@@ -978,6 +976,8 @@ jobs:
               if body_end < 0:
                   raise SystemExit(f"Could not find function end in {path}")
               body = text[body_start:body_end]
+              if code in body:
+                  return
               if body.count(declaration_line) != 1:
                   raise SystemExit(f"Expected one declaration '{declaration_line}' in {path}, got {body.count(declaration_line)}")
               insert_at = body_start + body.index(declaration_line) + len(declaration_line)
