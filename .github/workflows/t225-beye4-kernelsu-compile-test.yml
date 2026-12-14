@@ -1526,6 +1526,11 @@ jobs:
           } > evidence/vmlinux-section-content-sha256.txt
           test -s evidence/vmlinux-modver.bin
           test -s evidence/vmlinux-rodata.bin
+      - name: Build matched compatibility-only control and compare object sizes
+        if: github.ref == 'refs/heads/work/t225-beye4-lld-validation'
+        shell: bash
+        run: bash scripts/build-ksu-compat-control.sh
+
       - name: Compare stock and KernelSU vmlinux section contents
         if: github.ref == 'refs/heads/work/t225-beye4-ksu-compile-test' || github.ref == 'refs/heads/work/t225-beye4-lld-validation'
         shell: bash
