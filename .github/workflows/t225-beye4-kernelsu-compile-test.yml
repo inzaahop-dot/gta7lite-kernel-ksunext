@@ -8,6 +8,7 @@ on:
       - work/t225-beye4-warning-audit
       - work/t225-module-abi-audit
       - work/t225-beye4-lld-validation
+      - work/t225-beye4-arm32-stat-compat-hooks
     paths-ignore:
       - 'docs/**'
       - 'tools/t225-readonly-boot-evidence.sh'
@@ -1068,9 +1069,9 @@ jobs:
               text = text.replace(target, guarded_call, 1)
               p.write_text(text)
 
-          add_decl_before("fs/stat.c", r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b",
-              "extern int ksu_handle_stat(int *dfd, const char __user **filename_user,\n"
-              "        int *flags);\n"
+          add_decl_before("fs/stat.c", r"(?m)^#include <asm/unistd.h>$",
+              "extern int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags);")
+          add_decl_before("fs/stat.c", r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*newfstatat\\b",
               "extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr);")
           inject_after_decl("fs/stat.c",
               r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b[^)]*\)\s*\{",
@@ -1102,6 +1103,60 @@ jobs:
                   pos = fm.end() + sm.end()
                   text = text[:pos] + "\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\tksu_handle_fstat64_ret(&fd, &statbuf);\n#endif\n" + text[pos:]
               p.write_text(text)
+
+          # Complete the AArch32 path-stat sucompat family. The pinned handler
+          # only dereferences filename_user; NULL dfd/flags are intentional for
+          # stat/lstat wrappers that have no dirfd or flags arguments.
+          inject_after_decl("fs/stat.c",
+              r"(?m)^COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newstat\\b[^)]*\\)\\s*\\{",
+              "int error;",
+              "ksu_handle_stat(NULL, &filename, NULL);")
+          inject_after_decl("fs/stat.c",
+              r"(?m)^COMPAT_SYSCALL_DEFINE2\\s*\\(\\s*newlstat\\b[^)]*\\)\\s*\\{",
+              "int error;",
+              "ksu_handle_stat(NULL, &filename, NULL);")
+          inject_after_decl("fs/stat.c",
+              r"(?m)^SYSCALL_DEFINE4\\s*\\(\\s*fstatat64\\b[^)]*\\)\\s*\\{",
+              "int error;",
+              "ksu_handle_stat(&dfd, &filename, &flag);")
+          compat_newfstatat_pattern = r"(?m)^COMPAT_SYSCALL_DEFINE4\\s*\\(\\s*newfstatat\\b[^)]*\\)\\s*\\{"
+          if re.search(compat_newfstatat_pattern, (root / "fs/stat.c").read_text()):
+              inject_after_decl("fs/stat.c", compat_newfstatat_pattern,
+                  "int error;",
+                  "ksu_handle_stat(&dfd, &filename, &flag);")
+
+          def inject_before_initialized_stat(path, function_pattern, init_line, assignment_line):
+              p = root / path
+              text = p.read_text()
+              hook = "ksu_handle_stat(NULL, &filename, NULL);"
+              if hook in text:
+                  # The two wrappers are checked independently below; do not
+                  # let one wrapper's insertion suppress the other.
+                  pass
+              funcs = list(re.finditer(function_pattern, text, re.S))
+              if len(funcs) != 1:
+                  raise SystemExit(f"Expected one stat wrapper in {path}, got {len(funcs)}")
+              fm = funcs[0]
+              body_end = text.find("\\n}", fm.end())
+              if body_end < 0:
+                  raise SystemExit(f"Function end not found for {function_pattern}")
+              body = text[fm.end():body_end]
+              if hook in body:
+                  return
+              if body.count(init_line) != 1:
+                  raise SystemExit(f"Expected one initializer in {function_pattern}, got {body.count(init_line)}")
+              replacement = ("int error;\\n#ifdef CONFIG_KSU\\n\\t" + hook +
+                             "\\n#endif\\n\\n\\terror = " + assignment_line)
+              p.write_text(text[:fm.end()] + body.replace(init_line, replacement, 1) + text[body_end:])
+
+          inject_before_initialized_stat("fs/stat.c",
+              r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*stat64\\b[^)]*\\)\\s*\\{",
+              "int error = vfs_stat(filename, &stat);",
+              "vfs_stat(filename, &stat);")
+          inject_before_initialized_stat("fs/stat.c",
+              r"(?m)^SYSCALL_DEFINE2\\s*\\(\\s*lstat64\\b[^)]*\\)\\s*\\{",
+              "int error = vfs_lstat(filename, &stat);",
+              "vfs_lstat(filename, &stat);")
 
           # Volume-down safe-mode detection is required for a complete manual setup.
           add_decl_before("drivers/input/input.c", r"(?m)^void input_event\s*\(",
