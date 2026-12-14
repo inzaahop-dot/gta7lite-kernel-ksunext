@@ -89,7 +89,7 @@ Historical evidence includes:
 - Build #310: successful ARM64 kernel compilation, image gzip/header/release checks, static module ABI checks, module vermagic checks, DTB/DTBO checks and embedded-kernel-header archive audit.
 - Run #371 / C20: successful compile-only build with the target kernel release, linked KernelSU symbols and static module checks.
 - Run #373: pinned compiler validation, stock-config ABI control, KernelSU build, section comparison, module CRC checks, image/DTB/module preflight and evidence archival completed successfully.
-- Run #377 / C45: matched compatibility-only control compiled successfully, with the control configuration differing from the KernelSU configuration only by the six KSU-specific options according to the archived config audit.
+- Run #378 / C45: corrected matched compatibility-only control compiled successfully. The archived config audit reports only the six KSU-specific options differ. The corrected ELF comparison covers 18 PT_LOAD segments in each build and reports identical permission flags for all 18.
 
 The compiler/toolchain was pinned and its archive SHA-256 validation was retained. A failed download hash check in the earlier C45 attempt was not bypassed.
 
@@ -134,16 +134,16 @@ The KernelSU-enabled archived `vmlinux` contains an ELF `PT_LOAD` segment report
 
 C45 was created to make a matched compatibility-only control using the same workflow-prepared source tree after compatibility backports, with only the six KSU options disabled.
 
-Run #377's raw program-header files show the `.text` PT_LOAD as `RWE` in both the matched compatibility-only control and the KernelSU build. The recorded segment sizes are:
+Corrected run #378 confirms that the `.text` PT_LOAD is `RWE` in both the matched compatibility-only control and the KernelSU build. The recorded segment sizes are:
 
 - Compatibility-only control: `0x110cd58`.
 - KernelSU build: `0x111cd98`.
 
-This is evidence that the static ELF RWE flag is not unique to the KernelSU-enabled build in that matched workflow. However, the comparison script in #377 mishandled readelf flag-field formatting, so its aggregate equality result is invalid and must not be used. The raw headers remain the evidence.
+This is evidence that the static ELF RWE flag is not unique to the KernelSU-enabled build in that matched workflow. The corrected #378 output reports `ALL_PT_LOAD_FLAGS_EQUAL: True` across all 18 segments. The control and KernelSU `.text` sizes differ, but the permission flags match. The corrected report also shows four paired core objects with identical sizes; `security/selinux/xfrm.o` is absent from both output trees, so the five-object completeness check remains partial.
 
-A parser correction was committed as `7293a416cc279996724351dd217d862418815d90`. Corrected run #378 is currently in progress. At the latest recorded job inspection, steps 1–27 were complete, step 28 (KernelSU kernel compilation) was running, and the matched-control and final comparison steps were pending.
+Run #378 completed successfully: [workflow run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49351475408), commit `7293a416cc279996724351dd217d862418815d90`, artifact ID `16797962870`, 63,001,201 bytes, SHA-256 `1aab3c6e5dec1f1dab3038b35ddbf2c5e79c9e051418364f0f3e5b6ed76418f1`. The corrected parser comparison is valid. C45 disposition: PARTIAL PASS (matched build/config and PT_LOAD flag comparison pass; one paired-object measurement remains absent).
 
-Even a successful corrected ELF comparison will not establish actual runtime page permissions. Runtime memory permissions remain unmeasured.
+Even this corrected ELF comparison does not establish actual runtime page permissions. Runtime memory permissions remain unmeasured.
 
 ### 3.8 Bootloader / interface observations
 
@@ -167,7 +167,7 @@ The earlier transition attempt to Fastbootd returned to normal Android. The tabl
 | Generated module runtime loading | NOT TESTED | No tablet runtime test |
 | DTB / DTBO static structure | PASS | BUILD309 / BUILD310 / C38 |
 | DTBO device-side acceptance | NOT TESTED | No device-side application or boot |
-| RWE matched PT_LOAD comparison | PARTIAL / C45 OPEN | #377 raw headers; corrected #378 in progress |
+| RWE matched PT_LOAD comparison | PASS (static flags) | #378: 18/18 segment permission flags equal; `.text` RWE in both builds |
 | Actual runtime memory permissions | NOT TESTED | No runtime page-table measurement |
 | Duplicate-export runtime resolution | UNKNOWN | Warnings present in baseline and KSU builds |
 | KernelSU Manager handshake | NOT TESTED | No rooted candidate boot |
@@ -180,7 +180,7 @@ The earlier transition attempt to Fastbootd returned to normal Android. The tabl
 
 ## 5. Remaining work, in priority order
 
-1. Finish C45 run #378 and inspect the raw artifacts, corrected parser output, matched object comparisons and full job conclusion. Do not infer success from a running workflow.
+1. Close the C45 object-pair gap: determine why `security/selinux/xfrm.o` is absent from both output trees and document whether the object is intentionally not selected by this device configuration. Do not alter the kernel configuration merely to force an unused object into the build.
 2. Keep the RWE conclusion limited to static ELF evidence. Do not call it harmless without runtime permission evidence.
 3. Resolve the modified-boot AVB and Samsung bootloader acceptance question through a legitimate, device-compatible path. Do not bypass verification.
 4. Establish an independently validated recovery/restore route for the exact SM-T225 firmware before considering any device-side candidate test.
