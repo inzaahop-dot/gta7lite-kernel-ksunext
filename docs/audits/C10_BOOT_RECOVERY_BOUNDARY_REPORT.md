@@ -48,6 +48,12 @@ Inputs: decoded `boot.img` (33,554,432 bytes, SHA-256 `cd658fa18f82f209c08d1a0fe
 - Bytes after the in-image vbmeta (up to the file end) are zero except the 64-byte AVB footer.
 - The dtb-section content was decomposed as a 64-byte DTBO table header followed by the base FDT (407,313 bytes); the FDT slice hash matches the known base FDT hash `9ac06b5f…c5db52`, confirming the decomposition.
 
+## Recovery image size clarification (C11 correction)
+
+- The full decoded recovery image is **38,797,312 bytes** (file size).
+- The AVB descriptor `image_size` for `recovery` is **29,616,656 bytes**.
+- The AVB-hashed prefix is the first 29,616,656 bytes of the recovery image; bytes [29,616,656, 38,797,312) (9,180,656 bytes) lie outside the AVB hash coverage: a 1,520-byte zero gap, the in-image vbmeta (2,112 bytes), the 64-byte AVB footer, and zero padding.
+
 ## What the AVB descriptor does and does not cover
 
 - The AVB hash descriptor for `boot` covers the first 17,734,160 bytes of the boot image (MATCH, salted hash).

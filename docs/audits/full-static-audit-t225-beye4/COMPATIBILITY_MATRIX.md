@@ -20,7 +20,7 @@ Overall status uses only: HOLD, BLOCKED, READY FOR NEXT AUDIT.
 | 13 | AVB internal consistency | PASS | vbmeta/vbmeta_system header hashes MATCH, RSA-4096 signatures Verified OK with embedded key; boot/recovery salted hashes MATCH; five dm-verity roots MATCH. |
 | 14 | AVB OEM trust anchor | BLOCKED | Only the embedded key is available; no Samsung OEM certificate/chain or device verified-boot record. |
 | 15 | Boot image boundaries | PASS | Full region map (header, kernel, ramdisk, dtb-section, 528-byte SignerVer02 trailer, AVB image_size, vbmeta, footer). |
-| 16 | Recovery image boundaries | PASS | Full region map including recovery_dtbo (37,421 B) and dtb-section (407,377 B). |
+| 16 | Recovery image boundaries | PASS | Full region map including recovery_dtbo (37,421 B) and dtb-section (407,377 B). C11 correction: full decoded recovery is 38,797,312 B while the AVB descriptor image_size is 29,616,656 B; the trailing 9,180,656 B (1,520 B zero gap + 2,112 B in-image vbmeta + 64 B footer + zeros) lies outside AVB hash coverage. |
 | 17 | Recovery provenance | PARTIAL | Stock recovery present and AVB-covered with same kernel as boot; BL/CP/CSC not verified in C10. |
 | 18 | Restore readiness | BLOCKED | No restore exercised on SM-T225; no Odin/Download-mode session. |
 | 19 | Modified boot acceptance | BLOCKED | No signed custom boot candidate; no Samsung acceptance evidence. |

@@ -101,3 +101,20 @@ C10 completed the read-only static evidence pass: full `.ko` inventory, boot/rec
 **Overall: HOLD.** `READY TO FLASH` is not assigned.
 
 Key C10 artifacts: `C10_ABI_COMPLETE_REPORT.md`, `C10_BOOT_RECOVERY_BOUNDARY_REPORT.md`, `C10_SLOT_LAYOUT_REPORT.md`, `C10_DTBO_TRAILER_REPORT.md`, `C10_AVB_EVIDENCE_REPORT.md`, `C10_KERNEL_BUILD_REPORT.md`, `C10_RESTORE_READINESS_REPORT.md`, `C10_REPOSITORY_AUDIT.md`, and `C10_FINAL_REPORT.md` in `docs/audits/`.
+
+## C11 final update — 2026-12-14
+
+C11 completed the read-only evidence/provenance documentation pass: recovery boundary size correction, firmware provenance, CSC consistency, SignerVer02 research, AVB trust requirements, device evidence checklist, build quality review and the consolidated C11 final report.
+
+| Gate | C11 status | Basis |
+|---|---|---|
+| Recovery boundary sizes | **PASS (corrected)** | Full decoded recovery 38,797,312 B vs AVB image_size 29,616,656 B; trailing 9,180,656 B outside AVB coverage (see C11_RECOVERY_BOUNDARY_CORRECTION.md) |
+| AP provenance | **PARTIAL** | AP components verified; external authenticity BLOCKED |
+| CSC identity | **PARTIAL** | Naming-level only; BL/CP/CSC not re-verified |
+| DTBO trailer / selection | **BLOCKED** | Spec search unavailable; signature unvalidated |
+| AVB internal consistency | **PASS** | Header hashes, RSA-4096 (embedded key), salted hashes, five dm-verity roots MATCH |
+| AVB trust anchor | **BLOCKED** | No Samsung OEM cert/chain or device record |
+| Device evidence | **BLOCKED** | No SM-T225 connected (host is TECNO LH7n) |
+| Build quality | **PARTIAL** | Static audit done; duplicate exports and a RWE LOAD segment recorded |
+
+**Overall: HOLD.** `READY TO FLASH` is not assigned.
