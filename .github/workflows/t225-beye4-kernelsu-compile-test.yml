@@ -750,9 +750,14 @@ jobs:
         run: |
           set -euo pipefail
           archive='work/clang-r383902.tar.gz'
-          expected='f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396'
-          url='https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/0e9e7035bf8ad42437c6156e5950eab13655b26c/clang-r383902.tar.gz'
-          if [ -s "$archive" ] && ! echo "$expected  $archive" | sha256sum --check --status; then
+          gitiles_revision='0e9e7035bf8ad42437c6156e5950eab13655b26c'
+          historical_archive_sha='f598f1ecc1421ecde2195d6164bba200460a3271b45e2144c65639ddfa31c396'
+          url="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/${gitiles_revision}/clang-r383902.tar.gz"
+          # Gitiles' generated gzip wrapper is not byte-stable across downloads.
+          # Pin the immutable Gitiles commit, validate gzip/tar structure, and
+          # verify the extracted compiler's embedded LLVM revision instead of
+          # rejecting a valid archive solely because its gzip SHA changed.
+          if [ -s "$archive" ] && ! gzip -t "$archive"; then
             rm -f "$archive"
           fi
           if [ ! -s "$archive" ]; then
@@ -760,19 +765,26 @@ jobs:
               rm -f "$archive.tmp"
               if curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 1200 "$url" -o "$archive.tmp" \
                 && gzip -t "$archive.tmp" \
-                && echo "$expected  $archive.tmp" | sha256sum --check --status; then
+                && tar -tzf "$archive.tmp" >/dev/null; then
                 mv "$archive.tmp" "$archive"
                 break
               fi
-              echo "Pinned Clang archive download/validation attempt $attempt failed."
+              echo "Pinned Gitiles Clang archive download/structure validation attempt $attempt failed."
               rm -f "$archive.tmp"
               sleep 3
             done
           fi
           test -s "$archive"
-          echo "$expected  $archive" | sha256sum --check
+          gzip -t "$archive"
           tar -tzf "$archive" >/dev/null
-          sha256sum "$archive" | tee evidence/clang-archive-sha256.txt
+          actual_archive_sha="$(sha256sum "$archive" | awk '{print $1}')"
+          {
+            echo "Gitiles revision: $gitiles_revision"
+            echo "Historical compressed-archive SHA-256 (previous runs): $historical_archive_sha"
+            echo "Current compressed-archive SHA-256: $actual_archive_sha"
+            echo "Compressed archive SHA is recorded, not used as the content identity gate."
+          } | tee evidence/clang-archive-sha256.txt
+          printf '%s\n' "$gitiles_revision" > evidence/clang-source-revision.txt
           # Extract cleanly; never trust a partially populated toolchain directory.
           rm -rf toolchain
           mkdir -p toolchain/bin
@@ -808,6 +820,7 @@ jobs:
           test -x "$GITHUB_WORKSPACE/source/toolchain/clang/host/linux-x86/clang-r383902/bin/clang"
           toolchain/bin/clang --version | tee evidence/clang-version.txt
           grep -q '11.0.1' evidence/clang-version.txt
+          grep -Fq 'b397f81060ce6d701042b782172ed13bee898b79' evidence/clang-version.txt
           toolchain/bin/ld.lld --version | tee evidence/lld-version.txt
           find toolchain/bin -maxdepth 1 -type f -o -type l | sort > evidence/toolchain-bin-files.txt
           for tool in ar as ld nm objcopy objdump ranlib readelf size strings strip; do
