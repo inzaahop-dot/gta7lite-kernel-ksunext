@@ -2,7 +2,7 @@
 
 **Target:** Samsung SM-T225 / gta7lite / T225XXSBEYE4 / SKZ / Android 14 / MT6765 / ARM64 / Linux 4.19.191  
 **Purpose:** Correct the source-scope mismatch in the older stock-config control comparison.  
-**Status:** First run failed before compilation because the pinned Clang archive failed SHA-256 validation; a retry on the existing cache-owning work branch has passed toolchain validation and is currently compiling.
+**Status:** Baseline run #373 completed successfully, including stock-config ABI control and KernelSU compile. Run #377 is still executing the matched compatibility-only control stage; no C45 acceptance result is claimed yet.
 
 ## 1. Problem corrected
 
@@ -28,12 +28,15 @@ The new control:
 
 This is compile-only evidence. It does not install or boot any image.
 
-## 3. Workflow integration
+## 3. Workflow integration and run state
 
-Workflow: `.github/workflows/t225-beye4-kernelsu-compile-test.yml`  
-Initial run #372: [failed before compilation](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49339761349). The Clang archive download completed but did not match the pinned SHA-256, so all compile and matched-control steps were skipped.
+Workflow: `.github/workflows/t225-beye4-kernelsu-compile-test.yml`
 
-Retry run #373: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49344134777), branch `work/t225-beye4-lld-validation`, commit `764988d7cfcc7a2c25ae36d0c192908346ce384b`. The Clang validation step passed. The run is currently in the stock-config ABI control build stage; no matched-control PASS result is claimed yet.
+Initial run #372: [failed before compilation](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49339761349). The Clang archive download completed but did not match the pinned SHA-256, so all compile and matched-control steps were skipped. The SHA validation was not bypassed.
+
+Baseline retry run #373: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49344134777), commit `764988d7cfcc7a2c25ae36d0c192908346ce384b`; final evidence archive was committed by the workflow in commit `380a023`. The pinned Clang validation, stock-config ABI control build, KernelSU build, section comparison, module CRC checks, image/DTB/module preflight, and evidence archival all completed successfully. Artifact ID: `16790551062`, 47,125,265 bytes. This run predates the final matched-control step and is not a C45 pass.
+
+Matched-control run #377: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49344763072), commit `093dd5a1a19aedfe67890be09fde968073769400`. At the latest check, the stock-config ABI control build was still running; the matched compatibility-only control and PT_LOAD comparison steps had not started. No result is claimed until this run completes and its artifact is audited.
 
 ## 4. Expected evidence
 
@@ -44,6 +47,7 @@ Retry run #373: [GitHub Actions run](https://github.com/inzaahop-dot/gta7lite-ke
 - `matched-image-size-comparison.txt`
 - `vmlinux-compat-control-program-headers.txt`
 - `vmlinux-compat-control-section-headers.txt`
+- `matched-pt-load-comparison.txt`
 
 The text evidence is uploaded as a workflow artifact and permanently archived under `docs/build-reports/run-<id>/`.
 
