@@ -1,0 +1,60 @@
+=== Compatibility-control and KernelSU core object sizes ===
+### fs/namespace.o
+   text	   data	    bss	    dec	    hex	filename
+  25990	    597	     45	  26632	   6808	/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/fs/namespace.o
+   text	   data	    bss	    dec	    hex	filename
+  25990	    597	     45	  26632	   6808	/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/fs/namespace.o
+### kernel/seccomp.o
+   text	   data	    bss	    dec	    hex	filename
+   5197	    388	      0	   5585	   15d1	/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/kernel/seccomp.o
+   text	   data	    bss	    dec	    hex	filename
+   5197	    388	      0	   5585	   15d1	/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/kernel/seccomp.o
+### security/selinux/hooks.o
+   text	   data	    bss	    dec	    hex	filename
+  48244	   7920	     72	  56236	   dbac	/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/security/selinux/hooks.o
+   text	   data	    bss	    dec	    hex	filename
+  48244	   7920	     72	  56236	   dbac	/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/security/selinux/hooks.o
+### security/selinux/selinuxfs.o
+   text	   data	    bss	    dec	    hex	filename
+  21586	    240	     25	  21851	   555b	/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out-compat-control/security/selinux/selinuxfs.o
+   text	   data	    bss	    dec	    hex	filename
+  21586	    240	     25	  21851	   555b	/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/security/selinux/selinuxfs.o
+### security/selinux/xfrm.o
+MISSING compat-control object
+MISSING KernelSU object
+=== KernelSU built-in archive ===
+   text	   data	    bss	    dec	    hex	filename
+    896	     16	     16	    928	    3a0	core/init.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   1476	      0	      0	   1476	    5c4	compat/kernel_compat.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   1244	      1	      0	   1245	    4dd	feature/kernel_umount.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+    477	      1	      0	    478	    1de	feature/sulog.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   2277	      1	      0	   2278	    8e6	feature/sucompat.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+    936	     48	      4	    988	    3dc	feature/shell_su_adb_only.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+    171	      0	      0	    171	     ab	hook/hook_manager.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+    767	    164	      0	    931	    3a3	hook/lsm_hooks.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+    351	      0	      0	    351	    15f	hook/setuid_hook.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   1393	      5	      9	   1407	    57f	extras.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   5175	     20	      0	   5195	   144b	infra/file_wrapper.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   2720	      0	      2	   2722	    aa2	infra/event_queue.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+     32	      0	      0	     32	     20	infra/seccomp_cache.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   1666	      0	      0	   1666	    682	infra/su_mount_ns.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   2569	      0	      0	   2569	    a09	manager/apk_sign.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   3920	     56	    640	   4616	   1208	manager/throne_tracker.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   1401	     96	      8	   1505	    5e1	manager/pkg_observer.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   5877	     32	   2305	   8214	   2016	policy/allowlist.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   1433	      8	      0	   1441	    5a1	policy/app_profile.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+  83457	     72	 162576	 246105	  3c159	policy/feature.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   1224	     51	      1	   1276	    4fc	runtime/boot_event.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   8599	     27	    368	   8994	   2322	runtime/ksud_integration.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   2209	     20	      0	   2229	    8b5	selinux/selinux.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   5203	      0	      0	   5203	   1453	selinux/rules.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   9353	      0	      0	   9353	   2489	selinux/sepolicy.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   3300	      0	   2176	   5476	   1564	sulog/event.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+    959	     32	      1	    992	    3e0	sulog/fd.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+  12516	     64	      3	  12583	   3127	supercall/dispatch.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+    372	      0	      0	    372	    174	supercall/perm.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   3298	      0	    134	   3432	    d68	supercall/supercall.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   2810	     48	      4	   2862	    b2e	feature/adb_root.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   5496	    289	     56	   5841	   16d1	feature/selinux_hide.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+   2300	      0	     24	   2324	    914	preinit/preinit.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)
+  15160	      0	      0	  15160	   3b38	preinit/blob.o (ex /home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/source/out/drivers/kernelsu/built-in.a)

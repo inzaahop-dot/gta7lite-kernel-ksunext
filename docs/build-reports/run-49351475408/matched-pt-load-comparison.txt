@@ -1,0 +1,113 @@
+Matched compatibility-only control vs KernelSU PT_LOAD comparison
+control PT_LOAD count: 18
+KernelSU PT_LOAD count: 18
+segment 0:
+  control: ['0x010000', '0xffffff8008080000', '0xffffff8008080000', '0x000040', '0x000040', 'R', 'E', '0x10000']
+  KernelSU: ['0x010000', '0xffffff8008080000', '0xffffff8008080000', '0x000040', '0x000040', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: True
+segment 1:
+  control: ['0x010800', '0xffffff8008080800', '0xffffff8008080800', '0x110cd58', '0x110cd58', 'RWE', '0x10000']
+  KernelSU: ['0x010800', '0xffffff8008080800', '0xffffff8008080800', '0x111cd98', '0x111cd98', 'RWE', '0x10000']
+  flags: control=RWE KernelSU=RWE
+  flags_equal: True
+  full_row_equal: False
+segment 2:
+  control: ['0x1120000', '0xffffff8009190000', '0xffffff8009190000', '0x94c310', '0x94c310', 'RW', '0x10000']
+  KernelSU: ['0x1130000', '0xffffff80091a0000', '0xffffff80091a0000', '0x966b90', '0x966b90', 'RW', '0x10000']
+  flags: control=RW KernelSU=RW
+  flags_equal: True
+  full_row_equal: False
+segment 3:
+  control: ['0x1a6c310', '0xffffff8009adc310', '0xffffff8009adc310', '0x00ddf0', '0x00ddf0', 'R', 'E', '0x10000']
+  KernelSU: ['0x1a96b90', '0xffffff8009b06b90', '0xffffff8009b06b90', '0x00ddf0', '0x00ddf0', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 4:
+  control: ['0x1a7a100', '0xffffff8009aea100', '0xffffff8009aea100', '0x00aa88', '0x00aa88', 'R', 'E', '0x10000']
+  KernelSU: ['0x1aa4980', '0xffffff8009b14980', '0xffffff8009b14980', '0x00aa88', '0x00aa88', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 5:
+  control: ['0x1a84b88', '0xffffff8009af4b88', '0xffffff8009af4b88', '0x006ef8', '0x006ef8', 'R', 'E', '0x10000']
+  KernelSU: ['0x1aaf408', '0xffffff8009b1f408', '0xffffff8009b1f408', '0x006ef8', '0x006ef8', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 6:
+  control: ['0x1a8ba80', '0xffffff8009afba80', '0xffffff8009afba80', '0x005544', '0x005544', 'R', 'E', '0x10000']
+  KernelSU: ['0x1ab6300', '0xffffff8009b26300', '0xffffff8009b26300', '0x005544', '0x005544', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 7:
+  control: ['0x1a90fc4', '0xffffff8009b00fc4', '0xffffff8009b00fc4', '0x03f6fb', '0x03f6fb', 'R', 'E', '0x10000']
+  KernelSU: ['0x1abb844', '0xffffff8009b2b844', '0xffffff8009b2b844', '0x03f6fb', '0x03f6fb', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 8:
+  control: ['0x1ad06c0', '0xffffff8009b406c0', '0xffffff8009b406c0', '0x0052a8', '0x0052a8', 'R', 'E', '0x10000']
+  KernelSU: ['0x1afaf40', '0xffffff8009b6af40', '0xffffff8009b6af40', '0x005348', '0x005348', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 9:
+  control: ['0x1ad5968', '0xffffff8009b45968', '0xffffff8009b45968', '0x000698', '0x000698', 'R', 'E', '0x10000']
+  KernelSU: ['0x1b00288', '0xffffff8009b70288', '0xffffff8009b70288', '0x000d78', '0x000d78', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 10:
+  control: ['0x1ad6000', '0xffffff8009b46000', '0xffffff8009b46000', '0x005650', '0x005650', 'R', 'E', '0x10000']
+  KernelSU: ['0x1b01000', '0xffffff8009b71000', '0xffffff8009b71000', '0x005678', '0x005678', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 11:
+  control: ['0x1adb650', '0xffffff8009b4b650', '0xffffff8009b4b650', '0x000030', '0x000030', 'R', 'E', '0x10000']
+  KernelSU: ['0x1b06678', '0xffffff8009b76678', '0xffffff8009b76678', '0x000030', '0x000030', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 12:
+  control: ['0x1ae0000', '0xffffff8009b50000', '0xffffff8009b50000', '0x1105c8', '0x1105c8', 'R', 'E', '0x10000']
+  KernelSU: ['0x1b10000', '0xffffff8009b80000', '0xffffff8009b80000', '0x111460', '0x111460', 'R', 'E', '0x10000']
+  flags: control=RE KernelSU=RE
+  flags_equal: True
+  full_row_equal: False
+segment 13:
+  control: ['0x1bf1000', '0xffffff8009c61000', '0xffffff8009c61000', '0x084fe0', '0x084fe0', 'RW', '0x10000']
+  KernelSU: ['0x1c22000', '0xffffff8009c92000', '0xffffff8009c92000', '0x089420', '0x089420', 'RW', '0x10000']
+  flags: control=RW KernelSU=RW
+  flags_equal: True
+  full_row_equal: False
+segment 14:
+  control: ['0x1c76000', '0xffffff8009ce6000', '0xffffff8009ce6000', '0x011898', '0x011898', 'RW', '0x10000']
+  KernelSU: ['0x1cac000', '0xffffff8009d1c000', '0xffffff8009d1c000', '0x011898', '0x011898', 'RW', '0x10000']
+  flags: control=RW KernelSU=RW
+  flags_equal: True
+  full_row_equal: False
+segment 15:
+  control: ['0x1c90000', '0xffffff8009d00000', '0xffffff8009d00000', '0x254a88', '0x254a88', 'RW', '0x10000']
+  KernelSU: ['0x1cc0000', '0xffffff8009d30000', '0xffffff8009d30000', '0x254e28', '0x254e28', 'RW', '0x10000']
+  flags: control=RW KernelSU=RW
+  flags_equal: True
+  full_row_equal: False
+segment 16:
+  control: ['0x1ee4a88', '0xffffff8009f54a88', '0xffffff8009f54a88', '0x01ed78', '0x01ed78', 'RW', '0x10000']
+  KernelSU: ['0x1f14e28', '0xffffff8009f84e28', '0xffffff8009f84e28', '0x01e9d8', '0x01e9d8', 'RW', '0x10000']
+  flags: control=RW KernelSU=RW
+  flags_equal: True
+  full_row_equal: False
+segment 17:
+  control: ['0x1f04000', '0xffffff8009f74000', '0xffffff8009f74000', '0x000000', '0x6f7b40', 'RW', '0x10000']
+  KernelSU: ['0x1f34000', '0xffffff8009fa4000', '0xffffff8009fa4000', '0x000000', '0x720d00', 'RW', '0x10000']
+  flags: control=RW KernelSU=RW
+  flags_equal: True
+  full_row_equal: False
+ALL_PT_LOAD_FLAGS_EQUAL: True
+Note: ELF PT_LOAD flags are static ELF metadata; they do not measure live page-table permissions.

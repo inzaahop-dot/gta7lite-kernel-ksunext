@@ -1,0 +1,9 @@
+PASS: source-built MT6765 base DTB exists.
+PASS: source-built LTE board overlay exists.
+PASS: every overlay external fixup label is present in the base __symbols__ table.
+PASS: fdtoverlay applied the LTE overlay to the source-built MT6765 base DTB.
+Base symbols: 256
+External fixups: 45
+Resolved external fixups: 45
+Root fragments: 62
+Scope: source-tree structural application only; not an exact-stock-FDT or runtime test.
