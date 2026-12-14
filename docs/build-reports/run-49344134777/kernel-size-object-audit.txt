@@ -1,0 +1,307 @@
+=== KernelSU built-in archive member sizes (text/data/bss) ===
+   text	   data	    bss	    dec	    hex	filename
+    896	     16	     16	    928	    3a0	core/init.o (ex source/out/drivers/kernelsu/built-in.a)
+   1476	      0	      0	   1476	    5c4	compat/kernel_compat.o (ex source/out/drivers/kernelsu/built-in.a)
+   1244	      1	      0	   1245	    4dd	feature/kernel_umount.o (ex source/out/drivers/kernelsu/built-in.a)
+    477	      1	      0	    478	    1de	feature/sulog.o (ex source/out/drivers/kernelsu/built-in.a)
+   2277	      1	      0	   2278	    8e6	feature/sucompat.o (ex source/out/drivers/kernelsu/built-in.a)
+    936	     48	      4	    988	    3dc	feature/shell_su_adb_only.o (ex source/out/drivers/kernelsu/built-in.a)
+    171	      0	      0	    171	     ab	hook/hook_manager.o (ex source/out/drivers/kernelsu/built-in.a)
+    767	    164	      0	    931	    3a3	hook/lsm_hooks.o (ex source/out/drivers/kernelsu/built-in.a)
+    351	      0	      0	    351	    15f	hook/setuid_hook.o (ex source/out/drivers/kernelsu/built-in.a)
+   1393	      5	      9	   1407	    57f	extras.o (ex source/out/drivers/kernelsu/built-in.a)
+   5175	     20	      0	   5195	   144b	infra/file_wrapper.o (ex source/out/drivers/kernelsu/built-in.a)
+   2720	      0	      2	   2722	    aa2	infra/event_queue.o (ex source/out/drivers/kernelsu/built-in.a)
+     32	      0	      0	     32	     20	infra/seccomp_cache.o (ex source/out/drivers/kernelsu/built-in.a)
+   1666	      0	      0	   1666	    682	infra/su_mount_ns.o (ex source/out/drivers/kernelsu/built-in.a)
+   2569	      0	      0	   2569	    a09	manager/apk_sign.o (ex source/out/drivers/kernelsu/built-in.a)
+   3920	     56	    640	   4616	   1208	manager/throne_tracker.o (ex source/out/drivers/kernelsu/built-in.a)
+   1401	     96	      8	   1505	    5e1	manager/pkg_observer.o (ex source/out/drivers/kernelsu/built-in.a)
+   5877	     32	   2305	   8214	   2016	policy/allowlist.o (ex source/out/drivers/kernelsu/built-in.a)
+   1433	      8	      0	   1441	    5a1	policy/app_profile.o (ex source/out/drivers/kernelsu/built-in.a)
+  83457	     72	 162576	 246105	  3c159	policy/feature.o (ex source/out/drivers/kernelsu/built-in.a)
+   1224	     51	      1	   1276	    4fc	runtime/boot_event.o (ex source/out/drivers/kernelsu/built-in.a)
+   8599	     27	    368	   8994	   2322	runtime/ksud_integration.o (ex source/out/drivers/kernelsu/built-in.a)
+   2209	     20	      0	   2229	    8b5	selinux/selinux.o (ex source/out/drivers/kernelsu/built-in.a)
+   5203	      0	      0	   5203	   1453	selinux/rules.o (ex source/out/drivers/kernelsu/built-in.a)
+   9353	      0	      0	   9353	   2489	selinux/sepolicy.o (ex source/out/drivers/kernelsu/built-in.a)
+   3300	      0	   2176	   5476	   1564	sulog/event.o (ex source/out/drivers/kernelsu/built-in.a)
+    959	     32	      1	    992	    3e0	sulog/fd.o (ex source/out/drivers/kernelsu/built-in.a)
+  12516	     64	      3	  12583	   3127	supercall/dispatch.o (ex source/out/drivers/kernelsu/built-in.a)
+    372	      0	      0	    372	    174	supercall/perm.o (ex source/out/drivers/kernelsu/built-in.a)
+   3298	      0	    134	   3432	    d68	supercall/supercall.o (ex source/out/drivers/kernelsu/built-in.a)
+   2810	     48	      4	   2862	    b2e	feature/adb_root.o (ex source/out/drivers/kernelsu/built-in.a)
+   5496	    289	     56	   5841	   16d1	feature/selinux_hide.o (ex source/out/drivers/kernelsu/built-in.a)
+   2300	      0	     24	   2324	    914	preinit/preinit.o (ex source/out/drivers/kernelsu/built-in.a)
+  15160	      0	      0	  15160	   3b38	preinit/blob.o (ex source/out/drivers/kernelsu/built-in.a)
+
+=== Individual KernelSU object sizes (largest first) ===
+   text	   data	    bss	    dec	    hex	filename
+  83457	     72	 162576	 246105	  3c159	source/out/drivers/kernelsu/policy/feature.o
+  15160	      0	      0	  15160	   3b38	source/out/drivers/kernelsu/preinit/blob.o
+  12516	     64	      3	  12583	   3127	source/out/drivers/kernelsu/supercall/dispatch.o
+   9353	      0	      0	   9353	   2489	source/out/drivers/kernelsu/selinux/sepolicy.o
+   8599	     27	    368	   8994	   2322	source/out/drivers/kernelsu/runtime/ksud_integration.o
+   5877	     32	   2305	   8214	   2016	source/out/drivers/kernelsu/policy/allowlist.o
+   5496	    289	     56	   5841	   16d1	source/out/drivers/kernelsu/feature/selinux_hide.o
+   3300	      0	   2176	   5476	   1564	source/out/drivers/kernelsu/sulog/event.o
+   5203	      0	      0	   5203	   1453	source/out/drivers/kernelsu/selinux/rules.o
+   5175	     20	      0	   5195	   144b	source/out/drivers/kernelsu/infra/file_wrapper.o
+   3920	     56	    640	   4616	   1208	source/out/drivers/kernelsu/manager/throne_tracker.o
+   3298	      0	    134	   3432	    d68	source/out/drivers/kernelsu/supercall/supercall.o
+   2810	     48	      4	   2862	    b2e	source/out/drivers/kernelsu/feature/adb_root.o
+   2720	      0	      2	   2722	    aa2	source/out/drivers/kernelsu/infra/event_queue.o
+   2569	      0	      0	   2569	    a09	source/out/drivers/kernelsu/manager/apk_sign.o
+   2300	      0	     24	   2324	    914	source/out/drivers/kernelsu/preinit/preinit.o
+   2277	      1	      0	   2278	    8e6	source/out/drivers/kernelsu/feature/sucompat.o
+   2209	     20	      0	   2229	    8b5	source/out/drivers/kernelsu/selinux/selinux.o
+   1666	      0	      0	   1666	    682	source/out/drivers/kernelsu/infra/su_mount_ns.o
+   1401	     96	      8	   1505	    5e1	source/out/drivers/kernelsu/manager/pkg_observer.o
+   1476	      0	      0	   1476	    5c4	source/out/drivers/kernelsu/compat/kernel_compat.o
+   1433	      8	      0	   1441	    5a1	source/out/drivers/kernelsu/policy/app_profile.o
+   1393	      5	      9	   1407	    57f	source/out/drivers/kernelsu/extras.o
+   1224	     51	      1	   1276	    4fc	source/out/drivers/kernelsu/runtime/boot_event.o
+   1244	      1	      0	   1245	    4dd	source/out/drivers/kernelsu/feature/kernel_umount.o
+    959	     32	      1	    992	    3e0	source/out/drivers/kernelsu/sulog/fd.o
+    936	     48	      4	    988	    3dc	source/out/drivers/kernelsu/feature/shell_su_adb_only.o
+    767	    164	      0	    931	    3a3	source/out/drivers/kernelsu/hook/lsm_hooks.o
+    896	     16	     16	    928	    3a0	source/out/drivers/kernelsu/core/init.o
+    477	      1	      0	    478	    1de	source/out/drivers/kernelsu/feature/sulog.o
+    372	      0	      0	    372	    174	source/out/drivers/kernelsu/supercall/perm.o
+    351	      0	      0	    351	    15f	source/out/drivers/kernelsu/hook/setuid_hook.o
+    171	      0	      0	    171	     ab	source/out/drivers/kernelsu/hook/hook_manager.o
+     32	      0	      0	     32	     20	source/out/drivers/kernelsu/infra/seccomp_cache.o
+
+=== KSU hook/backport core object sizes ===
+   text	   data	    bss	    dec	    hex	filename
+  25990	    597	     45	  26632	   6808	source/out/fs/namespace.o
+   text	   data	    bss	    dec	    hex	filename
+   5197	    388	      0	   5585	   15d1	source/out/kernel/seccomp.o
+   text	   data	    bss	    dec	    hex	filename
+  48244	   7920	     72	  56236	   dbac	source/out/security/selinux/hooks.o
+   text	   data	    bss	    dec	    hex	filename
+  21586	    240	     25	  21851	   555b	source/out/security/selinux/selinuxfs.o
+
+=== Largest KernelSU-defined symbols ===
+00000000000006ec 000000000000011c t ksu_install_fd_tw_func
+0000000000000008 0000000000000120 r anon_ksu_fops
+0000000000000170 000000000000057c T ksu_handle_sys_reboot
+
+feature/adb_root.o:
+0000000000000000 0000000000000000 d $d
+0000000000000000 0000000000000000 b $d
+0000000000000000 0000000000000000 r $d
+0000000000000000 0000000000000000 t $x
+0000000000000000 0000000000000000 t $x
+0000000000000000 0000000000000000 t $x
+0000000000000000 0000000000000000 r .L144721
+000000000000001b 0000000000000000 r .L144722
+0000000000000036 0000000000000000 r .L144723
+0000000000000051 0000000000000000 r .L144724
+0000000000000000 0000000000000004 B ksu_adb_root
+0000000000000020 0000000000000006 r is_exec_adbd.kAdbd
+0000000000000000 0000000000000018 T ksu_adb_root_exit
+0000000000000026 0000000000000020 r is_libadbroot_ok.kLibAdbRoot
+0000000000000000 0000000000000020 r ksu_adb_root_handler
+0000000000000071 0000000000000022 r setup_ld_preload.kLdLibraryPath
+0000000000000046 000000000000002b r setup_ld_preload.kLdPreload
+0000000000000000 0000000000000034 T ksu_adb_root_init
+0000000000000540 0000000000000038 t kernel_adb_root_feature_get
+0000000000000000 0000000000000048 T ksu_adb_root_handle_execve
+00000000000004f8 0000000000000048 T ksu_adb_root_handle_execveat
+0000000000000578 00000000000000ec t kernel_adb_root_feature_set
+0000000000000048 00000000000004b0 t do_ksu_adb_root_handle_execve
+
+feature/selinux_hide.o:
+0000000000000000 0000000000000000 r $d
+0000000000000000 0000000000000000 d $d
+0000000000000000 0000000000000000 b $d
+0000000000000000 0000000000000000 d $d
+0000000000000000 0000000000000000 t $x
+0000000000000000 0000000000000000 t $x
+0000000000000000 0000000000000000 t $x
+0000000000000010 0000000000000001 d ksu_selinux_hide_enabled
+0000000000000030 0000000000000008 b g_proc_attr_fops
+0000000000000010 0000000000000008 b g_sel_context_fops
+0000000000000020 0000000000000008 b g_status_fops
+0000000000000000 0000000000000008 d ksu_fake_status_page
+0000000000000008 0000000000000008 b ksu_hide_rule_list
+0000000000000000 0000000000000008 b ksu_hide_type_list
+0000000000000008 0000000000000008 d orig_proc_pid_attr_write
+0000000000000018 0000000000000008 b orig_sel_write
+0000000000000028 0000000000000008 b orig_status_open
+0000000000000000 0000000000000020 d ksu_hide_list_mutex
+0000000000000000 0000000000000020 r selinux_hide_handler
+0000000000000070 0000000000000028 d ksu_prepare_fake_status_page._rs
+00000000000000c0 0000000000000028 d ksu_proc_pid_attr_write._rs
+0000000000000098 0000000000000028 d ksu_sel_write._rs
+0000000000000048 0000000000000028 d ksu_selinux_hide_add_rule._rs
+0000000000000020 0000000000000028 d ksu_selinux_hide_add_type._rs
+00000000000000e8 0000000000000028 d selinux_hide_set._rs
+00000000000005f8 0000000000000030 T ksu_selinux_hide_handle_post_fs_data
+0000000000000344 0000000000000030 T ksu_selinux_hide_handle_second_stage
+0000000000000ef8 0000000000000030 t selinux_hide_get
+0000000000000000 000000000000005c T ksu_selinux_hide_init
+0000000000000020 0000000000000060 r ksu_dirty_rules
+0000000000000f28 0000000000000060 t selinux_hide_set
+0000000000000580 0000000000000078 t ksu_hook_proc_attr_write
+0000000000000490 0000000000000078 t ksu_hook_status_open
+0000000000000508 0000000000000078 t ksu_hook_transaction_write
+00000000000008b8 0000000000000078 t ksu_status_open
+0000000000000828 0000000000000090 t ksu_resolve_fops
+0000000000000000 00000000000000e0 T ksu_selinux_hide_exit
+0000000000000628 00000000000000e8 t ksu_selinux_hide_init_thread
+0000000000000c48 000000000000010c t ksu_should_hide_context
+0000000000000710 0000000000000118 t ksu_patch_fops_slot
+0000000000000374 000000000000011c t ksu_prepare_fake_status_page
+0000000000000000 0000000000000168 T ksu_selinux_hide_add_type
+0000000000000d54 00000000000001a4 t ksu_proc_pid_attr_write
+0000000000000168 00000000000001dc T ksu_selinux_hide_add_rule
+0000000000000930 0000000000000318 t ksu_sel_write
+
+preinit/preinit.o:
+0000000000000000 0000000000000000 r $d
+0000000000000000 0000000000000000 r $d
+0000000000000008 0000000000000000 b $d
+0000000000000000 0000000000000000 t $x
+0000000000000000 0000000000000000 t $x
+0000000000000000 0000000000000000 r $x
+0000000000000000 0000000000000000 t $x
+0000000000000008 0000000000000001 b ksu_preinit_enabled
+0000000000000010 0000000000000008 b ksu_preinit_file
+0000000000000000 0000000000000008 V ksu_syscall_table
+0000000000000011 000000000000000e r is_selinux_setup.expected
+0000000000000000 0000000000000011 r __param_str_preinit
+0000000000000074 0000000000000018 T ksu_preinit_exit
+0000000000000000 000000000000001c T ksu_preinit_enabled_param
+0000000000000000 0000000000000028 r __param_preinit
+000000000000001c 0000000000000058 T ksu_preinit_release
+0000000000000000 0000000000000104 T ksu_preinit_init
+000000000000008c 0000000000000484 T ksu_preinit_handle_execve
+
+preinit/blob.o:
+0000000000000000 0000000000000000 r $d
+0000000000003b38 0000000000000000 R ksu_preinit_runner_end
+0000000000000000 0000000000000000 R ksu_preinit_runner_start
+
+=== Largest KSU hook/backport object symbols ===
+0000000000004898 00000000000001fc t selinux_file_ioctl
+00000000000000f0 0000000000000200 t selinux_init
+00000000000021b0 0000000000000204 t selinux_sb_copy_data
+0000000000003638 0000000000000208 t selinux_inode_rename
+0000000000007944 0000000000000208 t selinux_socket_sock_rcv_skb
+0000000000002d58 0000000000000218 t selinux_sb_clone_mnt_opts
+00000000000074f8 000000000000022c t selinux_socket_bind
+0000000000000b70 0000000000000258 t sb_finish_set_opts
+0000000000001b7c 0000000000000270 t selinux_bprm_set_creds
+0000000000007b4c 0000000000000278 t selinux_socket_getpeersec_stream
+0000000000003d38 00000000000002a8 t selinux_inode_setxattr
+00000000000023b4 00000000000002c0 t selinux_sb_remount
+0000000000000178 00000000000002e8 t selinux_parse_opts_str
+000000000000a028 0000000000000348 t selinux_ip_postroute
+0000000000006d9c 0000000000000374 t selinux_socket_create
+0000000000007110 00000000000003a0 t selinux_socket_post_create
+0000000000006658 00000000000003a4 t selinux_setprocattr
+00000000000099a8 00000000000003e0 t selinux_parse_skb
+0000000000002734 000000000000045c t selinux_sb_show_options
+0000000000000dc8 0000000000000550 t inode_doinit_with_dentry
+0000000000000460 0000000000000620 t selinux_set_mnt_opts
+0000000000000000 0000000000001d38 d selinux_hooks
+
+source/out/security/selinux/selinuxfs.o:
+0000000000000000 0000000000000000 d $d
+0000000000000000 0000000000000000 d $d
+0000000000000000 0000000000000000 b $d
+0000000000000000 0000000000000000 r $d
+0000000000000000 0000000000000000 d $d
+0000000000000105 0000000000000000 r $d
+0000000000000000 0000000000000000 r $x
+0000000000000000 0000000000000000 t $x
+0000000000000000 0000000000000000 t $x
+0000000000000000 0000000000000000 r .L144721
+000000000000001d 0000000000000000 r .L144722
+000000000000003a 0000000000000000 r .L144723
+0000000000000057 0000000000000000 r .L144724
+0000000000000000 0000000000000000 r __initcall_init_sel_fs6
+0000000000000018 0000000000000001 b selinux_fs_info_create.__key
+0000000000000000 0000000000000008 d __addressable_init_sel_fs2135
+0000000000000000 0000000000000008 B selinuxfs_mount
+0000000000000008 0000000000000010 B selinux_null
+0000000000002a4c 0000000000000014 t sel_avc_stats_seq_stop
+0000000000001468 0000000000000020 r sel_avc_cache_stats_seq_ops
+0000000000002a60 0000000000000028 t sel_avc_stats_seq_next
+0000000000000090 0000000000000028 d sel_make_bools._rs
+0000000000000068 0000000000000028 d sel_write_load._rs
+0000000000000048 0000000000000030 t sel_kill_sb
+00000000000029b0 0000000000000030 t sel_open_avc_cache_stats
+00000000000010c0 0000000000000048 r sel_make_avc_files.files
+0000000000000000 0000000000000048 t sel_mount
+000000000000217c 000000000000004c t sel_open_handle_status
+00000000000004b8 0000000000000050 t sel_make_inode
+0000000000002404 0000000000000050 t sel_release_policy
+000000000000224c 000000000000005c t sel_mmap_policy
+0000000000002090 000000000000005c t sel_read_handle_status
+0000000000002a88 0000000000000064 t sel_avc_stats_seq_show
+0000000000000000 0000000000000068 d sel_fs_type
+00000000000029e0 000000000000006c t sel_avc_stats_seq_start
+0000000000000af0 0000000000000078 t selinux_fs_info_free
+0000000000000fb8 0000000000000078 r write_op
+00000000000021c8 0000000000000084 t sel_read_policy
+0000000000001b90 000000000000008c t sel_read_policyvers
+00000000000020ec 0000000000000090 t sel_mmap_handle_status
+0000000000001030 0000000000000090 r sel_mmap_policy_ops
+0000000000002454 0000000000000094 t sel_mmap_policy_fault
+0000000000002aec 0000000000000098 t sel_avc_get_stat_idx
+0000000000001e08 00000000000000a0 t sel_read_checkreqprot
+0000000000000d58 00000000000000a0 t sel_read_enforce
+0000000000001d64 00000000000000a4 t sel_read_mls
+0000000000002738 00000000000000a8 t sel_read_avc_cache_threshold
+0000000000002f88 00000000000000a8 t sel_read_class
+0000000000000fc4 00000000000000a8 t selinux_transaction_write
+000000000000040c 00000000000000ac t sel_make_dir
+0000000000002904 00000000000000ac t sel_read_avc_hash_stats
+00000000000030e0 00000000000000ac t sel_read_policycap
+0000000000002b84 00000000000000ac t sel_read_sidtab_hash_stats
+0000000000003030 00000000000000b0 t sel_read_perm
+0000000000002c30 00000000000000bc t sel_read_initcon
+0000000000001fd0 00000000000000c0 t sel_read_handle_unknown
+0000000000001348 0000000000000120 r sel_avc_cache_stats_ops
+0000000000001108 0000000000000120 r sel_avc_cache_threshold_ops
+0000000000001228 0000000000000120 r sel_avc_hash_stats_ops
+00000000000016c8 0000000000000120 r sel_bool_ops
+0000000000000a18 0000000000000120 r sel_checkreqprot_ops
+00000000000017e8 0000000000000120 r sel_class_ops
+00000000000006b8 0000000000000120 r sel_commit_bools_ops
+00000000000008f8 0000000000000120 r sel_disable_ops
+0000000000000358 0000000000000120 r sel_enforce_ops
+0000000000000c58 0000000000000120 r sel_handle_status_ops
+0000000000000b38 0000000000000120 r sel_handle_unknown_ops
+00000000000015a8 0000000000000120 r sel_initcon_ops
+0000000000000238 0000000000000120 r sel_load_ops
+00000000000007d8 0000000000000120 r sel_mls_ops
+0000000000001908 0000000000000120 r sel_perm_ops
+0000000000000d78 0000000000000120 r sel_policy_ops
+0000000000001a28 0000000000000120 r sel_policycap_ops
+0000000000000598 0000000000000120 r sel_policyvers_ops
+0000000000001488 0000000000000120 r sel_sidtab_hash_stats_ops
+0000000000000e98 0000000000000120 r sel_transition_ops
+0000000000000478 0000000000000120 r transaction_ops
+00000000000027e0 0000000000000124 t sel_write_avc_cache_threshold
+0000000000002cec 0000000000000128 t sel_read_bool
+0000000000001ea8 0000000000000128 t sel_write_checkreqprot
+000000000000106c 0000000000000128 t sel_write_context
+0000000000000000 0000000000000134 t init_sel_fs
+0000000000001c1c 0000000000000148 t sel_commit_bools_write
+00000000000022a8 000000000000015c t sel_open_policy
+0000000000002e14 0000000000000174 t sel_write_bool
+0000000000001194 00000000000001a8 t sel_write_access
+0000000000000df8 00000000000001cc t sel_write_enforce
+00000000000015d4 00000000000001cc t sel_write_relabel
+00000000000019ac 00000000000001e4 t sel_write_member
+0000000000000b68 00000000000001f0 t sel_write_load
+00000000000017a0 000000000000020c t sel_write_user
+0000000000000010 0000000000000228 r sel_fill_super.selinux_files
+00000000000024e8 0000000000000250 t sel_write_validatetrans
+000000000000133c 0000000000000298 t sel_write_create
+0000000000000078 0000000000000394 t sel_fill_super
+0000000000000508 00000000000005e8 t sel_make_policy_nodes

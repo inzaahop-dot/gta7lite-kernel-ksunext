@@ -1,0 +1,9 @@
+source/out/drivers/mmc/host/sdhci-pltfm.ko
+source/out/drivers/mmc/host/sdhci.ko
+source/out/drivers/power/supply/mt6359_battery.ko
+source/out/drivers/tty/serial/8250/8250_of.ko
+source/out/drivers/usb/gadget/udc/dummy_hcd.ko
+source/out/kernel/trace/trace_mmstat.ko
+source/out/net/ipv4/tcp_htcp.ko
+source/out/net/ipv4/tcp_westwood.ko
+source/out/sound/soc/codecs/mt6359-accdet.ko
