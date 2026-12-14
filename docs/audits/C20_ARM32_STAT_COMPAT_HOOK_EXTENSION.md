@@ -47,43 +47,76 @@ The previous Clang archive SHA check failed on a newly generated Gitiles gzip ar
 
 The current experimental run passed the Clang download/version step. This change does not alter kernel source or ABI; it changes only the reproducibility check for a generated archive wrapper.
 
-## 5. CI state at report creation
+## 5. Final CI and artifact evidence
 
-Compile-only workflow:
-- Run: [49323500503](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49323500503)
-- Branch head at dispatch: `3e770ef`
-- Status at report creation: **IN PROGRESS**, kernel compile step active.
-- The production integration step and all preceding source/configuration checks completed successfully.
+### Compile-only build
 
-Independent C104 transformation audit:
-- Run: [49323570166](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49323570166)
-- Branch: `audit/c104-exact-t225-hook-integration`
-- Run conclusion: **SUCCESS**.
-- Artifact ID: `16774742797`, size 234,416 bytes.
-- Artifact SHA-256: `fa781e867f6ed9f5ef7cfb4fd1a1b5b89bcb5920554a2b47fb2807615f64cf42`.
-- Validation report: **RESULT: PASS** — nine source-file diffs plus the KernelSU Kbuild diff, all matched to their BEFORE/AFTER snapshots.
-- The generated `fs/stat.c` diff contains the five new AArch32 path hooks plus the existing native `newfstatat` hook.
+- Run: [49323500503](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49323500503), build #371.
+- Source commit at dispatch: `3e770efab51a6bae37cddd6c8f5e64f971daf0cd`.
+- Conclusion: **SUCCESS**.
+- Artifact ID: `16775307115`, size 7,945,983 bytes.
+- Artifact SHA-256: `878bd5119eff4680713241046854be2ae6fad69e25371e517037bd05cb895585`.
+- Exact source archive hashes in the build evidence match the C103/C104 evidence: T220 base `5bed82eb953cd6b726a6776e161bac1f904ec8c45afdb42ed2ac3648aaa9e806`; T225 BEYE4 delta `a4597bf68e43a6c9462ac775f2980b39d8cb6b4fd95b6bc99ef87f9c29ab3634`.
+- Build log contains `CC fs/stat.o`, `LD vmlinux`, `OBJCOPY arch/arm64/boot/Image`, `GZIP arch/arm64/boot/Image.gz`, and `MODPOST 9 modules`; no compiler error or unresolved KernelSU symbol is recorded.
+- The integration step prints `AArch32/native path-stat hook coverage assertions: PASS`.
+- Final kernel release: `4.19.191-28847731-abT225XXSBEYE4`.
+- Image audit: gzip integrity PASS, ARM64 Image magic PASS, release match PASS; decompressed Image size 32,649,232 bytes, text offset `0x80000`, Image size field `0x264c000`.
+- Final vmlinux audit: 260 defined `ksu_*` symbols, zero undefined `ksu_*` symbols; all seven required manual-hook symbols are present.
+- Nine generated modules are ELF64 AArch64 and carry the expected T225 BEYE4 vermagic. Three duplicate-export warnings remain (`tpd_get_boot_mode`, `accdet_read_audio_res`, `accdet_late_init)); these were already observed in the earlier stock/control baseline and remain a separate runtime-triage item.
 
-These runs are not declared PASS until their final conclusions and artifacts are inspected.
+The artifact is evidence-only: it contains the build log, reports, DTB/DTBO audit files and nine module binaries. It does **not** contain `Image.gz`, `boot.img`, `recovery.img`, Odin TAR, or a flash package. The workflow did produce and inspect `Image.gz` during CI, but did not publish the kernel image.
 
-## 6. Expected validation after CI
+### Module ABI comparison
 
-If compile-only succeeds:
-1. inspect build log for `fs/stat.o` and compat syscall compilation;
-2. verify the output is still compile-only and contains no boot/flash package;
-3. compare `Module.symvers`, `modules.order`, module vermagic, and config delta;
-4. record kernel and artifact hashes;
-5. compare the C104 ten-diff audit to the production workflow.
+Against the preserved previous compile-control artifact:
+- `Module.symvers` SHA-256 is identical: `c9121ab512d2286ca2c43ecc513b23975e0d7ecba9119362578277bb4816fd3b`.
+- `modules.order` SHA-256 is identical: `93b81d68c41122d488fcf3df8a00a76400a0a79f8ac80e26cd50095af85adfe5`.
+- All nine `.ko` files are byte-for-byte identical to the previous control modules.
+- Each module's ELF machine and vermagic match the target architecture/release.
 
-A successful compile establishes source/build compatibility only. It does not prove that the manager handshake, sucompat behavior, module loading, bootloader acceptance, AVB trust, or restore path works on the tablet.
+This is strong static evidence that the AArch32 hook extension did not alter the external module symbol-version table, module ordering, or any of the nine built module binaries. It is not a module-load test on the tablet.
+
+### Independent C104 transformation audit
+
+- Latest run: [49325595345](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49325595345), audit run #12.
+- Commit: `9c079552add5e9815309ef8842f53c15fca4059d`.
+- Conclusion: **SUCCESS**.
+- Artifact ID: `16775350281`, size 234,415 bytes.
+- Artifact SHA-256: `1fe305b66b434aff28c6f49a9b499917785a08372ea851cd3410fad385c29b77`.
+- Validation report: **RESULT: PASS** — nine kernel-source diffs plus KernelSU Kbuild diff, all checked against BEFORE/AFTER snapshots.
+- The expanded `fs/stat.c` diff contains the AArch32 hooks and the existing native hooks.
+
+The Python integration block in the compile workflow at commit `3e770ef` and the C104 audit workflow at commit `9c079552` was independently compared after the one intentional source-directory path substitution; the blocks are identical (17,876 characters).
+
+## 6. Validation interpretation
+
+The C20 source change is now compile-validated against the exact T225 BEYE4 source inputs and pinned KernelSU Next source revision. The independent C104 artifact confirms the same integration transformation.
+
+The compile proves:
+- the patched `fs/stat.c` compiles in the target ARM64 kernel build;
+- the full KernelSU-enabled vmlinux links;
+- the AArch32/native path-stat hook insertion assertions pass;
+- the expected nine modules are generated with unchanged module ABI metadata versus the previous compile-control build.
+
+It does **not** prove:
+- that 32-bit apps on the tablet exercise every syscall wrapper as expected;
+- runtime path rewriting, sucompat behavior, or root grants;
+- KernelSU Manager handshake or service initialization;
+- module loading, peripheral behavior, or boot stability;
+- Samsung OEM AVB acceptance, DTBO regional selection, or a verified restore route.
+
+The build artifact intentionally does not publish a kernel image or boot/flash package. No device action is justified by this compile-only result.
 
 ## 7. Gate
 
-At report creation:
-- AArch32 path-stat hook insertion assertions: **PASS locally and in the compile workflow integration step**.
-- Compile-only kernel build: **IN PROGRESS**.
-- Independent C104 exact-diff audit: **IN PROGRESS**.
-- Tablet runtime: **NOT TESTED**.
-- AVB OEM trust / DTBO SignerVer02 / region selection / restore route: **UNKNOWN or BLOCKED**.
+- Exact T225 source and archive provenance: **PASS**.
+- AArch32 path-stat hook insertion assertions: **PASS**.
+- Independent C104 exact-diff audit: **PASS**.
+- Compile-only kernel build: **PASS**.
+- Final KernelSU symbol audit: **PASS** (260 defined, zero undefined).
+- Module ABI metadata and all nine module binaries vs previous compile-control: **PASS**.
+- Tablet runtime / manager handshake / root grant: **NOT TESTED**.
+- Module load / peripheral / boot stability: **NOT TESTED**.
+- Samsung OEM AVB trust / DTBO SignerVer02 / region selection / restore route: **UNKNOWN or BLOCKED**.
 
-**C20: PARTIAL PASS — exact C104 transformation audit passed and all six required stat-path hook assertions passed; compile-only kernel build remains IN PROGRESS. Overall project: HOLD. No READY TO FLASH.**
+**C20: PASS for source integration, independent transformation audit, compile, and static module-ABI checks.** Runtime behavior and device compatibility remain unestablished. Overall project: **HOLD. No READY TO FLASH.**
