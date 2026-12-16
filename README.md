@@ -22,7 +22,7 @@ No candidate has been boot-tested on the tablet. The modified boot payload does 
 
 The detailed gate matrix remains in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md). The latest consolidated static AVB and release-gate review is [C56–C60 Static Release-Gate Audit](docs/audits/C56_C60_STATIC_RELEASE_GATE_AUDIT.md). It records the inspected stock AVB descriptors, the unresolved `vbmeta_vendor` role, kernel AVB/dm-verity config facts, artifact boundaries, provenance limits and the overall HOLD decision.
 
-The consolidated project progress report is [PROJECT_PROGRESS_AUDIT_2026-12-14.md](docs/audits/PROJECT_PROGRESS_AUDIT_2026-12-14.md). Historical reports remain historical snapshots; consult the later C-series reports for subsequent evidence and corrections.
+The latest documentation/evidence reconciliation is [C61–C65 Documentation and Evidence Consistency Audit](docs/audits/C61_C65_DOCUMENTATION_EVIDENCE_CONSISTENCY.md). Historical reports remain dated snapshots; consult the later C-series reports for subsequent evidence and corrections.
 
 ## Verified firmware evidence
 
