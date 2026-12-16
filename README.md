@@ -6,15 +6,23 @@ Read-only research and compile-validation project for the Samsung Galaxy Tab A7 
 
 **HOLD — DO NOT FLASH.**
 
-The latest confirmed compile-only kernel build is GitHub Actions run [#310](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47496650669), completed successfully on 2026-12-05. Its artifact is `t225-beye4-kernelsu-compile-only` (SHA-256 `e0b23821e27ba1d1bf4ab84953372a2a6a112b8622e8f8afc198d81cfa258998`). The ARM64 `Image.gz` passed gzip/header/release checks; stock-vs-KernelSU module ABI comparison passed (12,601 exports, no CRC mismatches); nine ARM64 modules passed static vermagic checks; DTBO overlay and deterministic embedded-kheaders audits passed. Detailed gate status is in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md).
+The project has successful compile-only KernelSU integration builds and static audits, but no approved installable package. The latest corrected matched-build ELF audit is GitHub Actions run [#378](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/49351475408), completed on 2026-12-14. It compared a workflow-prepared compatibility-only control with the KernelSU build: all 18 PT_LOAD permission-flag sets matched, including an RWE .text segment in both. This is static ELF evidence, not runtime page-table measurement or boot validation.
 
-This is still a compile-only artifact. It contains `Image.gz`, a DTB, modules, and evidence, but no rebuilt `boot.img`, no Samsung-signed image, and no flashable installer. It is not boot-tested and does not prove Samsung bootloader acceptance.
+Run #378 evidence artifact:
+- Artifact ID: `16797962870`
+- Size: `63,001,201` bytes
+- SHA-256: `1aab3c6e5dec1f1dab3038b35ddbf2c5e79c9e051418364f0f3e5b6ed76418f1`
+- Commit: `7293a416cc279996724351dd217d862418815d90`
 
-The modified boot payload does not match the stock signed AVB boot descriptor. Samsung-specific acceptance and runtime behavior remain unproven. No approved flashable package is produced by this project.
+Earlier build [#310](https://github.com/inzaahop-dot/gta7lite-kernel-ksunext/actions/runs/47496650669) remains a documented compile-only baseline with its own artifact and module/DTBO audits; it is not the latest project evidence.
 
-## Project release gates
+No candidate has been boot-tested on the tablet. The modified boot payload does not match the stock signed AVB boot descriptor. A Samsung-compatible signing/acceptance route and an independently validated recovery route have not been established. No Samsung-signed image, rebuilt boot package, or flashable installer is approved.
 
-The gate-by-gate status is maintained in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md). It separates completed archive/compile checks from unresolved AVB, bootloader, runtime, and recovery requirements.
+## Project release gates and latest audit
+
+The detailed gate matrix remains in [T225_RELEASE_GATES_2026-12-05.md](docs/audits/T225_RELEASE_GATES_2026-12-05.md). The latest consolidated static AVB and release-gate review is [C56–C60 Static Release-Gate Audit](docs/audits/C56_C60_STATIC_RELEASE_GATE_AUDIT.md). It records the inspected stock AVB descriptors, the unresolved `vbmeta_vendor` role, kernel AVB/dm-verity config facts, artifact boundaries, provenance limits and the overall HOLD decision.
+
+The consolidated project progress report is [PROJECT_PROGRESS_AUDIT_2026-12-14.md](docs/audits/PROJECT_PROGRESS_AUDIT_2026-12-14.md). Historical reports remain historical snapshots; consult the later C-series reports for subsequent evidence and corrections.
 
 ## Verified firmware evidence
 
@@ -34,4 +42,5 @@ The PIT parser and regression tests are maintained in `tools/samsung-pit-audit.p
 - No partition writes, device flashing, or bootloader changes are performed by CI.
 - Compile success is not runtime validation.
 - PIT geometry is not AVB authentication.
-- A modified kernel must not be flashed until the exact boot chain, legitimate verification/signing path, recovery path, and runtime stability are independently established.
+- AVB verification must not be bypassed.
+- No candidate is approved for installation until the exact trust chain, legitimate verification/acceptance path, independently validated recovery path and runtime stability are established.
