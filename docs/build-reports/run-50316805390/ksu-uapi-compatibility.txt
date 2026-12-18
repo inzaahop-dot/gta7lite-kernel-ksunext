@@ -1,0 +1,9 @@
+Manager target: KernelSU Next Stable 3.4.2, build 33355, UAPI 5
+Kernel source base: pinned legacy commit e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
+Driver UAPI reported by GET_INFO: 5
+EVENT_SERVICES: verified present; one-shot path returns 1 to start services
+UAPI-6 preinit: compiled for compatibility but disabled by default
+UAPI-6 symbol-lookup extension: not used by UAPI-5 manager
+Linux 4.19 seccomp compatibility: keep legacy put_seccomp_filter path; do not inject unused filter_count into task_struct
+Reason: avoid needless struct seccomp/task_struct layout changes and MODVERSIONS CRC drift
+No manager version spoofing; kernel version remains derived from pinned source

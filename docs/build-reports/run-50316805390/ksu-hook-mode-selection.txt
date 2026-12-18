@@ -1,0 +1,6 @@
+KernelSU Next source: e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
+Selected mode: CONFIG_KSU_SYSCALL_TABLE_HOOK=y
+Manual hook mode: disabled
+C104 manual syscall patches: not applied
+Upstream Kconfig requires ARM64 or x86_64 and kernel >= 4.17.
+Target source release: Linux 4.19.191; compile result is the next gate.
