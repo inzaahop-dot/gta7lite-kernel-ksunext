@@ -93,7 +93,9 @@ The same inspected files do not declare or define:
 
 C104 inserts calls to both return-hook names in `fs/stat.c`. Their implementation/linkage is therefore **not established by the evidence inspected**. This report does not claim an exhaustive search of every possible external or untracked file; a full source-tree symbol-definition audit and linker check are still required.
 
-The C104 patch also inserts `ksu_handle_sys_read` and `ksu_handle_input_handle_event`. Their definitions were not established in the inspected `sucompat.c/h` pair and remain open.
+The C104 patch also inserts `ksu_handle_sys_read` and `ksu_handle_input_handle_event`. Their definitions are in the pinned revision's `kernel/runtime/ksud_integration.c`; the C104 `ksu_handle_sys_read(unsigned int fd)` declaration matches the pinned definition, and the input-hook signature also matches. These two calls are therefore not flagged as missing APIs.
+
+A separate argument-layout problem exists in the `do_execveat_common` hook. The exact T225 source defines `struct user_arg_ptr` as a wrapper containing a compat flag (when `CONFIG_COMPAT` is enabled) and a union holding the native/compat argv pointer. C104 passes `&argv` to KernelSU's `ksu_handle_execveat`. In the pinned KernelSU `sucompat.c`, that handler casts its third argument directly to `const char *const *` and passes it to root-exec argument capture. A pointer to the wrapper structure is not the same as a pointer to the argument vector; with ARM64 compat enabled, the wrapper begins with the compat flag. This is a semantic argument-layout mismatch, especially for compat tasks, and requires a separately designed native/compat-safe adaptation. It is not resolved by the current void-pointer prototype.
 
 ## C69 — Kbuild hook gate adequacy
 
@@ -114,11 +116,13 @@ The gate can pass while the C compiler rejects the `fd` reference or the linker 
 
 Before the C104 integration can be reconsidered as compile-ready, a separate read-only CI validation must:
 1. correct the `newfstatat` scope mismatch using the exact KernelSU API contract (do not guess a replacement identifier or hook signature);
-2. inventory every inserted `ksu_handle_*` call against the pinned KernelSU source and prove one compatible declaration and definition for each;
-3. verify the relevant argument types and return-path placement against the exact Linux 4.19.191 T225 source;
-4. compile all changed translation units with `CONFIG_KSU=y`;
-5. link the built-in KernelSU object and run MODPOST/final link checks;
-6. preserve logs, source/archive hashes, config hash, toolchain identity and artifact digest.
+2. resolve the two unverified stat return-hook symbols against the pinned source; remove or implement them only with a reviewed API/behavior contract;
+3. adapt the `execveat` argument bridge so native and compat `user_arg_ptr` values are handled correctly without reinterpreting the wrapper structure as a raw argv pointer;
+4. inventory every inserted `ksu_handle_*` call against the pinned KernelSU source and prove one compatible declaration and definition for each;
+5. verify the relevant argument types and return-path placement against the exact Linux 4.19.191 T225 source;
+6. compile all changed translation units with `CONFIG_KSU=y`;
+7. link the built-in KernelSU object and run MODPOST/final link checks;
+8. preserve logs, source/archive hashes, config hash, toolchain identity and artifact digest.
 
 No device-side test is proposed here. This audit does not authorize bootloader changes, AVB bypass, partition operations, installation or flashing.
 
