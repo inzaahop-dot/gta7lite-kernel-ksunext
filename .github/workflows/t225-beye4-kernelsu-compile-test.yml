@@ -1966,3 +1966,4 @@ jobs:
             git commit -m "Archive build evidence for run $GITHUB_RUN_NUMBER"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
+# Re-run after fixing CONFIG_KSU* compatibility-control comparison (c241bd7).
