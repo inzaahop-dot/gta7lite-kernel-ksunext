@@ -1,0 +1,5 @@
+CC=/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/clang
+HOSTCC=/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/clang
+HOSTCXX=/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/clang++
+CROSS_COMPILE=/home/runner/work/gta7lite-kernel-ksunext/gta7lite-kernel-ksunext/toolchain/bin/aarch64-linux-gnu-
+CCACHE=disabled-for-ABI-reproducibility

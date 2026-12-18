@@ -1,0 +1,11 @@
+PASS: embedded CONFIG_IKHEADERS archive exists
+Entries: 8799
+All entry mtimes normalized to SOURCE_DATE_EPOCH=1796083200
+All entry uid/gid values normalized to 0
+GNU tar --sort=name used for deterministic per-directory traversal
+compile.h uses KBUILD_BUILD_TIMESTAMP=Tue Dec 1 00:00:00 UTC 2026
+compile.h uses KBUILD_BUILD_USER=kernel-builder
+compile.h uses KBUILD_BUILD_HOST=sm-t225-ci
+Archive bytes: 3491220
+Archive SHA-256: 634e92b3453b7646f2e85ca25cc9fac5bc0d967763e8cef018d39e60097036c6
+compile.h SHA-256: 5a01880a9f373dfb011689fc2f359bff43b1adbd00253394e6a7eb654edc6f76
