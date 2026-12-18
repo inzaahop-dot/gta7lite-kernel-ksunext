@@ -24,6 +24,8 @@ The detailed gate matrix remains in [T225_RELEASE_GATES_2026-12-05.md](docs/audi
 
 The latest documentation/evidence reconciliation is [C61–C65 Documentation and Evidence Consistency Audit](docs/audits/C61_C65_DOCUMENTATION_EVIDENCE_CONSISTENCY.md). Historical reports remain dated snapshots; consult the later C-series reports for subsequent evidence and corrections.
 
+The subsequent [C66–C70 C104 hook compile-readiness re-audit](docs/audits/C66_C70_C104_HOOK_COMPILE_READINESS_REAUDIT.md) found that C104's artifact checks did not compile the changed sources and identified an undeclared `fd` reference in the `newfstatat` hook patch. C104 is therefore not compile-ready; this does not invalidate the separate #378 compile-only artifact, but it does mean the C104 manual-hook patch set needs correction and a real compile/link check.
+
 ## Verified firmware evidence
 
 - The original `Download.7z` archive SHA-256 was verified as `e7faa0898e3c7612a2fc4c9323d5cd56d81f39b80927cd3d2440a93c29f87399`.
