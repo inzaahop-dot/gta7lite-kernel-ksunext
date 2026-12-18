@@ -28,7 +28,7 @@ test -x "$READELF"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 cp "$EVIDENCE/kernel-config-ksu" "$OUT/.config"
-for option in KSU KSU_ALLOWLIST_WORKAROUND KSU_DEBUG KSU_DISABLE_MANAGER KSU_DISABLE_POLICY KSU_MANUAL_HOOK; do
+for option in KSU KSU_ALLOWLIST_WORKAROUND KSU_DEBUG KSU_DISABLE_MANAGER KSU_DISABLE_POLICY KSU_MANUAL_HOOK KSU_KPROBES_HOOK KSU_SYSCALL_TABLE_HOOK; do
   "$SOURCE/scripts/config" --file "$OUT/.config" --disable "$option"
 done
 
@@ -55,8 +55,9 @@ def parse(path):
             out[line[2:-11]] = "n"
     return out
 ksu, control = map(parse, sys.argv[1:])
-allow = {"CONFIG_KSU", "CONFIG_KSU_ALLOWLIST_WORKAROUND", "CONFIG_KSU_DEBUG",
-         "CONFIG_KSU_DISABLE_MANAGER", "CONFIG_KSU_DISABLE_POLICY", "CONFIG_KSU_MANUAL_HOOK"}
+# A CONFIG_KSU=n control legitimately omits all KSU-prefixed symbols,
+# including hook-mode selectors introduced by newer KernelSU Next revisions.
+allow = {k for k in set(ksu) | set(control) if k.startswith("CONFIG_KSU")}
 diffs = {k: (ksu.get(k), control.get(k)) for k in set(ksu) | set(control)
          if k not in allow and ksu.get(k) != control.get(k)}
 if diffs:
@@ -64,8 +65,8 @@ if diffs:
         print(f"{key}: KSU={pair[0]} compat-control={pair[1]}")
     raise SystemExit("FAIL: non-KSU configuration drift")
 Path("evidence/compat-control-config-diff.txt").write_text(
-    "PASS: only six KSU config options differ.\n" +
-    "\n".join(f"{k}: KSU={ksu.get(k)} compat-control={control.get(k)}" for k in sorted(allow)) + "\n")
+    "PASS: only CONFIG_KSU* options differ; KSU-disabled control omits KSU symbols.\\n" +
+    "\\n".join(f"{k}: KSU={ksu.get(k)} compat-control={control.get(k)}" for k in sorted(allow)) + "\\n")
 PY
 
 actual_release="$(make -s -C "$SOURCE" LOCALVERSION=-28847731-abT225XXSBEYE4 O="$OUT" ARCH=arm64 kernelrelease)"
