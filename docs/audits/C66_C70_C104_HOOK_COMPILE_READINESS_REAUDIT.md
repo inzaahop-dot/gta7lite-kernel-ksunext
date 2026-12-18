@@ -90,8 +90,9 @@ At the exact pinned KernelSU Next revision, the inspected `kernel/feature/sucomp
 The same inspected files do not declare or define:
 - `ksu_handle_newfstat_ret`
 - `ksu_handle_fstat64_ret`
+- `ksu_handle_sys_reboot` (also absent from the pinned `sucompat.c/h` pair; repository code search returned no indexed definition)
 
-C104 inserts calls to both return-hook names in `fs/stat.c`. Their implementation/linkage is therefore **not established by the evidence inspected**. This report does not claim an exhaustive search of every possible external or untracked file; a full source-tree symbol-definition audit and linker check are still required.
+C104 inserts calls to all three names. Their implementation/linkage is therefore **not established by the evidence inspected**. The C104 Kbuild grep gate checks that the reboot call text appears in `kernel/reboot.c`, but it does not locate or verify a matching definition in the KernelSU object. The gate also does not check the `ksu_handle_fstat64_ret` token at all. This report does not claim an exhaustive search of every possible external or untracked file; a full source-tree symbol-definition audit and linker check are still required.
 
 The C104 patch also inserts `ksu_handle_sys_read` and `ksu_handle_input_handle_event`. Their definitions are in the pinned revision's `kernel/runtime/ksud_integration.c`; the C104 `ksu_handle_sys_read(unsigned int fd)` declaration matches the pinned definition, and the input-hook signature also matches. These two calls are therefore not flagged as missing APIs.
 
