@@ -914,231 +914,45 @@ jobs:
           print("\n".join(report))
           PY
 
-      - name: Integrate pinned KernelSU Next manual hooks
+      - name: Integrate pinned KernelSU Next syscall-table hook mode
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re
-
           root = Path("source")
-          kbuild = Path("work/KernelSU-Next/kernel/Kbuild")
-          kbuild_text = kbuild.read_text()
-          gate_start = kbuild_text.find("ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)")
-          gate_end_marker = "endif\nendif"
-          gate_end = kbuild_text.find(gate_end_marker, gate_start)
-          if gate_start < 0 or gate_end < 0:
-              raise SystemExit("Pinned KernelSU Kbuild hook gate changed; refusing blind patch")
-          gate_end += len(gate_end_marker)
-          new_gate = """ifeq ($(CONFIG_KSU_MANUAL_HOOK), y)
-          HAVE_KSU_HOOK := $(shell grep -q "ksu_handle_sys_reboot" $(srctree)/kernel/reboot.c && grep -q "ksu_handle_execveat" $(srctree)/fs/exec.c && grep -q "ksu_handle_faccessat" $(srctree)/fs/open.c && grep -q "ksu_handle_sys_read" $(srctree)/fs/read_write.c && grep -q "ksu_handle_stat" $(srctree)/fs/stat.c && grep -q "ksu_handle_newfstat_ret" $(srctree)/fs/stat.c && grep -q "ksu_handle_input_handle_event" $(srctree)/drivers/input/input.c && echo 0 || echo 1)
-          ifeq ($(HAVE_KSU_HOOK),0)
-          $(info -- KernelSU-Next: Hook mode: Manual (execveat, faccessat, read, stat, input))
-          endif
-          endif"""
-          kbuild.write_text(kbuild_text[:gate_start] + new_gate + kbuild_text[gate_end:])
-
-          def add_decl_before(path, marker, declaration):
-              p = root / path
-              text = p.read_text()
-              if declaration in text:
-                  return
-              m = re.search(marker, text, re.S)
-              if not m:
-                  raise SystemExit(f"Declaration insertion point not found: {path} {marker}")
-              block = "#ifdef CONFIG_KSU\n" + declaration + "\n#endif\n\n"
-              p.write_text(text[:m.start()] + block + text[m.start():])
-
-          def inject_after_decl(path, function_pattern, declaration_line, code):
-              p = root / path
-              text = p.read_text()
-              if code in text:
-                  return
-              matches = list(re.finditer(function_pattern, text, re.S))
-              if len(matches) != 1:
-                  raise SystemExit(f"Expected one function match in {path}, got {len(matches)}")
-              m = matches[0]
-              body_start = m.end()
-              body_end = text.find("\n}", body_start)
-              if body_end < 0:
-                  raise SystemExit(f"Could not find function end in {path}")
-              body = text[body_start:body_end]
-              if body.count(declaration_line) != 1:
-                  raise SystemExit(f"Expected one declaration '{declaration_line}' in {path}, got {body.count(declaration_line)}")
-              insert_at = body_start + body.index(declaration_line) + len(declaration_line)
-              insertion = "\n#ifdef CONFIG_KSU\n\t" + code + "\n#endif\n"
-              p.write_text(text[:insert_at] + insertion + text[insert_at:])
-
-          def inject_after_regex(path, function_pattern, statement_pattern, code):
-              p = root / path
-              text = p.read_text()
-              if code in text:
-                  return
-              funcs = list(re.finditer(function_pattern, text, re.S))
-              candidates = []
-              for fm in funcs:
-                  body_start = fm.end()
-                  body_end = text.find("\n}", body_start)
-                  if body_end < 0:
-                      continue
-                  body = text[body_start:body_end]
-                  sm = re.search(statement_pattern, body, re.S)
-                  if sm:
-                      line_no = text.count("\n", 0, fm.start()) + 1
-                      signature = text[fm.start():fm.end()].replace("\n", " ").strip()
-                      candidates.append((fm, sm, body_start, line_no, signature))
-              if len(candidates) != 1:
-                  details = "\n".join(
-                      f"{line_no}: {signature}" for _, _, _, line_no, signature in candidates
-                  )
-                  raise SystemExit(
-                      f"Expected exactly one {path} function containing the target success statement; "
-                      f"found {len(candidates)} of {len(funcs)} regex matches. Candidates:\n{details}"
-                  )
-              fm, sm, body_start, line_no, signature = candidates[0]
-              insert_at = body_start + sm.end()
-              insertion = "\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\t" + code + "\n#endif\n"
-              p.write_text(text[:insert_at] + insertion + text[insert_at:])
-
-          # KernelSU Next manual mode requires the sys_reboot supercall hook.
-          # Keep this call in the real syscall path; the upstream Kbuild checks for it.
-          add_decl_before("kernel/reboot.c", r"(?m)^SYSCALL_DEFINE4\s*\(\s*reboot\b",
-              "extern int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user **arg);")
-          reboot_path = root / "kernel/reboot.c"
-          reboot_text = reboot_path.read_text()
-          reboot_pattern = r"(?m)^SYSCALL_DEFINE4\s*\(\s*reboot\b[^)]*\)\s*\{"
-          reboot_matches = list(re.finditer(reboot_pattern, reboot_text, re.S))
-          reboot_call = "ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);"
-          if len(reboot_matches) != 1:
-              raise SystemExit(f"Expected one SYSCALL_DEFINE4(reboot) definition, got {len(reboot_matches)}")
-          if reboot_call not in reboot_text:
-              m = reboot_matches[0]
-              insertion = "\n#ifdef CONFIG_KSU\n\t" + reboot_call + "\n#endif\n"
-              reboot_text = reboot_text[:m.end()] + insertion + reboot_text[m.end():]
-              reboot_path.write_text(reboot_text)
-
-          # Hook the common execution path exactly once. It covers native
-          # execve, compat execve and execveat with real addressable arguments.
-          add_decl_before("fs/exec.c", r"(?m)^static int do_execveat_common\s*\(",
-              "extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,\n"
-              "        void *argv, void *envp, int *flags);")
-          exec_path = root / "fs/exec.c"
-          exec_text = exec_path.read_text()
-          exec_pattern = r"(?m)^static int do_execveat_common\s*\([^)]*\)\s*\{"
-          exec_matches = list(re.finditer(exec_pattern, exec_text, re.S))
-          exec_call = "ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);"
-          if len(exec_matches) != 1:
-              raise SystemExit(f"Expected one do_execveat_common definition, got {len(exec_matches)}")
-          if exec_call not in exec_text:
-              m = exec_matches[0]
-              insertion = "\n#ifdef CONFIG_KSU\n\t" + exec_call + "\n#endif\n"
-              exec_text = exec_text[:m.end()] + insertion + exec_text[m.end():]
-              exec_path.write_text(exec_text)
-
-          add_decl_before("fs/open.c", r"(?m)^(?:static\s+)?(?:long|int)\s+do_faccessat\s*\(",
-              "extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,\n"
-              "        int *mode, int *flags);")
-          # Linux 4.19 has a do_faccessat() helper, but keep this hook in the
-          # public faccessat syscall wrapper. This avoids changing internal
-          # helper callers and the separate access() syscall path.
-          p = root / "fs/open.c"
-          text = p.read_text()
-          faccessat_pattern = r"(?m)^SYSCALL_DEFINE3\s*\(\s*faccessat\b[^)]*\)\s*\{"
-          faccessat_matches = list(re.finditer(faccessat_pattern, text, re.S))
-          faccessat_call = "ksu_handle_faccessat(&dfd, &filename, &mode, NULL);"
-          if len(faccessat_matches) != 1:
-              raise SystemExit(f"Expected one faccessat syscall definition, got {len(faccessat_matches)}")
-          if faccessat_call not in text:
-              fm = faccessat_matches[0]
-              insertion = "\n#ifdef CONFIG_KSU\n\t" + faccessat_call + "\n#endif\n"
-              text = text[:fm.end()] + insertion + text[fm.end():]
-              p.write_text(text)
-
-          add_decl_before("fs/read_write.c", r"SYSCALL_DEFINE3\s*\(\s*read\b",
-              "extern void ksu_handle_sys_read(unsigned int fd);")
-          p = root / "fs/read_write.c"
-          text = p.read_text()
-          target = "return ksys_read(fd, buf, count);"
-          call = "ksu_handle_sys_read(fd);"
-          if call not in text:
-              if text.count(target) != 1:
-                  raise SystemExit(f"Expected one ksys_read return in fs/read_write.c, got {text.count(target)}")
-              guarded_call = "#ifdef CONFIG_KSU\n\t" + call + "\n#endif\n\t" + target
-              text = text.replace(target, guarded_call, 1)
-              p.write_text(text)
-
-          add_decl_before("fs/stat.c", r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b",
-              "extern int ksu_handle_stat(int *dfd, const char __user **filename_user,\n"
-              "        int *flags);\n"
-              "extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf_ptr);")
-          inject_after_decl("fs/stat.c",
-              r"(?m)^SYSCALL_DEFINE4\s*\(\s*newfstatat\b[^)]*\)\s*\{",
-              "int error;",
-              "ksu_handle_stat(&dfd, &filename, &flag);")
-          # ARM64 4.19 trees may name this syscall fstat rather than
-          # newfstat. Select the one actual syscall definition present.
-          inject_after_regex("fs/stat.c",
-              r"(?m)^SYSCALL_DEFINE2\s*\(\s*(?:newfstat|fstat)\b[^)]*\)\s*\{",
-              r"if\s*\(!error\)\s*error\s*=\s*cp_new_stat\s*\(\s*&stat\s*,\s*statbuf\s*\)\s*;",
-              "ksu_handle_newfstat_ret(&fd, &statbuf);")
-
-          # Keep the optional 32-bit fstat64 path wired when this kernel has it.
-          p = root / "fs/stat.c"
-          text = p.read_text()
-          fstat64_pattern = r"(?m)^SYSCALL_DEFINE2\s*\(\s*fstat64\b[^)]*\)\s*\{"
-          if re.search(fstat64_pattern, text):
-              decl = "extern void ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_ptr);"
-              if decl not in text:
-                  marker = re.search(fstat64_pattern, text)
-                  text = text[:marker.start()] + "#ifdef CONFIG_KSU\n" + decl + "\n#endif\n\n" + text[marker.start():]
-              if "ksu_handle_fstat64_ret(&fd, &statbuf);" not in text:
-                  fm = re.search(fstat64_pattern, text)
-                  body_end = text.find("\n}", fm.end())
-                  body = text[fm.end():body_end]
-                  sm = re.search(r"if\s*\(!error\)\s*error\s*=\s*cp_new_stat64\s*\(\s*&stat\s*,\s*statbuf\s*\)\s*;", body, re.S)
-                  if not sm:
-                      raise SystemExit("fstat64 exists but cp_new_stat64 success path was not found")
-                  pos = fm.end() + sm.end()
-                  text = text[:pos] + "\n#ifdef CONFIG_KSU\n\tif (!error)\n\t\tksu_handle_fstat64_ret(&fd, &statbuf);\n#endif\n" + text[pos:]
-              p.write_text(text)
-
-          # Volume-down safe-mode detection is required for a complete manual setup.
-          add_decl_before("drivers/input/input.c", r"(?m)^void input_event\s*\(",
-              "extern bool ksu_input_hook;\n"
-              "extern int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);")
-          inject_after_decl("drivers/input/input.c",
-              r"(?m)^void input_event\s*\([^)]*\)\s*\{",
-              "unsigned long flags;",
-              "if (unlikely(ksu_input_hook))\n"
-              "\t\tksu_handle_input_handle_event(&type, &code, &value);")
-
-          p = root / "drivers/Makefile"
-          text = p.read_text()
-          if "obj-$(CONFIG_KSU) += kernelsu/" not in text:
-              p.write_text(text.rstrip() + "\n\nobj-$(CONFIG_KSU) += kernelsu/\n")
-
-          p = root / "drivers/Kconfig"
-          text = p.read_text()
+          makefile = root / "drivers/Makefile"
+          text = makefile.read_text()
+          entry = "obj-$(CONFIG_KSU) += kernelsu/"
+          if entry not in text:
+              makefile.write_text(text.rstrip() + "\n\n" + entry + "\n")
+          kconfig = root / "drivers/Kconfig"
+          text = kconfig.read_text()
           source_line = 'source "drivers/kernelsu/Kconfig"'
           if source_line not in text:
-              idx = text.rfind("endmenu")
-              if idx < 0:
+              pos = text.rfind("endmenu")
+              if pos < 0:
                   raise SystemExit("drivers/Kconfig has no endmenu")
-              text = text[:idx] + source_line + "\n\n" + text[idx:]
-              p.write_text(text)
-
-          p = root / "arch/arm64/configs/gta7lite_defconfig"
-          text = p.read_text()
-          if "CONFIG_KSU=y" not in text:
-              text += "\n# KernelSU Next\nCONFIG_KSU=y\nCONFIG_KSU_MANUAL_HOOK=y\n"
-          elif "CONFIG_KSU_MANUAL_HOOK=y" not in text:
-              text += "\nCONFIG_KSU_MANUAL_HOOK=y\n"
-          # Do not force-disable MT6359 modules: the captured stock /proc/config.gz
-          # selects both MT6359 drivers as modules alongside the MT6357 built-ins.
-          # Preserve the source defconfig and let the config audit expose any remaining delta.
-          p.write_text(text)
-          print("Pinned KernelSU Next manual hooks integrated and statically validated.")
+              kconfig.write_text(text[:pos] + source_line + "\n\n" + text[pos:])
+          # Use the pinned upstream ARM64 syscall-table hook mode; do not apply
+          # C104's manual syscall edits or its unverified helper APIs.
+          defconfig = root / "arch/arm64/configs/gta7lite_defconfig"
+          lines = [line for line in defconfig.read_text().splitlines()
+                   if not line.startswith("CONFIG_KSU_MANUAL_HOOK=")
+                   and not line.startswith("CONFIG_KSU_SYSCALL_TABLE_HOOK=")]
+          if "CONFIG_KSU=y" not in lines:
+              lines += ["", "# KernelSU Next — upstream syscall-table hook mode", "CONFIG_KSU=y"]
+          lines += ["CONFIG_KSU_SYSCALL_TABLE_HOOK=y"]
+          defconfig.write_text("\n".join(lines) + "\n")
+          Path("evidence/ksu-hook-mode-selection.txt").write_text(
+              "KernelSU Next source: e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a\n"
+              "Selected mode: CONFIG_KSU_SYSCALL_TABLE_HOOK=y\n"
+              "Manual hook mode: disabled\n"
+              "C104 manual syscall patches: not applied\n"
+              "Upstream Kconfig requires ARM64 or x86_64 and kernel >= 4.17.\n"
+              "Target source release: Linux 4.19.191; compile result is the next gate.\n"
+          )
+          print(Path("evidence/ksu-hook-mode-selection.txt").read_text())
           PY
 
       - name: Configure LTE BEYE4 kernel
@@ -1156,14 +970,16 @@ jobs:
           mkdir -p source/out
           cp T225-stock-config.txt source/out/.config
           source/scripts/config --file source/out/.config --enable KSU
-          source/scripts/config --file source/out/.config --enable KSU_MANUAL_HOOK
+          source/scripts/config --file source/out/.config --disable KSU_MANUAL_HOOK
+          source/scripts/config --file source/out/.config --enable KSU_SYSCALL_TABLE_HOOK
           make -C source LOCALVERSION=-28847731-abT225XXSBEYE4 O="$GITHUB_WORKSPACE/source/out" ARCH=arm64 \
             CROSS_COMPILE="$CROSS_COMPILE" CC="$CC" HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" \
             CLANG_TRIPLE=aarch64-linux-gnu- CONFIG_DEBUG_SECTION_MISMATCH=y CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
             olddefconfig 2>&1 | tee evidence/configure.log
-          grep -E '^(CONFIG_KSU=y|CONFIG_KSU_MANUAL_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
+          grep -E '^(CONFIG_KSU=y|CONFIG_KSU_SYSCALL_TABLE_HOOK=y|CONFIG_KPROBES=y|CONFIG_KRETPROBES=y)' source/out/.config | tee evidence/ksu-config.txt
           grep -q '^CONFIG_KSU=y$' source/out/.config
-          grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
+          grep -q '^CONFIG_KSU_SYSCALL_TABLE_HOOK=y$' source/out/.config
+          ! grep -q '^CONFIG_KSU_MANUAL_HOOK=y$' source/out/.config
           if grep -n 'warning:' evidence/configure.log; then
             echo "::error::Kconfig configuration still emits warnings after semantic repair."
             exit 1
@@ -1458,7 +1274,7 @@ jobs:
           HOSTCC="$CC"
           HOSTCXX="$GITHUB_WORKSPACE/toolchain/bin/clang++"
           grep -Fxq 'CONFIG_KSU=y' source/out/.config
-          grep -Fxq 'CONFIG_KSU_MANUAL_HOOK=y' source/out/.config
+          grep -Fxq 'CONFIG_KSU_SYSCALL_TABLE_HOOK=y' source/out/.config
 
           # KernelSU-Next's Kbuild performs idempotent parse-time compatibility backports.
           # Materialize them before the stock control so BOTH builds use identical sources.
@@ -2086,10 +1902,10 @@ jobs:
             echo "Defined ksu_* symbols: $defined_count"
             echo "Undefined ksu_* symbols: $undefined_count"
             echo
-            echo "Key manual-hook symbol visibility:"
-            for symbol in ksu_handle_sys_reboot ksu_handle_execveat ksu_handle_faccessat \
-              ksu_handle_sys_read ksu_handle_stat ksu_handle_newfstat_ret \
-              ksu_handle_input_handle_event; do
+            echo "Key syscall-table-hook symbol visibility:"
+            for symbol in ksu_syscall_table_hook_init ksu_syscall_table_hook_exit \
+              ksu_handle_execve_sucompat ksu_handle_execveat_sucompat_user \
+              ksu_handle_faccessat ksu_handle_stat; do
               if grep -Eq "[[:space:]]${symbol}$" evidence/ksu-vmlinux-defined-symbols.txt; then
                 printf 'PRESENT: %s\n' "$symbol"
               else
